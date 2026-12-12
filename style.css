@@ -260,7 +260,7 @@ details.note summary{cursor:pointer}
 .sh-title{font-size:20px!important;font-weight:600;line-height:1.35;border:0!important;padding:4px 0 10px!important;resize:none;overflow:hidden}
 .ta{resize:none;overflow:hidden;line-height:1.55}
 .fld{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);min-height:46px}
-.fld>span:first-child{width:70px;flex:none;color:var(--mute);font-size:14px}
+.fld>span:first-child{width:84px;flex:none;color:var(--mute);font-size:14px;white-space:nowrap}
 .fld input,.fld select{border:0;min-height:44px;font-size:15px}
 .fld.top{align-items:flex-start;padding-top:12px}
 .sh-notes{border-top:1px solid var(--line)!important;border-bottom:0!important;padding:12px 0!important;font-size:15px;color:var(--ink2);min-height:70px}
