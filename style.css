@@ -32,7 +32,8 @@ input[type=checkbox]{margin:0;flex:none;cursor:pointer}
 /* layout */
 #app{display:grid;grid-template-columns:240px minmax(0,1fr);height:100%}
 #side{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto;padding:22px 14px calc(12px + env(safe-area-inset-bottom))}
-.brand{font-weight:700;font-size:17px;letter-spacing:-.01em;padding:0 8px 14px}
+.brand{font-weight:700;font-size:17px;letter-spacing:-.01em;padding:0 8px 14px;display:flex;align-items:center;gap:9px}
+.brand .mark{width:26px;height:26px;flex:none;background:var(--ink);-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
 #q{margin:0 0 14px;padding:6px 8px;border:0;background:var(--hov);border-radius:8px;font-size:14px;min-height:34px}
 .navi{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:6px;text-decoration:none;color:var(--ink2);font-size:14px;min-height:32px}
 .navi:hover{background:var(--hov)}
