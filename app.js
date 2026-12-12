@@ -466,7 +466,13 @@ function renderView() {
   document.title = title + ' · Dashboard';
   view.innerHTML = fn(r);
   $$('textarea.ta', view).forEach(grow);
+  const cv = r.v === 'calendar' ? ui.calView || 'month' : '';
+  if (cv === 'week' || cv === 'day') {
+    const key = cv + '|' + calAnchor();
+    if (key !== lastCalScroll) { lastCalScroll = key; const tgt = $('.nowl', view) || $('.wkb .blk, .dtl .blk', view); if (tgt && tgt.scrollIntoView) tgt.scrollIntoView({ block: 'center' }); }
+  } else lastCalScroll = '';
 }
+var lastCalScroll = '';
 
 /* ---------- small pieces ---------- */
 const opts = (list, sel, empty) => (empty !== undefined ? `<option value="">${esc(empty)}</option>` : '') + list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`; }).join('');

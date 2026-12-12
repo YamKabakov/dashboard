@@ -231,10 +231,10 @@ h2{font-size:14px;font-weight:600;margin:0}
 .lnk:hover{color:var(--ink)}
 .inbox-row{margin-top:12px}
 /* event form */
-input[type=time]{border:0;background:none;min-height:44px;font-size:15px;width:auto;flex:1}
+input[type=time]{border:0;background:none;min-height:44px;font-size:15px;width:auto;flex:none}
 .evf .alld{display:none}.evf.allday .alld{display:flex}.evf.allday .timed{display:none}
 .evf input:disabled,.evf textarea:disabled{color:var(--ink2);opacity:1;-webkit-text-fill-color:var(--ink2)}
-.fld .ck{margin-top:0}
+.fld input.ck{margin-top:0;border:1.6px solid light-dark(#bdbdbd,#555);min-height:0;height:18px;flex:none}.fld input.ck:checked{border-color:var(--ink)}
 .cals{margin-top:10px}
 .calrow{display:flex !important;grid-template-columns:none;align-items:center;gap:10px;font-size:14px !important;color:var(--ink) !important;padding:5px 0}
 .calrow i{width:10px;height:10px;border-radius:3px}
