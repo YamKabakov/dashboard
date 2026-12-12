@@ -326,12 +326,13 @@ function syncLine() { return `<span class="sync ${sync$.state}" data-act="go-set
 function vHome() {
   const ps = live('projects'), t = today();
   const now = ps.filter(p => p.status === 'doing' || (p.pinned && p.status !== 'done')).sort(byOrder);
-  const due = openSteps().filter(s => s.due && dayDiff(s.due) <= 14).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 12);
+  const due = openSteps().filter(s => s.due && dayDiff(s.due) <= 14).sort((a, b) => a.due.localeCompare(b.due));
+  const dueShown = due.filter((s, i) => isLate(s) || i < 6), dueMore = due.length - dueShown.length;
   const hr = new Date().getHours(), hi = hr < 5 ? 'Late night' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   return `<div class="head"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div><button class="ibtn" data-act="go-settings" aria-label="Settings">${icon('settings')}</button></div>
   ${!ps.length ? `<p class="note">Connect your data repo in <a href="#settings">Settings</a> to load your projects, or add one with the + button.</p>` : ''}
   <section class="sec"><div class="sec-h"><h2>Due soon</h2>${due.some(isLate) ? `<span class="late small">${due.filter(isLate).length} late</span>` : ''}</div>
-    ${due.length ? `<ul class="tasks">${due.map(s => taskRow(s, true)).join('')}</ul>` : `<p class="empty">Nothing due in the next two weeks.</p>`}</section>
+    ${due.length ? `<ul class="tasks">${dueShown.map(s => taskRow(s, true)).join('')}</ul>${dueMore ? `<a class="txt" href="#calendar">${dueMore} more in Calendar</a>` : ''}` : `<p class="empty">Nothing due in the next two weeks.</p>`}</section>
   <section class="sec"><div class="sec-h"><h2>Now</h2><a class="small muted" href="#projects">All projects</a></div>
     ${now.length ? `<div class="plist">${now.map(prow).join('')}</div>` : '<p class="empty">Nothing in Now. Move a project there from its ••• menu.</p>'}</section>
   <section class="sec"><form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Jot down an idea" autocomplete="off"></form></section>

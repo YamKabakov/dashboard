@@ -54,6 +54,7 @@ main{overflow:auto;height:100%;-webkit-overflow-scrolling:touch}
 #top{display:none}
 #view{max-width:760px;margin:0 auto;padding:40px max(4vw,22px) 120px}
 #tabs{display:none}
+#view:has(.board){max-width:1120px}
 
 h1{font-size:30px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em}
 h2{font-size:14px;font-weight:600;margin:0}
