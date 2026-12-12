@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dashboard</title>
+<meta name="description" content="Personal projects dashboard">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151618" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Dashboard</div>
+    <input id="q" type="search" placeholder="Search projects  /" aria-label="Search projects" autocomplete="off">
+    <nav id="nav"></nav>
+    <div id="folders"></div>
+    <div class="side-foot">
+      <button type="button" class="ghost wide" data-act="new-project">+ New project</button>
+      <a class="navi" href="#settings" data-v="settings">Settings</a>
+      <div class="sync" id="sync-side"></div>
+    </div>
+  </aside>
+  <main id="main">
+    <header id="top"><span id="top-title">Dashboard</span><span class="sync" id="sync-top"></span></header>
+    <div id="view"></div>
+  </main>
+  <nav id="tabs" aria-label="Sections"></nav>
+</div>
+<div id="toast" role="status"><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
+<script src="app.js"></script>
+</body>
+</html>
