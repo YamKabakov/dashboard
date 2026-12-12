@@ -543,7 +543,10 @@ function vHome() {
   /* today's timeline, from an hour before now (or the first item) to the end of the day */
   const items = timedItems(t), [r0, r1] = hourRange(items), nowH = new Date(n).getHours();
   const firstH = items.length ? Math.min(...items.map(it => new Date(it.s).getHours())) : 24;
-  const h0 = Math.max(r0, Math.min(Math.max(0, nowH - 1), firstH)), h1 = Math.max(r1, Math.min(24, h0 + 8)), PH = 40;
+  let h0 = items.length ? Math.max(r0, Math.min(Math.max(0, nowH - 1), firstH)) : Math.max(0, nowH - 1);
+  let h1 = items.length ? Math.max(r1, Math.min(24, h0 + 8)) : Math.min(24, h0 + 7);
+  if (h1 - h0 < 6) h0 = Math.max(0, h1 - 6);
+  const PH = 40;
   const px = ms => (ms - atMs(t, m2hm(h0 * 60))) / 3600e3 * PH;
   const shown = items.filter(it => it.e > atMs(t, m2hm(h0 * 60)));
   const tl = `<div class="dtl htl-b" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol">${shown.map(it => { const top = px(it.s); return blockHtml(it, Math.max(0, top), (it.e - it.s) / 3600e3 * PH + Math.min(0, top), true); }).join('')}</div>${n > atMs(t, m2hm(h0 * 60)) && n < atMs(t, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
@@ -573,7 +576,7 @@ function vHome() {
     <section class="pnl htl"><div class="ph"><h2>Today</h2><button class="more" data-act="day-view">Day view</button></div>${tl}</section>
     <section class="pnl htodo"><div class="ph"><h2>To do</h2><span class="c">${todoN || ''}</span></div>${todo || '<p class="empty">Nothing due. Add a to-do below.</p>'}<form class="line-add" data-form="todo"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a to-do" autocomplete="off"></form></section>
     <div class="hside">
-      <section class="pnl hproj"><div class="ph"><h2>Projects</h2><span class="c">${doing.length ? 'in motion' : ''}</span><a class="more" href="#projects">All</a></div>${proj.length ? proj.map(p => { const l = projLine(p); return `<a class="pj" href="#p/${p.id}">${ring(p.id, true) || '<span class="ring"></span>'}<span class="tx"><span class="nm">${esc(p.name || 'Untitled')}</span><span class="nx${l.late ? ' late' : ''}">${esc(l.t)}</span></span></a>`; }).join('') : '<p class="empty">No projects yet.</p>'}</section>
+      <section class="pnl hproj"><div class="ph"><h2>Projects</h2><span class="c">${doing.length ? 'in motion' : ''}</span><a class="more" href="#projects">All</a></div>${proj.length ? proj.map(p => { const l = projLine(p); return `<a class="pj" href="#p/${p.id}">${ring(p.id, true) || '<svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg>'}<span class="tx"><span class="nm">${esc(p.name || 'Untitled')}</span><span class="nx${l.late ? ' late' : ''}">${esc(l.t)}</span></span></a>`; }).join('') : '<p class="empty">No projects yet.</p>'}</section>
       <section class="pnl hideas"><div class="ph"><h2>Latest ideas</h2><a class="more" href="#ideas">All</a></div>${ideas.map(i => `<a class="irow" href="#ideas">${esc(i.text || 'Untitled idea')}</a>`).join('')}<form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form></section>
     </div>
     ${up.length ? `<section class="pnl hsoon"><div class="ph"><h2>Coming up</h2><a class="more" href="#calendar">Calendar</a></div>${up.slice(0, 8).map(x => x.html).join('')}</section>` : ''}
