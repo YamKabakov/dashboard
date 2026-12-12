@@ -1,7 +1,8 @@
 /* Dashboard: offline-first personal projects app. Data syncs to a JSON file in a private GitHub repo. */
 'use strict';
 (() => {
-const COLLS = ['projects', 'steps', 'ideas', 'log'];
+const COLLS = ['projects', 'steps', 'ideas', 'log', 'events'];
+const INBOX = 'inbox';
 const STATUSES = [['doing', 'Now'], ['next', 'Next'], ['someday', 'Someday'], ['done', 'Done']];
 const ST = Object.fromEntries(STATUSES);
 const PRIOS = [['urgent', 'Urgent'], ['high', 'High'], ['med', 'Medium'], ['low', 'Low']];
@@ -35,7 +36,7 @@ const relDay = s => { const n = dayDiff(s); if (n === 0) return 'Today'; if (n =
 const ago = ms => { if (!ms) return ''; const s = (now() - ms) / 1000; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`; return fmtDay(ymd(new Date(ms))); };
 
 /* ---------- data ---------- */
-const emptyData = () => ({ version: 2, projects: {}, steps: {}, ideas: {}, log: {} });
+const emptyData = () => ({ version: 2, projects: {}, steps: {}, ideas: {}, log: {}, events: {} });
 function fromFile(o) {
   const d = emptyData();
   if (!o || typeof o !== 'object') return d;
@@ -221,6 +222,183 @@ async function loadRepo(full, force) {
 }
 function refreshRepoBox(full) { const el = $('#repo-box'); if (el && el.dataset.repo === full) el.innerHTML = repoInner(full); }
 
+
+/* ---------- events: local ones live in data.json, Google ones are read live and cached on this device ---------- */
+const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'UTC'; } })();
+const hm2m = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+const m2hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return ymd(d); };
+const atMs = (s, hm) => { const d = parseDay(s), m = hm2m(hm); d.setHours(Math.floor(m / 60), m % 60, 0, 0); return d.getTime(); };
+const dayMs = s => parseDay(s).getTime();
+const fmtT = ms => { const d = new Date(ms), h = d.getHours(), m = d.getMinutes(); return `${h % 12 || 12}${m ? ':' + pad(m) : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+const fmtT2 = (a, b) => { const x = fmtT(a), y = fmtT(b); return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)} to ${y}` : `${x} to ${y}`; };
+const fmtDur = mins => { mins = Math.max(1, Math.round(mins)); if (mins < 60) return `${mins} min`; const h = Math.floor(mins / 60), m = mins % 60; return m ? `${h} h ${m} min` : `${h} h`; };
+const WDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const longDay = s => { const d = parseDay(s); return `${WDAY[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+const isoLocal = ms => { const d = new Date(ms), o = -d.getTimezoneOffset(), sg = o >= 0 ? '+' : '-', a = Math.abs(o); return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00${sg}${pad(Math.floor(a / 60))}:${pad(a % 60)}`; };
+const DEF_COLOR = '#3d9ccf';
+const okColor = c => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : DEF_COLOR;
+const REPEATS = [['', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month']];
+
+/* local events: { id, title, date, endDate, allDay, start, end, repeat, place, notes, toGoogle } */
+function localOccs(from, to) {
+  const out = [];
+  for (const e of live('events')) {
+    if (!e.date) continue;
+    const len = e.allDay ? Math.max(0, Math.round((dayMs(e.endDate && e.endDate >= e.date ? e.endDate : e.date) - dayMs(e.date)) / DAY)) : 0;
+    const starts = [];
+    if (!e.repeat) starts.push(e.date);
+    else {
+      const base = parseDay(e.date);
+      for (let i = 0; i < 2000; i++) {
+        const d = new Date(base);
+        if (e.repeat === 'daily') d.setDate(d.getDate() + i);
+        else if (e.repeat === 'weekly') d.setDate(d.getDate() + 7 * i);
+        else { d.setMonth(d.getMonth() + i); if (d.getDate() !== base.getDate()) continue; }
+        const k = ymd(d); if (k > to) break; starts.push(k);
+      }
+    }
+    for (const d of starts) {
+      if (d > to || addDays(d, len) < from) continue;
+      let s, en;
+      if (e.allDay) { s = dayMs(d); en = dayMs(addDays(d, len + 1)); }
+      else { s = atMs(d, e.start || '09:00'); en = atMs(d, e.end || e.start || '10:00'); if (en <= s) en = s + 3600e3; }
+      out.push({ key: 'l|' + e.id + '|' + d, src: 'l', id: e.id, day: d, title: e.title || 'Untitled', allDay: !!e.allDay, s, e: en, d0: d, d1: e.allDay ? addDays(d, len) : ymd(new Date(en - 1)), color: DEF_COLOR, place: e.place || '', notes: e.notes || '', rep: e.repeat || '', pending: !!e.toGoogle });
+    }
+  }
+  return out;
+}
+
+/* Google Calendar, both ways. The token lives on this device only and lasts about an hour. */
+const GSCOPE = 'https://www.googleapis.com/auth/calendar';
+const G = { tok: store.get('ws-gtok', null), cache: store.get('ws-gcal', { cals: [], events: [], from: '', to: '', at: 0 }), colors: store.get('ws-gcolors', null), loading: false, err: '' };
+const gOn = () => !!cfg.gClient && !!store.get('ws-gon', false);
+const gValid = () => !!(G.tok && G.tok.exp > now() + 60e3);
+const gNeedsTap = () => gOn() && !gValid();
+let gisLoading = null;
+function loadGis() {
+  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (!gisLoading) gisLoading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => res(); s.onerror = () => { gisLoading = null; rej(new Error('Could not load Google sign-in')); }; document.head.appendChild(s); });
+  return gisLoading;
+}
+function gAuth(first) {
+  if (!cfg.gClient) { toast('Add your Google Client ID in Settings first'); go('#settings'); return; }
+  if (!window.google?.accounts?.oauth2) { loadGis().then(() => toast('Ready. Tap once more to connect Google')).catch(e => toast(e.message)); return; }
+  const tc = google.accounts.oauth2.initTokenClient({
+    client_id: cfg.gClient, scope: GSCOPE,
+    callback: r => {
+      if (r.error) { G.err = r.error_description || r.error; renderIfIdle(); return toast('Google: ' + G.err); }
+      G.tok = { t: r.access_token, exp: now() + (Number(r.expires_in) || 3600) * 1000 }; store.set('ws-gtok', G.tok);
+      const wasOn = store.get('ws-gon', false); store.set('ws-gon', true); G.err = '';
+      if (!wasOn) { for (const e of live('events')) if (!e.toGoogle) { e.toGoogle = 'primary'; e.updatedAt = now(); } saveData(); scheduleSync(); }
+      toast('Google Calendar connected'); gRefresh(true);
+    },
+    error_callback: e => toast(e && e.type === 'popup_closed' ? 'Google sign-in was closed' : 'Google sign-in did not finish')
+  });
+  tc.requestAccessToken({ prompt: first ? 'consent' : '' });
+}
+function gDisconnect() {
+  try { if (G.tok && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(G.tok.t, () => {}); } catch {}
+  G.tok = null; G.cache = { cals: [], events: [], from: '', to: '', at: 0 }; store.set('ws-gtok', null); store.set('ws-gcal', G.cache); store.set('ws-gon', false);
+  render(true); toast('Google Calendar disconnected on this device');
+}
+async function gapi(path, opt = {}) {
+  if (!gValid()) throw Object.assign(new Error('Google needs a tap to reconnect'), { expired: true });
+  const h = { Authorization: 'Bearer ' + G.tok.t }; if (opt.body) h['Content-Type'] = 'application/json';
+  const r = await fetch('https://www.googleapis.com/calendar/v3' + path, Object.assign({}, opt, { headers: h }));
+  if (r.status === 401) { G.tok = null; store.set('ws-gtok', null); throw Object.assign(new Error('Google needs a tap to reconnect'), { expired: true }); }
+  if (!r.ok) { let m = 'Google error ' + r.status; try { m = (await r.json()).error.message || m; } catch {} throw Object.assign(new Error(m), { status: r.status }); }
+  return r.status === 204 ? null : r.json();
+}
+const gCal = id => G.cache.cals.find(c => c.id === id);
+function gNorm(e, c) {
+  const allDay = !!e.start?.date; let s, en, d0, d1;
+  if (allDay) { d0 = e.start.date; d1 = addDays(e.end?.date || addDays(d0, 1), -1); if (d1 < d0) d1 = d0; s = dayMs(d0); en = dayMs(addDays(d1, 1)); }
+  else { s = Date.parse(e.start.dateTime); en = Date.parse(e.end?.dateTime || e.start.dateTime); if (!(en > s)) en = s + 1; d0 = ymd(new Date(s)); d1 = ymd(new Date(en - 1)); }
+  const color = (e.colorId && G.colors?.[e.colorId]?.background) || c.color;
+  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write, rec: !!e.recurringEventId };
+}
+function gRange() {
+  const a = calAnchor(), f = parseDay(a); f.setDate(1); f.setMonth(f.getMonth() - 1);
+  const t = parseDay(a); t.setMonth(t.getMonth() + 3, 0);
+  let from = ymd(f), to = ymd(t); const td = today();
+  if (addDays(td, -7) < from) from = addDays(td, -7); if (addDays(td, 21) > to) to = addDays(td, 21);
+  return [from, to];
+}
+const gid = localId => 'da' + [...String(localId)].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+function gBody(f, patching) {
+  const b = { summary: f.title, location: f.place || '', description: f.notes || '' };
+  if (f.allDay) { b.start = { date: f.date }; b.end = { date: addDays(f.endDate && f.endDate >= f.date ? f.endDate : f.date, 1) }; if (patching) { b.start.dateTime = null; b.end.dateTime = null; } }
+  else { const s = atMs(f.date, f.start), e = evEnd(f); b.start = { dateTime: isoLocal(s), timeZone: TZ }; b.end = { dateTime: isoLocal(e), timeZone: TZ }; if (patching) { b.start.date = null; b.end.date = null; } }
+  if (f.repeat && !patching) b.recurrence = ['RRULE:FREQ=' + { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY' }[f.repeat]];
+  return b;
+}
+const evEnd = f => { const s = atMs(f.date, f.start || '09:00'); let e = atMs(f.date, f.end || f.start || '10:00'); if (e <= s) e = s + 3600e3; return e; };
+async function gPushPending() {
+  for (const e of live('events').filter(x => x.toGoogle)) {
+    const cal = gCal(e.toGoogle)?.write || e.toGoogle === 'primary' ? e.toGoogle : 'primary';
+    try { await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(Object.assign(gBody(e), { id: gid(e.id) })) }); }
+    catch (err) { if (err.status !== 409) throw err; }
+    patch('events', e.id, { deleted: true, toGoogle: '' });
+  }
+}
+let gTimer;
+async function gRefresh(force) {
+  if (!gOn() || !gValid() || G.loading) return;
+  const [from, to] = gRange();
+  if (!force && G.cache.from && G.cache.from <= from && G.cache.to >= to && now() - G.cache.at < 5 * 60e3) return;
+  G.loading = true;
+  try {
+    if (!G.colors) { try { G.colors = (await gapi('/colors')).event || {}; store.set('ws-gcolors', G.colors); } catch { G.colors = {}; } }
+    const cl = (await gapi('/users/me/calendarList?maxResults=250')).items || [];
+    const cals = cl.map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: okColor(c.backgroundColor), primary: !!c.primary, write: c.accessRole === 'owner' || c.accessRole === 'writer', selected: c.selected !== false }));
+    G.cache.cals = cals;
+    await gPushPending();
+    const tmin = encodeURIComponent(new Date(dayMs(from)).toISOString()), tmax = encodeURIComponent(new Date(dayMs(addDays(to, 1))).toISOString());
+    const evs = [];
+    await Promise.all(cals.filter(c => c.selected).map(async c => {
+      let pt = '';
+      for (let i = 0; i < 6; i++) {
+        const j = await gapi(`/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${tmin}&timeMax=${tmax}${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+        for (const e of j.items || []) {
+          if (e.status === 'cancelled') continue;
+          if ((e.attendees || []).some(a => a.self && a.responseStatus === 'declined')) continue;
+          if (e.start) evs.push(gNorm(e, c));
+        }
+        if (!(pt = j.nextPageToken)) break;
+      }
+    }));
+    G.cache = { cals, events: evs, from, to, at: now() }; store.set('ws-gcal', G.cache); G.err = '';
+  } catch (e) { G.err = e.expired ? '' : e.message; }
+  finally { G.loading = false; renderIfIdle(); }
+}
+function renderIfIdle() { if (!sheet) render(); }
+
+/* every event, local and Google, that touches [from, to] */
+function occs(from, to) {
+  const hide = ui.gHide || {};
+  const g = gOn() ? G.cache.events.filter(o => !hide[o.cal] && o.d1 >= from && o.d0 <= to) : [];
+  return localOccs(from, to).concat(g).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.s - b.s || (b.e - b.s) - (a.e - a.s));
+}
+const occsOn = d => occs(d, d);
+const findOcc = key => { const [src, a, b] = key.split('|'); return src === 'l' ? localOccs(b, b).find(o => o.key === key) : G.cache.events.find(o => o.key === key); };
+const tasksDue = d => openSteps().filter(s => s.due === d).sort((a, b) => (a.time ? hm2m(a.time) : 9999) - (b.time ? hm2m(b.time) : 9999));
+const evStyle = o => `--ec:${esc(o.color)}`;
+
+/* side-by-side layout for overlapping timed blocks */
+function layoutBlocks(items) {
+  items.sort((a, b) => a.s - b.s || b.e - a.e);
+  let cluster = [], cols = [], end = 0;
+  const flush = () => { for (const it of cluster) it.n = cols.length; cluster = []; cols = []; };
+  for (const it of items) {
+    if (it.s >= end && cluster.length) flush();
+    let c = cols.findIndex(x => x <= it.s); if (c < 0) { c = cols.length; cols.push(0); }
+    cols[c] = it.e; it.c = c; cluster.push(it); end = Math.max(end, it.e);
+  }
+  flush(); return items;
+}
+
 /* ---------- icons ---------- */
 const IC = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -258,7 +436,8 @@ function render(force) {
 }
 view.addEventListener('focusout', e => { if (pendingRender && !view.contains(e.relatedTarget)) { pendingRender = false; setTimeout(renderView, 0); } });
 
-const openSteps = () => live('steps').filter(s => !s.done && get('projects', s.project));
+const openSteps = () => live('steps').filter(s => !s.done && (s.project === INBOX || get('projects', s.project)));
+const projName = pid => pid === INBOX ? 'Inbox' : (get('projects', pid)?.name || 'Untitled');
 function renderSide() {
   const r = route(), q = $('#q').value.trim().toLowerCase();
   const late = openSteps().filter(s => s.due && s.due < today()).length;
@@ -266,7 +445,8 @@ function renderSide() {
   $('.side-foot a[data-v=settings]').classList.toggle('on', r.v === 'settings');
   let ps = live('projects');
   if (q) ps = ps.filter(p => [p.name, p.area].join(' ').toLowerCase().includes(q));
-  $('#folders').innerHTML = STATUSES.map(([k, l]) => {
+  const inboxN = live('steps').filter(s => !s.done && s.project === INBOX).length;
+  $('#folders').innerHTML = (q ? '' : `<div class="grp"><a class="folder${r.v === 'project' && r.id === INBOX ? ' on' : ''}" href="#p/${INBOX}"><span class="name">Inbox</span><span class="muted small">${inboxN || ''}</span></a></div>`) + STATUSES.map(([k, l]) => {
     const list = ps.filter(p => p.status === k).sort(byOrder);
     if (!list.length && (q || k === 'done')) return '';
     const col = !q && ui.collapsed[k];
@@ -281,7 +461,7 @@ function renderView() {
   const r = route();
   if (r.raw === 'board' && ui.pview !== 'board') { ui.pview = 'board'; saveUi(); }
   const fn = { home: vHome, projects: vProjects, calendar: vCalendar, ideas: vIdeas, settings: vSettings, project: vProject }[r.v];
-  const title = r.v === 'project' ? (get('projects', r.id)?.name || 'Project') : (VIEWS.find(x => x[0] === r.v)?.[1] || 'Settings');
+  const title = r.v === 'project' ? (r.id === INBOX ? 'Inbox' : get('projects', r.id)?.name || 'Project') : (VIEWS.find(x => x[0] === r.v)?.[1] || 'Settings');
   $('#top-title').textContent = title;
   document.title = title + ' · Dashboard';
   view.innerHTML = fn(r);
@@ -291,7 +471,7 @@ function renderView() {
 /* ---------- small pieces ---------- */
 const opts = (list, sel, empty) => (empty !== undefined ? `<option value="">${esc(empty)}</option>` : '') + list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`; }).join('');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const dueLabel = s => { const n = dayDiff(s); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : fmtDay(s); };
+const dueLabel = (s, time) => { const n = dayDiff(s), t = time ? fmtT(atMs(s, time)) : ''; return n === 0 ? (t || 'Today') : n === 1 ? 'Tomorrow' + (t ? ' ' + t : '') : n > 1 && n < 7 ? WDAY[parseDay(s).getDay()].slice(0, 3) + (t ? ' ' + t : '') : fmtDay(s); };
 const isLate = s => !s.done && s.due && s.due < today();
 function ring(pid, bare) {
   const { done, total } = progress(pid); if (!total) return '';
@@ -312,11 +492,11 @@ function prow(p) {
   return `<a class="prow" href="#p/${p.id}"><div class="pn"><span class="nm">${esc(p.name || 'Untitled')}</span>${ring(p.id)}</div><div class="ps${l.late ? ' late' : ''}${l.muted ? ' muted' : ''}">${esc(l.t)}</div></a>`;
 }
 function taskRow(s, showProject) {
-  const p = get('projects', s.project), sub = [];
-  if (showProject && p) sub.push(esc(p.name));
+  const sub = [];
+  if (showProject && (s.project === INBOX || get('projects', s.project)) && s.project !== INBOX) sub.push(esc(projName(s.project)));
   if (s.notes) sub.push('Notes');
   if (safeUrl(s.link)) sub.push('Link');
-  return `<li class="task${s.done ? ' done' : ''}" data-id="${s.id}">${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${s.due ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(dueLabel(s.due))}</span>` : ''}</li>`;
+  return `<li class="task${s.done ? ' done' : ''}" data-id="${s.id}">${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${s.due ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(isLate(s) ? relDay(s.due) : dueLabel(s.due, s.time))}</span>` : ''}</li>`;
 }
 const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -324,20 +504,42 @@ function syncLine() { return `<span class="sync ${sync$.state}" data-act="go-set
 
 /* ---------- views ---------- */
 function vHome() {
-  const ps = live('projects'), t = today();
-  const now = ps.filter(p => p.status === 'doing' || (p.pinned && p.status !== 'done')).sort(byOrder);
-  const due = openSteps().filter(s => s.due && dayDiff(s.due) <= 14).sort((a, b) => a.due.localeCompare(b.due));
-  const dueShown = due.filter((s, i) => isLate(s) || i < 6), dueMore = due.length - dueShown.length;
-  const hr = new Date().getHours(), hi = hr < 5 ? 'Late night' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  return `<div class="head"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div><button class="ibtn" data-act="go-settings" aria-label="Settings">${icon('settings')}</button></div>
-  ${!ps.length ? `<p class="note">Connect your data repo in <a href="#settings">Settings</a> to load your projects, or add one with the + button.</p>` : ''}
-  <section class="sec"><div class="sec-h"><h2>Due soon</h2>${due.some(isLate) ? `<span class="late small">${due.filter(isLate).length} late</span>` : ''}</div>
-    ${due.length ? `<ul class="tasks">${dueShown.map(s => taskRow(s, true)).join('')}</ul>${dueMore ? `<a class="txt" href="#calendar">${dueMore} more in Calendar</a>` : ''}` : `<p class="empty">Nothing due in the next two weeks.</p>`}</section>
-  <section class="sec"><div class="sec-h"><h2>Now</h2><a class="small muted" href="#projects">All projects</a></div>
-    ${now.length ? `<div class="plist">${now.map(prow).join('')}</div>` : '<p class="empty">Nothing in Now. Move a project there from its ••• menu.</p>'}</section>
-  <section class="sec"><form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Jot down an idea" autocomplete="off"></form></section>
+  const t = today(), n = now(), evs = occsOn(t), timed = evs.filter(o => !o.allDay && o.e > dayMs(t) && o.s < dayMs(addDays(t, 1)));
+  const allDay = evs.filter(o => o.allDay);
+  const cur = timed.filter(o => o.s <= n && o.e > n).sort((a, b) => a.e - b.e)[0];
+  const nx = timed.filter(o => o.s > n && o !== cur)[0];
+  let card = '';
+  if (cur) {
+    const after = nx, pct = Math.min(100, Math.max(0, (n - cur.s) / (cur.e - cur.s) * 100));
+    card = `<button class="focus" data-act="open-event" data-k="${esc(cur.key)}" style="${evStyle(cur)}"><span class="fk"><i></i>Now</span><span class="fv">${esc(cur.title)}</span>${cur.place ? `<span class="fs">${esc(cur.place)}</span>` : ''}<span class="fbig">${fmtDur((cur.e - n) / 60e3)} left</span><span class="prog"><b style="width:${pct.toFixed(1)}%"></b></span><span class="facts"><span>${fmtT2(cur.s, cur.e)}</span>${after ? `<span>Then ${esc(after.title)} at ${fmtT(after.s)}</span>` : ''}</span></button>`;
+  } else if (nx) {
+    const after = timed.filter(y => y.s > n)[1];
+    card = `<button class="focus" data-act="open-event" data-k="${esc(nx.key)}" style="${evStyle(nx)}"><span class="fk nx">Next</span><span class="fv">${esc(nx.title)}</span>${nx.place ? `<span class="fs">${esc(nx.place)}</span>` : ''}<span class="fbig">in ${fmtDur((nx.s - n) / 60e3)}</span><span class="facts"><span>${fmtT2(nx.s, nx.e)}</span>${after ? `<span>Then ${esc(after.title)} at ${fmtT(after.s)}</span>` : ''}</span></button>`;
+  }
+  const todo = openSteps().filter(s => (s.due && s.due <= t) || (!s.due && s.project === INBOX))
+    .sort((a, b) => (a.due || '9') .localeCompare(b.due || '9') || (a.time ? hm2m(a.time) : 9999) - (b.time ? hm2m(b.time) : 9999) || (a.createdAt || 0) - (b.createdAt || 0));
+  const soon = openSteps().filter(s => s.due && s.due > t && s.due <= addDays(t, 7)).sort((a, b) => a.due.localeCompare(b.due));
+  let sub = longDay(t).split(', ')[1];
+  if (!card) sub += timed.length ? ' · nothing else on your calendar today' : ' · nothing on your calendar';
+  let tomorrow = '';
+  if (!card) { const tm = occsOn(addDays(t, 1)).find(o => !o.allDay); if (tm) tomorrow = `<p class="then">Tomorrow starts with <button class="lnk" data-act="open-event" data-k="${esc(tm.key)}">${esc(tm.title)} at ${fmtT(tm.s)}</button></p>`; }
+  return `<div class="head"><div><h1>${WDAY[new Date().getDay()]}</h1><p>${esc(sub)}</p></div><button class="ibtn" data-act="go-settings" aria-label="Settings">${icon('settings')}</button></div>
+  ${gBanner()}
+  ${allDay.length ? `<div class="allday-line">${allDay.map(o => `<button data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><i></i>${esc(o.title)}</button>`).join('')}</div>` : ''}
+  ${card}
+  <section class="sec"><div class="sec-h"><h2>To do</h2><span class="muted small">${todo.length || ''}</span></div>
+    ${todo.length ? `<ul class="tasks">${todo.map(s => taskRow(s, true)).join('')}</ul>` : ''}
+    <form class="line-add" data-form="todo"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a to-do" autocomplete="off"></form></section>
+  ${soon.length ? `<section class="sec"><div class="sec-h"><h2>This week</h2><a class="small muted" href="#calendar">Calendar</a></div><ul class="tasks">${soon.slice(0, 6).map(s => taskRow(s, true)).join('')}</ul></section>` : ''}
+  ${tomorrow}
   <div class="foot-sync">${syncLine()}</div>`;
 }
+function gBanner() {
+  if (gNeedsTap()) return `<button class="gbar" data-act="g-auth">Tap to update Google Calendar</button>`;
+  if (gOn() && G.err) return `<button class="gbar err" data-act="go-settings">Google Calendar: ${esc(G.err)}</button>`;
+  return '';
+}
+
 
 function vProjects() {
   const q = (ui.pq || '').toLowerCase(), board = ui.pview === 'board';
@@ -346,7 +548,8 @@ function vProjects() {
   const head = `<div class="head"><h1>Projects</h1><div class="hright"><button class="txt${board ? '' : ' on'}" data-act="pview" data-v="list">List</button><span class="muted">·</span><button class="txt${board ? ' on' : ''}" data-act="pview" data-v="board">Board</button><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div></div>
   ${ui.psearch || q ? `<input type="search" class="search" placeholder="Search projects and tasks" value="${esc(ui.pq || '')}" data-pq autocomplete="off">` : ''}`;
   if (board) return head + `<div class="board">${STATUSES.map(([k, l]) => { const list = ps.filter(p => p.status === k).sort(byOrder); return `<div class="col"><div class="col-h"><h2>${l}</h2><span class="muted small">${list.length}</span></div><div class="col-b" data-col="${k}">${list.map(boardCard).join('')}</div></div>`; }).join('')}</div>`;
-  return head + STATUSES.map(([k, l]) => {
+  const ib = projSteps(INBOX).filter(x => !x.done);
+  return head + (q ? '' : `<div class="plist inbox-row"><a class="prow" href="#p/${INBOX}"><div class="pn"><span class="nm">Inbox</span><span class="pm">${ib.length || ''}</span></div><div class="ps muted">${ib.length ? esc(ib[0].text) : 'To-dos that are not in a project'}</div></a></div>`) + STATUSES.map(([k, l]) => {
     const list = ps.filter(p => p.status === k).sort(byOrder); if (!list.length) return '';
     const fold = k === 'done' && !q && !ui.showDoneProjects;
     return `<section class="grp-sec"><button class="sect" data-act="${k === 'done' ? 'toggle-done-projects' : ''}"><b>${l}</b>${list.length}${k === 'done' ? `<span class="muted small">${fold ? 'Show' : 'Hide'}</span>` : ''}</button>${fold ? '' : `<div class="plist">${list.map(prow).join('')}</div>`}</section>`;
@@ -357,25 +560,93 @@ function boardCard(p) {
   return `<div class="bcard" draggable="true" data-id="${p.id}"><a class="pn" href="#p/${p.id}"><span class="nm">${esc(p.name || 'Untitled')}</span>${ring(p.id)}</a><div class="ps${l.late ? ' late' : ''}${l.muted ? ' muted' : ''}">${esc(l.t)}</div><select class="move" data-act-change="move" data-id="${p.id}" aria-label="Move to">${opts(STATUSES, p.status)}</select></div>`;
 }
 
+/* ---------- calendar: month, week, day ---------- */
+const calAnchor = () => ui.calDay || today();
+const weekStart = d => addDays(d, -parseDay(d).getDay());
+function calHead(title, yr) {
+  const v = ui.calView || 'month', a = calAnchor(), t = today();
+  const atToday = v === 'month' ? a.slice(0, 7) === t.slice(0, 7) && a === t : v === 'week' ? weekStart(a) === weekStart(t) : a === t;
+  return `<div class="ch"><h1>${esc(title)}${yr ? ` <span class="yr">${esc(yr)}</span>` : ''}</h1><div class="hright"><button class="ibtn" data-act="cal-prev" aria-label="Previous">${icon('back')}</button><button class="ibtn flip" data-act="cal-next" aria-label="Next">${icon('back')}</button></div></div>
+  <div class="vsw">${['month', 'week', 'day'].map(k => `<button class="txt${v === k ? ' on' : ''}" data-act="cal-view" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('<span aria-hidden="true">·</span>')}<span class="grow"></span>${G.loading ? '<span class="muted small">Updating…</span>' : ''}${atToday ? '' : '<button class="txt" data-act="cal-today">Today</button>'}</div>
+  ${gBanner()}`;
+}
 function vCalendar() {
-  const t = today(), month = ui.calMonth || t.slice(0, 7), sel = ui.calDay || t;
-  const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-  const open = openSteps().filter(s => s.due), byDay = {};
-  for (const s of open) (byDay[s.due] ||= []).push(s);
-  const late = open.filter(s => s.due < t).sort((a, b) => a.due.localeCompare(b.due));
-  let cells = '';
-  for (let i = 0; i < first.getDay(); i++) cells += '<div class="cd blank"></div>';
-  for (let d = 1; d <= days; d++) {
-    const k = `${y}-${pad(m)}-${pad(d)}`, list = byDay[k] || [];
-    cells += `<button class="cd${k === t ? ' today' : ''}${k === sel ? ' sel' : ''}" data-act="cal-day" data-d="${k}" aria-label="${esc(fmtDay(k))}, ${plural(list.length, 'task')}"><span class="dn">${d}</span>${list.length ? `<span class="dots">${list.slice(0, 3).map(s => `<i${s.due < t ? ' class="late"' : ''}></i>`).join('')}</span><span class="tl">${list.slice(0, 2).map(s => `<em${s.due < t ? ' class="late"' : ''}>${esc(s.text)}</em>`).join('')}${list.length > 2 ? `<em class="muted">+${list.length - 2} more</em>` : ''}</span>` : ''}</button>`;
+  const v = ui.calView || 'month';
+  return `<div class="calv" data-swipe>${v === 'week' ? vWeek() : v === 'day' ? vDay() : vMonth()}</div>`;
+}
+function agendaRows(d) {
+  const ev = occsOn(d), tasks = tasksDue(d);
+  const rows = ev.map(o => `<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">${o.allDay ? 'All day' : o.d0 < d ? 'Cont.' : fmtT(o.s)}</span><i class="ab"></i><span class="ax">${esc(o.title)}<small>${o.allDay ? (o.d0 !== o.d1 ? `${esc(fmtDay(o.d0))} to ${esc(fmtDay(o.d1))}` : '') : `until ${fmtT(o.e)}`}${o.place ? ` · ${esc(o.place)}` : ''}</small></span></button>`).join('');
+  return (rows ? `<div class="agenda">${rows}</div>` : '') + (tasks.length ? `<ul class="tasks${rows ? ' after' : ''}">${tasks.map(s => taskRow(s, true)).join('')}</ul>` : '') + (!rows && !tasks.length ? '<p class="empty">Nothing on this day.</p>' : '');
+}
+function vMonth() {
+  const t = today(), a = calAnchor(), [y, m] = a.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+  const weeks = Math.ceil((first.getDay() + days) / 7), start = addDays(ymd(first), -first.getDay()), end = addDays(start, weeks * 7 - 1);
+  const list = occs(start, end), byDay = {}, bars = {};
+  for (const o of list) {
+    const multi = o.allDay && o.d1 > o.d0;
+    for (let d = o.d0 < start ? start : o.d0; d <= o.d1 && d <= end; d = addDays(d, 1)) {
+      if (multi) { if (!bars[d]) bars[d] = o; } else (byDay[d] ||= []).push(o.color);
+    }
   }
-  const selList = (byDay[sel] || []), noDate = openSteps().filter(s => !s.due).length;
-  return `<div class="head"><h1>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h1><div class="hright"><button class="ibtn" data-act="cal-prev" aria-label="Previous month">${icon('back')}</button>${month !== t.slice(0, 7) || sel !== t ? '<button class="txt" data-act="cal-today">Today</button>' : ''}<button class="ibtn flip" data-act="cal-next" aria-label="Next month">${icon('back')}</button></div></div>
-  <div class="cal"><div class="wd">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="grid">${cells}</div></div>
-  <section class="sec"><div class="sec-h"><h2>${esc(parseDay(sel).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }))}</h2></div>
-    ${selList.length ? `<ul class="tasks">${selList.map(s => taskRow(s, true)).join('')}</ul>` : '<p class="empty">Nothing due.</p>'}</section>
-  ${late.length ? `<section class="sec"><div class="sec-h"><h2 class="late">Late</h2></div><ul class="tasks">${late.map(s => taskRow(s, true)).join('')}</ul></section>` : ''}
-  ${noDate ? `<p class="small muted">${plural(noDate, 'open task')} without a date. Tap a task to give it one.</p>` : ''}`;
+  const due = {}; for (const s of openSteps()) if (s.due && s.due >= start && s.due <= end) (due[s.due] ||= []).push(s);
+  let cells = '';
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = addDays(start, i), out = d.slice(0, 7) !== a.slice(0, 7), dow = i % 7;
+    const items = (byDay[d] || []).map(c => `<u style="background:${esc(c)}"></u>`).concat((due[d] || []).map(s => `<u class="${isLate(s) ? 'tk late' : 'tk'}"></u>`));
+    const dots = items.length > 4 ? items.slice(0, 3).join('') + `<em>+${items.length - 3}</em>` : items.join('');
+    const b = bars[d], bs = b && (d === b.d0 || dow === 0), be = b && (d === b.d1 || dow === 6);
+    cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sel' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${parseDay(d).getDate()}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}" style="background:${esc(b.color)}"></span>` : ''}</button>`;
+  }
+  const late = openSteps().filter(s => s.due && s.due < t).sort((x, z) => x.due.localeCompare(z.due));
+  return calHead(MONTHS[m - 1], String(y)) + `<div class="mgrid-wrap"><div class="wd">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div></div>
+  <section class="sec day-sec"><div class="sec-h"><h2>${esc(longDay(a))}</h2><button class="txt" data-act="cal-open-day" data-d="${a}">Open day</button></div>${agendaRows(a)}</section>
+  ${late.length ? `<section class="sec"><div class="sec-h"><h2 class="late">Late</h2></div><ul class="tasks">${late.map(s => taskRow(s, true)).join('')}</ul></section>` : ''}`;
+}
+function hourRange(list) {
+  let h0 = 7, h1 = 22;
+  for (const o of list) { const s = new Date(o.s), e = new Date(o.e); h0 = Math.min(h0, s.getHours()); h1 = Math.max(h1, e.getHours() + (e.getMinutes() ? 1 : 0) || 24); }
+  return [Math.max(0, h0), Math.min(24, Math.max(h1, h0 + 6))];
+}
+function timedItems(d) {
+  const ds = dayMs(d), de = dayMs(addDays(d, 1));
+  const ev = occsOn(d).filter(o => !o.allDay).map(o => ({ o, s: Math.max(o.s, ds), e: Math.min(o.e, de) })).filter(x => x.e > x.s);
+  const tk = tasksDue(d).filter(s => s.time).map(s => ({ task: s, s: atMs(d, s.time), e: atMs(d, s.time) + 30 * 60e3 }));
+  return layoutBlocks(ev.concat(tk));
+}
+function blockHtml(it, top, h, big) {
+  const st = `top:${top.toFixed(1)}px;height:${Math.max(h - 2, 16).toFixed(1)}px;left:calc(${(it.c / it.n * 100).toFixed(2)}% + 1px);width:calc(${(100 / it.n).toFixed(2)}% - 2px)`;
+  if (it.task) return `<div class="blk tkb${it.task.done ? ' done' : ''}" style="${st}"><input type="checkbox" class="ck" data-act="step-done" data-id="${it.task.id}" aria-label="Done"><button class="tt" data-act="open-task" data-id="${it.task.id}">${esc(it.task.text)}</button></div>`;
+  const o = it.o;
+  return `<button class="blk" data-act="open-event" data-k="${esc(o.key)}" style="${st};${evStyle(o)}"><b>${esc(o.title)}</b>${big && h > 34 ? `<small>${fmtT2(o.s, o.e)}${o.place ? ' · ' + esc(o.place) : ''}</small>` : ''}</button>`;
+}
+function vWeek() {
+  const a = calAnchor(), ws = weekStart(a), t = today(), days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i));
+  const per = days.map(timedItems), [h0, h1] = hourRange(per.flat()), PH = 44, n = now();
+  const px = (d, ms) => (ms - atMs(d, m2hm(h0 * 60))) / 3600e3 * PH;
+  const alld = days.map(d => occsOn(d).filter(o => o.allDay));
+  const we = parseDay(days[6]), wsD = parseDay(ws);
+  const title = wsD.getMonth() === we.getMonth() ? `${MON[wsD.getMonth()]} ${wsD.getDate()}` : `${MON[wsD.getMonth()]} ${wsD.getDate()}`;
+  const yr = `to ${wsD.getMonth() === we.getMonth() ? '' : MON[we.getMonth()] + ' '}${we.getDate()}`;
+  let h = calHead(title, yr);
+  h += `<div class="wk"><div class="wkh"><span></span>${days.map((d, i) => `<button class="${d === t ? 'today' : ''}${d === a ? ' sel' : ''}" data-act="cal-open-day" data-d="${d}">${'SMTWTFS'[i]}<b>${parseDay(d).getDate()}</b></button>`).join('')}</div>`;
+  if (alld.some(x => x.length)) h += `<div class="wka"><span></span>${alld.map(l => `<div>${l.map(o => `<button data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}">${esc(o.title)}</button>`).join('')}</div>`).join('')}</div>`;
+  h += `<div class="wkb" style="height:${(h1 - h0) * PH}px"><div class="hrs">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<span style="top:${(x - h0) * PH}px">${x === 0 ? '' : `${x % 12 || 12}${x < 12 ? 'a' : 'p'}`}</span>`).join('')}</div>`;
+  h += days.map((d, i) => `<div class="col${d === t ? ' today' : ''}">${per[i].map(it => blockHtml(it, px(d, it.s), (it.e - it.s) / 3600e3 * PH, false)).join('')}${d === t && n > atMs(d, m2hm(h0 * 60)) && n < atMs(d, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(d, n).toFixed(1)}px"></span>` : ''}</div>`).join('');
+  return h + `</div></div>`;
+}
+function vDay() {
+  const a = calAnchor(), t = today(), ws = weekStart(a), n = now();
+  const items = timedItems(a), [h0, h1] = hourRange(items), PH = 56;
+  const px = ms => (ms - atMs(a, m2hm(h0 * 60))) / 3600e3 * PH;
+  const d = parseDay(a);
+  let h = calHead(`${WDAY[d.getDay()].slice(0, 3)}`, `${MON[d.getMonth()]} ${d.getDate()}`);
+  h += `<div class="dstrip">${[0, 1, 2, 3, 4, 5, 6].map(i => { const x = addDays(ws, i), has = occsOn(x).length || tasksDue(x).length; return `<button class="${x === t ? 'today' : ''}${x === a ? ' sel' : ''}" data-act="cal-pick-day" data-d="${x}">${'SMTWTFS'[i]}<b>${parseDay(x).getDate()}</b><u${has ? '' : ' class="no"'}></u></button>`; }).join('')}</div>`;
+  const alld = occsOn(a).filter(o => o.allDay), untimed = tasksDue(a).filter(s => !s.time);
+  if (alld.length || untimed.length) h += `<div class="dtop">${alld.map(o => `<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">All day</span><i class="ab"></i><span class="ax">${esc(o.title)}</span></button>`).join('')}${untimed.length ? `<ul class="tasks">${untimed.map(s => taskRow(s, true)).join('')}</ul>` : ''}</div>`;
+  h += `<div class="dtl" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol">${items.map(it => blockHtml(it, px(it.s), (it.e - it.s) / 3600e3 * PH, true)).join('')}</div>${a === t && n > atMs(a, m2hm(h0 * 60)) && n < atMs(a, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
+  if (!items.length && !alld.length && !untimed.length) h += '<p class="empty">Nothing on this day.</p>';
+  return h;
 }
 
 function vIdeas() {
@@ -386,14 +657,15 @@ function vIdeas() {
 }
 
 function vProject({ id }) {
-  const p = get('projects', id);
+  const p = id === INBOX ? { id: INBOX, name: 'Inbox', links: [] } : get('projects', id);
   if (!p) return `<div class="empty">This project doesn't exist or was deleted. <a href="#projects">Back to projects</a></div>`;
   const steps = projSteps(id), open = steps.filter(s => !s.done), done = steps.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const rn = repoName(p.repo);
   const links = [...(rn ? [{ t: rn.split('/')[1], u: 'https://github.com/' + rn }] : []), ...(p.links || [])].map(l => { const u = safeUrl(l.u); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${icon(linkIcon(u), 'li')}${esc(l.t || hostOf(u))}</a>` : ''; }).join('');
-  return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Projects</a><button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button></div>
-  <input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off">
-  <div class="links">${links}<button class="lk add" data-act="add-link" data-id="${id}">+ link</button></div>
+  const inbox = id === INBOX;
+  return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Projects</a>${inbox ? '' : `<button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button>`}</div>
+  ${inbox ? '<h1 class="ptitle">Inbox</h1><p class="muted small">To-dos that are not part of a project.</p>' : `<input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off">
+  <div class="links">${links}<button class="lk add" data-act="add-link" data-id="${id}">+ link</button></div>`}
   <div class="sec-h tight"><h2 class="lbl">To do</h2><span class="muted small">${open.length || ''}</span></div>
   <ul class="tasks" data-steps="${id}">${open.map(s => taskRow(s)).join('')}</ul>
   <form class="line-add" data-form="step" data-id="${id}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a task" autocomplete="off"></form>
@@ -422,10 +694,12 @@ function renderSheet() {
   const el = $('#sheet'), { kind, id } = sheet;
   if (kind === 'task') {
     const s = get('steps', id); if (!s) return closeSheet();
-    const p = get('projects', s.project), u = safeUrl(s.link);
-    el.innerHTML = `<div class="grab"></div>${p ? `<a class="small muted" href="#p/${p.id}" data-act="close-sheet">${esc(p.name)}</a>` : ''}
+    const u = safeUrl(s.link);
+    el.innerHTML = `<div class="grab"></div><a class="small muted" href="#p/${esc(s.project)}" data-act="close-sheet">${esc(projName(s.project))}</a>
     <textarea class="sh-title ta" rows="1" data-bind="steps|${id}|text" aria-label="Task">${esc(s.text)}</textarea>
+    <label class="fld"><span>List</span><select data-bind="steps|${id}|project">${listOpts(s.project)}</select></label>
     <label class="fld"><span>Due</span><input type="date" value="${esc(s.due)}" data-bind="steps|${id}|due"></label>
+    <label class="fld"><span>Time</span><input type="time" value="${esc(s.time || '')}" data-bind="steps|${id}|time">${s.time ? `<button type="button" class="txt" data-act="clear-time" data-id="${id}">Clear</button>` : ''}</label>
     <label class="fld"><span>Link</span><input type="url" value="${esc(s.link || '')}" data-bind="steps|${id}|link" placeholder="Paste a link" autocomplete="off">${u ? `<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open link">${icon('ext')}</a>` : ''}</label>
     <textarea class="sh-notes ta" rows="3" data-bind="steps|${id}|notes" placeholder="Notes" aria-label="Notes">${esc(s.notes || '')}</textarea>
     <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button><button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
@@ -441,6 +715,9 @@ function renderSheet() {
     <textarea class="sh-notes ta" rows="2" ${b('notes')} placeholder="Notes about the project" aria-label="Project notes">${esc(p.notes)}</textarea>
     ${rn ? `<details class="repo" data-repo-details="${esc(rn)}"><summary>Repo activity</summary><div id="repo-box" data-repo="${esc(rn)}">${repoInner(rn)}</div></details>` : ''}
     <div class="sh-acts"><button class="txt danger" data-act="del-project" data-id="${id}">Delete project</button><button class="txt" data-act="dup" data-id="${id}">Duplicate</button></div>`;
+  } else if (kind === 'event') {
+    const o = id ? findOcc(id) : null; if (id && !o) return closeSheet();
+    el.innerHTML = `<div class="grab"></div>` + eventForm(o);
   } else if (kind === 'link') {
     el.innerHTML = `<div class="grab"></div><h3>Add a link</h3><form class="sh-form" data-form="link" data-id="${id}">
     <label class="fld"><span>Link</span><input type="url" name="u" placeholder="https://…" autocomplete="off" data-autofocus required></label>
@@ -448,14 +725,16 @@ function renderSheet() {
     <div class="sh-acts"><button type="button" class="txt" data-act="close-sheet">Cancel</button><button class="txt strong">Add link</button></div></form>`;
   } else if (kind === 'add') {
     const k = ui.addKind || 'task', r = route();
-    const ps = live('projects').filter(p => p.status !== 'done').sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
-    const cur = r.v === 'project' && get('projects', r.id) ? r.id : ui.lastProject && get('projects', ui.lastProject) ? ui.lastProject : ps[0]?.id;
-    el.innerHTML = `<div class="grab"></div><div class="kinds">${[['task', 'Task'], ['project', 'Project'], ['idea', 'Idea']].map(([v, l]) => `<button class="txt${k === v ? ' on' : ''}" data-act="add-kind" data-v="${v}">${l}</button>`).join('')}</div>
-    ${k === 'task' ? (ps.length ? `<form class="sh-form" data-form="qa-task"><input type="text" name="t" class="big" placeholder="What needs doing?" autocomplete="off" data-autofocus required>
-      <label class="fld"><span>Project</span><select name="p">${opts(ps.map(p => [p.id, p.name || 'Untitled']), cur)}</select></label>
-      <label class="fld"><span>Due</span><input type="date" name="d"></label>
-      <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>` : '<p class="muted">Add a project first.</p>')
-    : k === 'project' ? `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project name" autocomplete="off" data-autofocus required>
+    const day = r.v === 'calendar' ? calAnchor() : '';
+    const cur = r.v === 'project' ? r.id : INBOX;
+    el.innerHTML = `<div class="grab"></div><div class="kinds">${[['task', 'Task'], ['event', 'Event'], ['idea', 'Idea'], ['project', 'Project']].map(([v, l]) => `<button class="txt${k === v ? ' on' : ''}" data-act="add-kind" data-v="${v}">${l}</button>`).join('')}</div>
+    ${k === 'task' ? `<form class="sh-form" data-form="qa-task"><input type="text" name="t" class="big" placeholder="What needs doing?" autocomplete="off" data-autofocus required>
+      <label class="fld"><span>List</span><select name="p">${listOpts(cur)}</select></label>
+      <label class="fld"><span>When</span><input type="date" name="d" value="${esc(day)}"></label>
+      <label class="fld"><span>Time</span><input type="time" name="tm"><span class="muted small">Optional</span></label>
+      <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`
+    : k === 'event' ? eventForm(null, { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' })
+    : k === 'project' ? `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
       <label class="fld"><span>Group</span><select name="s">${opts(STATUSES.slice(0, 3), 'next')}</select></label>
       <div class="sh-acts"><span></span><button class="txt strong">Create</button></div></form>`
     : `<form class="sh-form" data-form="qa-idea"><input type="text" name="t" class="big" placeholder="The idea" autocomplete="off" data-autofocus required><div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`}`;
@@ -463,6 +742,51 @@ function renderSheet() {
   $$('textarea.ta', el).forEach(grow);
 }
 
+function eventForm(o, preset) {
+  const isNew = !o, ro = o && o.ro, loc = o && o.src === 'l' ? get('events', o.id) : null;
+  const f = loc ? { title: loc.title, date: loc.date, endDate: loc.endDate || loc.date, allDay: !!loc.allDay, start: loc.start || '09:00', end: loc.end || '10:00', repeat: loc.repeat || '', place: loc.place || '', notes: loc.notes || '' }
+    : o ? { title: o.title, date: o.d0, endDate: o.d1, allDay: o.allDay, start: o.allDay ? '09:00' : m2hm(new Date(o.s).getHours() * 60 + new Date(o.s).getMinutes()), end: o.allDay ? '10:00' : m2hm(new Date(o.e).getHours() * 60 + new Date(o.e).getMinutes()), repeat: '', place: o.place, notes: o.notes }
+    : preset;
+  const cals = gOn() ? G.cache.cals.filter(c => c.write && c.selected && !(ui.gHide || {})[c.id]) : [];
+  const calName = o && o.src === 'g' ? gCal(o.cal)?.name : '';
+  const dis = ro ? ' disabled' : '';
+  return `<form class="sh-form evf${f.allDay ? ' allday' : ''}" data-form="event" data-k="${esc(o ? o.key : '')}">
+    <input type="text" name="t" class="big" placeholder="Event" value="${esc(f.title)}" autocomplete="off"${isNew ? ' data-autofocus' : ''} required${dis}>
+    <label class="fld"><span>All day</span><input type="checkbox" class="ck" name="ad"${f.allDay ? ' checked' : ''} data-act-change="ev-allday"${dis}></label>
+    <label class="fld"><span>Date</span><input type="date" name="d" value="${esc(f.date)}" required${dis}></label>
+    <label class="fld timed"><span>Time</span><input type="time" name="s" value="${esc(f.start)}"${dis}><span class="muted">to</span><input type="time" name="e" value="${esc(f.end)}"${dis}></label>
+    <label class="fld alld"><span>Until</span><input type="date" name="ed" value="${esc(f.endDate || f.date)}"${dis}></label>
+    ${!o || o.src === 'l' ? `<label class="fld"><span>Repeat</span><select name="r">${opts(REPEATS, f.repeat)}</select></label>` : ''}
+    <label class="fld"><span>Where</span><input type="text" name="w" value="${esc(f.place)}" placeholder="Optional" autocomplete="off"${dis}></label>
+    ${isNew && cals.length ? `<label class="fld"><span>Calendar</span><select name="c">${opts(cals.map(c => [c.id, c.name]), (cals.find(c => c.id === ui.gDefault) || cals.find(c => c.primary) || cals[0]).id)}</select></label>` : ''}
+    <textarea class="sh-notes ta" rows="2" name="n" placeholder="Notes" aria-label="Notes"${dis}>${esc(f.notes)}</textarea>
+    ${o && o.src === 'g' ? `<p class="small muted">${esc(calName || 'Google Calendar')}${o.rec ? ' · repeats, changes apply to this day only' : ''}${ro ? ' · read only' : ''}</p>` : ''}
+    ${loc && loc.toGoogle ? '<p class="small muted">Goes to Google Calendar next time it connects.</p>' : ''}
+    ${o && o.src === 'l' && o.rep ? '<p class="small muted">Repeats. Changes apply to every day it repeats.</p>' : ''}
+    <div class="sh-acts">${o && !ro ? `<button type="button" class="txt danger" data-act="del-event" data-k="${esc(o.key)}">Delete</button>` : '<span></span>'}${ro ? '' : `<button class="txt strong">${isNew ? 'Add event' : 'Save'}</button>`}</div></form>`;
+}
+
+const nextHalfHour = () => { const d = new Date(); return m2hm(Math.min(Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30, 23 * 60)); };
+function listOpts(sel) {
+  const ps = live('projects').filter(p => p.status !== 'done' || p.id === sel).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
+  return opts([[INBOX, 'Inbox'], ...ps.map(p => [p.id, p.name || 'Untitled'])], sel || INBOX);
+}
+function gSettings() {
+  const on = gOn(), cals = G.cache.cals;
+  return `<section class="sec"><div class="sec-h"><h2>Google Calendar</h2><span class="small muted">${on ? (gValid() ? 'Connected' : 'Connected, needs a tap to update') : 'Not connected'}</span></div>
+    <form class="form" data-form="gcfg"><label>Client ID<input type="text" name="gc" value="${esc(cfg.gClient || '')}" placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
+    <div class="row"><button class="txt strong">Save</button>${cfg.gClient ? `<button type="button" class="txt" data-act="g-auth" data-first="1">${on ? 'Reconnect' : 'Connect Google'}</button>` : ''}${on ? '<button type="button" class="txt danger" data-act="g-off">Disconnect</button>' : ''}</div></form>
+    ${on && cals.length ? `<div class="cals"><p class="small muted">Calendars to show</p>${cals.filter(c => c.selected).map(c => `<label class="calrow"><input type="checkbox" class="ck" data-act-change="g-cal" data-c="${esc(c.id)}"${(ui.gHide || {})[c.id] ? '' : ' checked'}><i style="background:${esc(c.color)}"></i>${esc(c.name)}</label>`).join('')}
+      <label class="fld"><span>New events</span><select data-act-change="g-default">${opts(cals.filter(c => c.write && c.selected).map(c => [c.id, c.name]), ui.gDefault || (cals.find(c => c.primary) || {}).id)}</select></label></div>` : ''}
+    ${G.err ? `<p class="small late">${esc(G.err)}</p>` : ''}
+    <details class="note"><summary><b>One-time setup for the Client ID</b></summary><ol>
+      <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> with your Google account and create a project, any name.</li>
+      <li>Turn on the <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> for it.</li>
+      <li>Under Google Auth Platform, set up the consent screen: External, app name Dashboard, your email. Under Audience, add your own Gmail as a test user.</li>
+      <li>Under Clients, create a client: Web application. Authorized JavaScript origin: <b>${esc(location.origin)}</b>.</li>
+      <li>Copy the Client ID, paste it above, Save, then Connect Google.</li></ol>
+      <p>Your calendar never goes through anyone else. The sign-in stays on this device and lasts about an hour, then the app asks for one tap.</p></details></section>`;
+}
 function vSettings() {
   const tokUrl = 'https://github.com/settings/personal-access-tokens/new';
   return `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>
@@ -476,10 +800,11 @@ function vSettings() {
     </form>
     <div class="note"><b>Make the sync token</b><ol><li>Open <a href="${tokUrl}" target="_blank" rel="noopener">GitHub fine-grained tokens</a>.</li><li>Repository access: Only select repositories, then pick <b>${esc(cfg.repo)}</b>.</li><li>Permissions: Contents, Read and write. Nothing else.</li><li>Generate, copy, paste above. Do this once per device.</li></ol>
     <p>For the optional activity token: All repositories, read-only Issues, Pull requests and Metadata.</p></div></section>
+  ${gSettings()}
   <section class="sec"><div class="sec-h"><h2>Look</h2></div><div class="row">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="txt${cfg.theme === k ? ' on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Backup</h2></div><div class="row"><button class="txt" data-act="export">Export JSON</button><label class="txt">Import JSON<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></div></section>
   <section class="sec"><div class="sec-h"><h2>Install</h2></div><p class="note"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> Chrome menu, then Install app.<br><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar. It works offline once opened.</p></section>
-  <section class="sec"><div class="sec-h"><h2>Shortcuts</h2></div><p class="small muted"><b>/</b> search &nbsp; <b>a</b> add &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g c</b> calendar &nbsp; <b>g i</b> ideas &nbsp; <b>Esc</b> close</p></section>
+  <section class="sec"><div class="sec-h"><h2>Shortcuts</h2></div><p class="small muted"><b>/</b> search &nbsp; <b>a</b> add &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g c</b> calendar &nbsp; <b>g i</b> ideas &nbsp; <b>m w d</b> month, week, day &nbsp; <b>← →</b> move in calendar &nbsp; <b>Esc</b> close</p></section>
   <p class="small muted">${syncLine()}</p>
   </div>`;
 }
@@ -524,9 +849,16 @@ document.addEventListener('click', e => {
     case 'toggle-done-projects': ui.showDoneProjects = !ui.showDoneProjects; saveUi(); renderView(); break;
     case 'pview': ui.pview = a.dataset.v; saveUi(); if (route().raw === 'board') history.replaceState(null, '', '#projects'); renderView(); break;
     case 'psearch': ui.psearch = !ui.psearch; if (!ui.psearch) ui.pq = ''; saveUi(); renderView(); if (ui.psearch) $('[data-pq]')?.focus(); break;
-    case 'cal-prev': case 'cal-next': { const [y, m] = (ui.calMonth || today().slice(0, 7)).split('-').map(Number); const d = new Date(y, m - 1 + (act === 'cal-next' ? 1 : -1), 1); ui.calMonth = ymd(d).slice(0, 7); saveUi(); renderView(); break; }
-    case 'cal-today': ui.calMonth = ''; ui.calDay = ''; saveUi(); renderView(); break;
-    case 'cal-day': ui.calDay = a.dataset.d; saveUi(); renderView(); break;
+    case 'cal-prev': case 'cal-next': calMove(act === 'cal-next' ? 1 : -1); break;
+    case 'cal-today': ui.calDay = ''; saveUi(); renderView(); break;
+    case 'cal-day': case 'cal-pick-day': ui.calDay = a.dataset.d === today() ? '' : a.dataset.d; saveUi(); renderView(); gRefresh(); break;
+    case 'cal-open-day': ui.calDay = a.dataset.d === today() ? '' : a.dataset.d; ui.calView = 'day'; saveUi(); renderView(); break;
+    case 'cal-view': ui.calView = a.dataset.v; saveUi(); renderView(); break;
+    case 'open-event': openSheet('event', a.dataset.k); break;
+    case 'del-event': deleteEvent(a.dataset.k); break;
+    case 'g-auth': gAuth(!!a.dataset.first || !store.get('ws-gon', false)); break;
+    case 'g-off': gDisconnect(); break;
+    case 'clear-time': patch('steps', id, { time: '' }); renderSheet(); break;
     case 'repo-refresh': loadRepo(a.dataset.r, true); break;
     case 'theme': cfg.theme = a.dataset.t; saveCfg(); setTheme(); renderView(); break;
     case 'test': testConn(); break;
@@ -541,12 +873,15 @@ document.addEventListener('input', e => {
   if (t.matches('textarea.ta')) grow(t);
   if (t.matches('[data-pq]')) { ui.pq = t.value; saveUi(); const pos = t.selectionStart; renderView(); const n = $('[data-pq]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
   if (t.id === 'q') { renderSide(); return; }
-  if (t.dataset.bind && t.type !== 'date' && t.tagName !== 'SELECT') bindWrite(t);
+  if (t.dataset.bind && t.type !== 'date' && t.type !== 'time' && t.tagName !== 'SELECT') bindWrite(t);
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.bind && (t.type === 'date' || t.tagName === 'SELECT' || t.matches('[list]'))) { bindWrite(t); if (!sheet) renderView(); return; }
+  if (t.dataset.bind && (t.type === 'date' || t.type === 'time' || t.tagName === 'SELECT' || t.matches('[list]'))) { bindWrite(t); if (sheet) { if (t.type === 'time' || t.dataset.bind.endsWith('|project')) renderSheet(); } else renderView(); return; }
   const act = t.dataset.actChange;
+  if (act === 'ev-allday') { t.closest('form').classList.toggle('allday', t.checked); return; }
+  if (act === 'g-cal') { ui.gHide = Object.assign({}, ui.gHide, { [t.dataset.c]: !t.checked }); saveUi(); return; }
+  if (act === 'g-default') { ui.gDefault = t.value; saveUi(); return; }
   if (act === 'move') { const p = D.projects[t.dataset.id]; const col = live('projects').filter(x => x.status === t.value); patch('projects', p.id, { status: t.value, order: Math.max(0, ...col.map(x => x.order || 0)) + 10 }, { view: true }); toast(`Moved to ${ST[t.value]}`); }
   if (act === 'import') importFile(t.files[0]);
 });
@@ -554,6 +889,7 @@ function bindWrite(t) {
   const [c, id, f] = t.dataset.bind.split('|'), x = D[c][id]; if (!x) return;
   let v = t.value;
   if (f === 'repo' || f === 'link') v = v.trim();
+  if (c === 'steps' && f === 'project') touchProject(x.project);
   x[f] = v; x.updatedAt = now(); if (c === 'steps') touchProject(x.project);
   saveData(); scheduleSync(); renderSide();
   if (f === 'name' && c === 'projects') $('#top-title').textContent = v || 'Untitled';
@@ -567,11 +903,51 @@ document.addEventListener('submit', e => {
   if (kind === 'idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }, { view: true }); toast('Idea saved'); focusForm(kind); }
   if (kind === 'step' && v('t')) { addStep(f.dataset.id, v('t')); touchProject(f.dataset.id); changed({ view: true }); focusForm(kind); }
   if (kind === 'link' && v('u')) { const u = safeUrl(v('u')) || safeUrl('https://' + v('u')); if (!u) return toast('That link doesn\'t look right'); const p = D.projects[f.dataset.id]; patch('projects', p.id, { links: [...(p.links || []), { t: v('t'), u }] }); closeSheet(); }
-  if (kind === 'qa-task' && v('t') && v('p')) { addStep(v('p'), v('t'), v('d')); touchProject(v('p')); ui.lastProject = v('p'); saveUi(); changed(); closeSheet(); toast(`Task added to ${get('projects', v('p'))?.name || 'project'}`); }
+  if (kind === 'qa-task' && v('t')) { const pid = v('p') || INBOX, st = addStep(pid, v('t'), v('d')); if (v('tm')) { st.time = v('tm'); if (!st.due) st.due = today(); put('steps', st); } touchProject(pid); changed(); closeSheet(); toast(`Added to ${projName(pid)}`); }
+  if (kind === 'todo' && v('t')) { addStep(INBOX, v('t')); changed({ view: true }); focusForm(kind); }
+  if (kind === 'event' && v('t')) saveEvent(f);
+  if (kind === 'gcfg') { const c = v('gc'); if (c && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(c)) return toast('That does not look like a Client ID'); cfg.gClient = c; saveCfg(); if (c) loadGis().catch(() => {}); renderView(); toast(c ? 'Saved. Now tap Connect Google' : 'Removed'); }
   if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next'; closeSheet(); createAndOpen({ name: v('t'), status: st }); }
   if (kind === 'qa-idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }); changed(); closeSheet(); toast('Idea saved'); }
   if (kind === 'cfg') { for (const k of ['owner', 'repo', 'token', 'actToken']) cfg[k] = v(k); saveCfg(); repoCache = {}; store.set('ws-repo', {}); sync(); toast('Saved'); }
 });
+async function saveEvent(f) {
+  const v = n => (f.elements[n]?.value || '').trim(), key = f.dataset.k;
+  const x = { title: v('t'), date: v('d') || today(), allDay: !!f.elements.ad?.checked, start: v('s') || '09:00', end: v('e') || '', repeat: v('r'), place: v('w'), notes: f.elements.n?.value || '' };
+  x.endDate = x.allDay ? (v('ed') && v('ed') >= x.date ? v('ed') : x.date) : x.date;
+  if (!x.allDay && hm2m(x.end) <= hm2m(x.start)) x.end = m2hm(Math.min(hm2m(x.start) + 60, 1439));
+  const o = key ? findOcc(key) : null;
+  try {
+    if (o && o.src === 'g') {
+      await gapi(`/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(o.gid)}`, { method: 'PATCH', body: JSON.stringify(gBody(x, true)) });
+      closeSheet(); toast('Saved'); gRefresh(true);
+    } else if (o) { patch('events', o.id, x); closeSheet(); toast('Saved'); }
+    else if (gOn() && gValid()) {
+      const cal = v('c') || ui.gDefault || 'primary';
+      await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(gBody(x)) });
+      closeSheet(); toast('Added to Google Calendar'); gRefresh(true);
+    } else {
+      put('events', Object.assign({ id: uid(), createdAt: now(), toGoogle: gOn() ? (v('c') || ui.gDefault || 'primary') : '' }, x));
+      closeSheet(); toast(gOn() ? 'Saved here, goes to Google next time it connects' : 'Event added');
+    }
+  } catch (e) { toast(e.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not save: ' + e.message); if (e.expired) renderView(); }
+}
+async function deleteEvent(key) {
+  const o = findOcc(key); if (!o) return closeSheet();
+  if (o.src === 'l') { patch('events', o.id, { deleted: true }); closeSheet(); toast('Event deleted', () => patch('events', o.id, { deleted: false }, { view: true })); return; }
+  try { await gapi(`/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(o.gid)}`, { method: 'DELETE' }); G.cache.events = G.cache.events.filter(x => x.key !== key); store.set('ws-gcal', G.cache); closeSheet(); toast('Deleted from Google Calendar'); gRefresh(true); }
+  catch (e) { toast(e.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not delete: ' + e.message); }
+}
+function calMove(dir) {
+  const v = ui.calView || 'month', a = calAnchor(); let d;
+  if (v === 'month') { const x = parseDay(a); x.setDate(1); x.setMonth(x.getMonth() + dir); d = ymd(x); if (d.slice(0, 7) === today().slice(0, 7)) d = today(); }
+  else d = addDays(a, v === 'week' ? 7 * dir : dir);
+  ui.calDay = d === today() ? '' : d; saveUi(); renderView(); gRefresh();
+}
+/* swipe left or right on the calendar to move */
+let swX = null, swY = 0;
+document.addEventListener('touchstart', e => { const c = e.target.closest('[data-swipe]'); if (!c || e.touches.length !== 1) { swX = null; return; } swX = e.touches[0].clientX; swY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', e => { if (swX === null) return; const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY; swX = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) calMove(dx < 0 ? 1 : -1); }, { passive: true });
 const focusForm = k => setTimeout(() => { const i = $(`form[data-form=${k}] input[name=t]`); if (i) i.focus(); }, 0);
 
 async function testConn() {
@@ -634,7 +1010,7 @@ document.addEventListener('drop', e => {
 /* keyboard */
 let gPending = 0;
 document.addEventListener('keydown', e => {
-  const t = e.target;
+  const t = e.target && e.target.matches ? e.target : document.body;
   if (e.key === 'Escape') { if (sheet) { e.preventDefault(); closeSheet(); return; } if (t.matches('input,textarea,select')) { t.blur(); return; } }
   if (t.matches('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) {
     if (t.id === 'q' && e.key === 'Enter') { const a = $('#folders a.folder'); if (a) { go(a.getAttribute('href')); t.value = ''; t.blur(); renderSide(); } }
@@ -645,6 +1021,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'g') { gPending = now(); return; }
   if (e.key === '/') { e.preventDefault(); if (getComputedStyle($('#side')).display === 'none') { ui.psearch = true; saveUi(); go('#projects'); setTimeout(() => $('[data-pq]')?.focus(), 30); } else $('#q').focus(); }
   if (e.key === 'a') { e.preventDefault(); openSheet('add'); }
+  if (route().v === 'calendar' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); calMove(e.key === 'ArrowRight' ? 1 : -1); }
+  if (route().v === 'calendar' && 'mwd'.includes(e.key) && e.key) { ui.calView = { m: 'month', w: 'week', d: 'day' }[e.key]; saveUi(); renderView(); }
   if (e.key === 'n') { e.preventDefault(); createAndOpen({}); }
 });
 $('#sheet-wrap .dim').addEventListener('click', closeSheet);
@@ -657,6 +1035,10 @@ setTheme();
 render(true);
 setSync(cfg.token ? 'ok' : 'local');
 if (cfg.token) sync();
-setInterval(() => { if (sync$.state === 'ok') setSync('ok'); }, 30000);
+setInterval(() => { if (sync$.state === 'ok') setSync('ok'); const v = route().v; if ((v === 'home' || v === 'calendar') && document.visibilityState === 'visible') renderIfIdle(); }, 30000);
+setInterval(() => { if (document.visibilityState === 'visible') gRefresh(); }, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { gRefresh(); renderIfIdle(); } });
+if (cfg.gClient) loadGis().catch(() => {});
+gRefresh();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
