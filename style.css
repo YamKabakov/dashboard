@@ -89,7 +89,7 @@ h2{font-size:14px;font-weight:600;margin:0}
 .sect.fold{justify-content:space-between;padding:14px 2px;font-size:14px}
 
 /* board */
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:18px;overflow-x:auto;padding:16px 0 12px;align-items:start}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:18px;overflow-x:auto;padding:16px 0 12px;align-items:start}
 .col-h{display:flex;align-items:baseline;gap:8px;padding:0 2px 8px;border-bottom:1px solid var(--ink)}
 .col-b{display:grid;min-height:60px;align-content:start}
 .col-b.over{background:var(--hov)}
