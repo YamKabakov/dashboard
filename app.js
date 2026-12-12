@@ -469,7 +469,7 @@ function renderView() {
   const cv = r.v === 'calendar' ? ui.calView || 'month' : '';
   if (cv === 'week' || cv === 'day') {
     const key = cv + '|' + calAnchor();
-    if (key !== lastCalScroll) { lastCalScroll = key; const tgt = $('.nowl', view) || $('.wkb .blk, .dtl .blk', view); if (tgt && tgt.scrollIntoView) tgt.scrollIntoView({ block: 'center' }); }
+    if (key !== lastCalScroll) { lastCalScroll = key; const tgt = $('.nowl', view) || $('.wkb .blk, .dtl .blk', view); if (tgt && tgt.scrollIntoView) { const rc = tgt.getBoundingClientRect(); if (rc.bottom > innerHeight - 90 || rc.top < 0) tgt.scrollIntoView({ block: 'center' }); } }
   } else lastCalScroll = '';
 }
 var lastCalScroll = '';
