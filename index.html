@@ -21,12 +21,12 @@
 <body>
 <div id="app">
   <aside id="side">
-    <div class="brand"><span class="logo" aria-hidden="true"></span>Dashboard</div>
+    <div class="brand">Dashboard</div>
     <input id="q" type="search" placeholder="Search projects  /" aria-label="Search projects" autocomplete="off">
     <nav id="nav"></nav>
     <div id="folders"></div>
     <div class="side-foot">
-      <button type="button" class="ghost wide" data-act="new-project">+ New project</button>
+      <button type="button" class="txt add" data-act="quick-add">+ Add</button>
       <a class="navi" href="#settings" data-v="settings">Settings</a>
       <div class="sync" id="sync-side"></div>
     </div>
@@ -37,6 +37,7 @@
   </main>
   <nav id="tabs" aria-label="Sections"></nav>
 </div>
+<div id="sheet-wrap" hidden><div class="dim"></div><div id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div></div>
 <div id="toast" role="status"><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
 <script src="app.js"></script>
 </body>

@@ -2,7 +2,7 @@
 'use strict';
 (() => {
 const COLLS = ['projects', 'steps', 'ideas', 'log'];
-const STATUSES = [['doing', 'Doing'], ['next', 'Up next'], ['someday', 'Someday'], ['done', 'Done']];
+const STATUSES = [['doing', 'Now'], ['next', 'Next'], ['someday', 'Someday'], ['done', 'Done']];
 const ST = Object.fromEntries(STATUSES);
 const PRIOS = [['urgent', 'Urgent'], ['high', 'High'], ['med', 'Medium'], ['low', 'Low']];
 const PR = Object.fromEntries(PRIOS);
@@ -106,7 +106,7 @@ function newProject(fields = {}) {
 }
 function addStep(pid, text, due = '') {
   const s = projSteps(pid);
-  return put('steps', { id: uid(), project: pid, text, done: false, due, order: Math.max(0, ...s.map(x => x.order || 0)) + 10, createdAt: now(), doneAt: 0 });
+  return put('steps', { id: uid(), project: pid, text, done: false, due, notes: '', link: '', order: Math.max(0, ...s.map(x => x.order || 0)) + 10, createdAt: now(), doneAt: 0 });
 }
 
 /* ---------- toast / undo ---------- */
@@ -224,17 +224,30 @@ function refreshRepoBox(full) { const el = $('#repo-box'); if (el && el.dataset.
 /* ---------- icons ---------- */
 const IC = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-  projects: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  board: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
-  upcoming: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  projects: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   ideas: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  gh: '<path d="M9 19c-4 1.3-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.8 2.3 5.8 2.6 5.8 2.6a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2v3.5"/>',
+  folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
 };
-const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const VIEWS = [['home', 'Home'], ['projects', 'Projects'], ['board', 'Board'], ['upcoming', 'Upcoming'], ['ideas', 'Ideas']];
+const icon = (k, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const VIEWS = [['home', 'Home'], ['projects', 'Projects'], ['calendar', 'Calendar'], ['ideas', 'Ideas']];
+const ALIAS = { upcoming: 'calendar', board: 'projects' };
 
 /* ---------- routing ---------- */
-const route = () => { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith('p/')) return { v: 'project', id: h.slice(2) }; return { v: VIEWS.some(x => x[0] === h) || h === 'settings' ? h : 'home' }; };
+const route = () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('p/')) return { v: 'project', id: h.slice(2) };
+  const v = ALIAS[h] || h;
+  return { v: VIEWS.some(x => x[0] === v) || v === 'settings' ? v : 'home', raw: h };
+};
 const view = $('#view');
 let pendingRender = false;
 function render(force) {
@@ -245,254 +258,243 @@ function render(force) {
 }
 view.addEventListener('focusout', e => { if (pendingRender && !view.contains(e.relatedTarget)) { pendingRender = false; setTimeout(renderView, 0); } });
 
-function counts() {
-  const t = today(), open = live('steps').filter(s => !s.done && get('projects', s.project));
-  return {
-    projects: live('projects').filter(p => p.status !== 'done').length,
-    upcoming: open.filter(s => s.due && dayDiff(s.due) <= 7).length,
-    overdue: open.filter(s => s.due && s.due < t).length,
-    ideas: live('ideas').length
-  };
-}
+const openSteps = () => live('steps').filter(s => !s.done && get('projects', s.project));
 function renderSide() {
-  const r = route(), c = counts(), q = $('#q').value.trim().toLowerCase();
-  $('#nav').innerHTML = VIEWS.map(([k, l]) => `<a class="navi${r.v === k ? ' on' : ''}" href="#${k}">${icon(k)}${l}${c[k] ? `<span class="n${k === 'upcoming' && c.overdue ? ' late' : ''}">${c[k]}</span>` : ''}</a>`).join('');
+  const r = route(), q = $('#q').value.trim().toLowerCase();
+  const late = openSteps().filter(s => s.due && s.due < today()).length;
+  $('#nav').innerHTML = VIEWS.map(([k, l]) => `<a class="navi${r.v === k ? ' on' : ''}" href="#${k}">${l}${k === 'calendar' && late ? `<span class="n late">${late} late</span>` : ''}</a>`).join('');
   $('.side-foot a[data-v=settings]').classList.toggle('on', r.v === 'settings');
   let ps = live('projects');
-  if (q) ps = ps.filter(p => [p.name, p.area, ...(p.tags || [])].join(' ').toLowerCase().includes(q));
-  const groups = [];
-  const pinned = ps.filter(p => p.pinned && p.status !== 'done').sort(byOrder);
-  if (pinned.length && !q) groups.push(['pinned', 'Pinned', pinned]);
-  for (const [k, l] of STATUSES) groups.push([k, l, ps.filter(p => p.status === k && (q || !p.pinned || k === 'done')).sort(byOrder)]);
-  $('#folders').innerHTML = groups.filter(g => g[2].length || (g[0] !== 'pinned' && !q)).map(([k, l, list]) => {
+  if (q) ps = ps.filter(p => [p.name, p.area].join(' ').toLowerCase().includes(q));
+  $('#folders').innerHTML = STATUSES.map(([k, l]) => {
+    const list = ps.filter(p => p.status === k).sort(byOrder);
+    if (!list.length && (q || k === 'done')) return '';
     const col = !q && ui.collapsed[k];
-    return `<div class="grp"><button class="grp-h" data-act="toggle-grp" data-k="${k}" aria-expanded="${!col}">${l} <span class="chev">▾</span></button>${col ? '' : list.map(p => `<a class="folder${r.v === 'project' && r.id === p.id ? ' on' : ''}" href="#p/${p.id}">${av(p)}<span class="name">${esc(p.name || 'Untitled')}</span>${p.mark ? '<span class="n" title="' + esc(p.mark) + '">•</span>' : ''}</a>`).join('') || '<div class="sync">Nothing here</div>'}</div>`;
+    return `<div class="grp"><button class="grp-h" data-act="toggle-grp" data-k="${k}" aria-expanded="${!col}">${l}<span>${list.length}</span></button>${col ? '' : list.map(p => `<a class="folder${r.v === 'project' && r.id === p.id ? ' on' : ''}" href="#p/${p.id}"><span class="name">${esc(p.name || 'Untitled')}</span>${ring(p.id, true)}</a>`).join('')}</div>`;
   }).join('') || '<div class="sync">No matches</div>';
-  $('#tabs').innerHTML = VIEWS.map(([k, l]) => `<a href="#${k}" class="${r.v === k || (k === 'projects' && r.v === 'project') ? 'on' : ''}">${icon(k)}${l}</a>`).join('');
+  const on = k => r.v === k || (k === 'projects' && r.v === 'project');
+  $('#tabs').innerHTML = `<a href="#home" class="${on('home') ? 'on' : ''}" aria-label="Home">${icon('home')}</a><a href="#projects" class="${on('projects') ? 'on' : ''}" aria-label="Projects">${icon('projects')}</a><button type="button" class="add" data-act="quick-add" aria-label="Add">${icon('plus')}</button><a href="#calendar" class="${on('calendar') ? 'on' : ''}" aria-label="Calendar">${icon('calendar')}${late ? '<i class="dot"></i>' : ''}</a><a href="#ideas" class="${on('ideas') ? 'on' : ''}" aria-label="Ideas">${icon('ideas')}</a>`;
 }
 
 function renderView() {
   pendingRender = false;
   const r = route();
-  const fn = { home: vHome, projects: vProjects, board: vBoard, upcoming: vUpcoming, ideas: vIdeas, settings: vSettings, project: vProject }[r.v];
+  if (r.raw === 'board' && ui.pview !== 'board') { ui.pview = 'board'; saveUi(); }
+  const fn = { home: vHome, projects: vProjects, calendar: vCalendar, ideas: vIdeas, settings: vSettings, project: vProject }[r.v];
   const title = r.v === 'project' ? (get('projects', r.id)?.name || 'Project') : (VIEWS.find(x => x[0] === r.v)?.[1] || 'Settings');
   $('#top-title').textContent = title;
   document.title = title + ' · Dashboard';
   view.innerHTML = fn(r);
   $$('textarea.ta', view).forEach(grow);
-  if (r.v === 'project') { const p = get('projects', r.id); if (p && repoName(p.repo)) loadRepo(repoName(p.repo)); }
 }
 
 /* ---------- small pieces ---------- */
-const pill = (cls, t) => `<span class="pill ${cls}">${esc(t)}</span>`;
-const stPill = s => pill('st-' + s, ST[s] || s);
-const prPill = p => p ? pill('pr-' + p, PR[p] || p) : '';
 const opts = (list, sel, empty) => (empty !== undefined ? `<option value="">${esc(empty)}</option>` : '') + list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`; }).join('');
-const bar = pct => `<div class="bar"><i style="width:${pct}%"></i></div>`;
-function stepRowLite(s, showProject = true) {
-  const p = get('projects', s.project), late = s.due && s.due < today();
-  return `<li><input type="checkbox" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Mark done"><div class="grow"><div>${esc(s.text)}</div>${showProject && p ? `<div class="sub"><a href="#p/${p.id}" class="t">${esc(p.name)}</a></div>` : ''}</div>${s.due ? `<span class="small${late ? ' late' : ' muted'}">${esc(relDay(s.due))}</span>` : ''}</li>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const dueLabel = s => { const n = dayDiff(s); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : fmtDay(s); };
+const isLate = s => !s.done && s.due && s.due < today();
+function ring(pid, bare) {
+  const { done, total } = progress(pid); if (!total) return '';
+  const c = 2 * Math.PI * 7.5, f = (done / total) * c;
+  const svg = `<svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/>${done ? `<circle class="f" cx="10" cy="10" r="7.5" stroke-dasharray="${f.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 10 10)"/>` : ''}</svg>`;
+  return bare ? svg : `<span class="pm" title="${done} of ${total} done">${done} of ${total}${svg}</span>`;
 }
-function projectCard(p) {
-  const pr = progress(p.id), ns = nextStep(p.id);
-  return `<a class="pcard" href="#p/${p.id}"><div class="t">${av(p)}<span class="name">${esc(p.name || 'Untitled')}</span></div>
-  <div class="meta">${stPill(p.status)}${prPill(p.priority)}${p.mark ? pill('mk', p.mark) : ''}${p.area ? pill('tag', p.area) : ''}</div>
-  <div class="next">${ns ? `<b>Next:</b> ${esc(ns.text)}` : esc(p.now || p.summary || 'No next step yet')}</div>
-  ${pr.total ? bar(pr.pct) : ''}<div class="foot"><span>${pr.total ? `${pr.done}/${pr.total} steps` : ''}</span><span>${p.target ? 'Target ' + esc(fmtDay(p.target)) : ''}</span></div></a>`;
+function projLine(p) {
+  const open = projSteps(p.id).filter(s => !s.done);
+  const late = open.filter(isLate).sort((a, b) => a.due.localeCompare(b.due))[0];
+  if (late) { const n = -dayDiff(late.due); return { t: `${late.text}, ${plural(n, 'day')} late`, late: true }; }
+  const nx = open[0];
+  if (nx) return { t: nx.text + (nx.due && dayDiff(nx.due) <= 1 ? `, due ${dueLabel(nx.due).toLowerCase()}` : ''), late: false };
+  return { t: projSteps(p.id).length ? 'All tasks done' : 'No tasks yet', late: false, muted: true };
 }
+function prow(p) {
+  const l = projLine(p);
+  return `<a class="prow" href="#p/${p.id}"><div class="pn"><span class="nm">${esc(p.name || 'Untitled')}</span>${ring(p.id)}</div><div class="ps${l.late ? ' late' : ''}${l.muted ? ' muted' : ''}">${esc(l.t)}</div></a>`;
+}
+function taskRow(s, showProject) {
+  const p = get('projects', s.project), sub = [];
+  if (showProject && p) sub.push(esc(p.name));
+  if (s.notes) sub.push('Notes');
+  if (safeUrl(s.link)) sub.push('Link');
+  return `<li class="task${s.done ? ' done' : ''}" data-id="${s.id}">${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${s.due ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(dueLabel(s.due))}</span>` : ''}</li>`;
+}
+const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+function syncLine() { return `<span class="sync ${sync$.state}" data-act="go-settings">${esc({ local: 'Saved on this device', syncing: 'Syncing…', ok: 'Synced ' + ago(sync$.at), error: 'Sync problem', offline: 'Offline, saved here' }[sync$.state])}</span>`; }
 
 /* ---------- views ---------- */
 function vHome() {
-  const ps = live('projects'), c = counts(), t = today();
-  const doing = ps.filter(p => p.status === 'doing' || (p.pinned && p.status !== 'done')).sort((a, b) => (PRANK[a.priority] ?? 4) - (PRANK[b.priority] ?? 4) || byOrder(a, b));
-  const due = live('steps').filter(s => !s.done && s.due && dayDiff(s.due) <= 14 && get('projects', s.project)).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 10);
-  const recent = ps.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 6);
-  const updates = live('log').filter(l => get('projects', l.project)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt - a.updatedAt).slice(0, 5);
+  const ps = live('projects'), t = today();
+  const now = ps.filter(p => p.status === 'doing' || (p.pinned && p.status !== 'done')).sort(byOrder);
+  const due = openSteps().filter(s => s.due && dayDiff(s.due) <= 14).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 12);
   const hr = new Date().getHours(), hi = hr < 5 ? 'Late night' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
-  const first = !ps.length;
-  return `<div class="head"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div>
-  <div style="display:flex;gap:8px"><button data-act="go-settings" class="ghost" aria-label="Settings">${icon('settings').replace('<svg', '<svg style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8"')}</button><button class="primary" data-act="new-project">+ New project</button></div></div>
-  ${first ? `<div class="note" style="margin-bottom:22px"><b>Welcome.</b> Connect your data repo in <a href="#settings">Settings</a> to load your projects, or start adding them here. Everything saves on this device either way.</div>` : ''}
-  <div class="stats">
-    <div class="stat"><b>${ps.filter(p => p.status === 'doing').length}</b><span>Doing now</span></div>
-    <div class="stat"><b>${ps.filter(p => p.status === 'next').length}</b><span>Up next</span></div>
-    <div class="stat"><b>${live('steps').filter(s => !s.done && get('projects', s.project)).length}</b><span>Open steps</span></div>
-    <div class="stat${c.overdue ? ' alert' : ''}"><b>${c.overdue}</b><span>Overdue</span></div>
-  </div>
-  <div class="cols2"><div class="stack">
-    <section><div class="sec-h"><h2>Focus</h2><a class="small muted" href="#board">Board →</a></div>
-      ${doing.length ? `<div class="cards">${doing.map(projectCard).join('')}</div>` : '<div class="empty">Nothing marked Doing. Move a project to Doing or pin it.</div>'}</section>
-    <section class="box"><div class="box-h"><h2>Recently touched</h2></div><div class="box-b"><ul class="list">${recent.map(p => `<li>${av(p)}<div class="grow"><a class="t" href="#p/${p.id}">${esc(p.name || 'Untitled')}</a></div>${stPill(p.status)}<span class="small muted hide-m">${esc(ago(p.updatedAt))}</span></li>`).join('') || '<li class="empty">No projects yet.</li>'}</ul></div></section>
-  </div><div class="stack">
-    <section class="box"><div class="box-h"><h2>Due soon</h2><a class="small muted" href="#upcoming">All →</a></div><div class="box-b"><ul class="list">${due.map(s => stepRowLite(s)).join('') || '<li class="empty">Nothing due in the next two weeks.</li>'}</ul></div></section>
-    <section class="box"><div class="box-h"><h2>Capture an idea</h2><a class="small muted" href="#ideas">${c.ideas} saved →</a></div><div class="box-b" style="padding-top:12px"><form class="addrow" data-form="idea"><input type="text" name="t" placeholder="Something you want to do…" autocomplete="off"><button>Add</button></form></div></section>
-    ${updates.length ? `<section class="box"><div class="box-h"><h2>Latest updates</h2></div><div class="box-b"><ul class="list">${updates.map(l => { const p = get('projects', l.project); return `<li><div class="grow"><a class="t" href="#p/${p.id}">${esc(p.name)}</a><div class="sub">${esc(l.text)}</div></div><span class="small muted">${esc(fmtDay(l.date))}</span></li>`; }).join('')}</ul></div></section>` : ''}
-  </div></div>`;
+  return `<div class="head"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></div><button class="ibtn" data-act="go-settings" aria-label="Settings">${icon('settings')}</button></div>
+  ${!ps.length ? `<p class="note">Connect your data repo in <a href="#settings">Settings</a> to load your projects, or add one with the + button.</p>` : ''}
+  <section class="sec"><div class="sec-h"><h2>Due soon</h2>${due.some(isLate) ? `<span class="late small">${due.filter(isLate).length} late</span>` : ''}</div>
+    ${due.length ? `<ul class="tasks">${due.map(s => taskRow(s, true)).join('')}</ul>` : `<p class="empty">Nothing due in the next two weeks.</p>`}</section>
+  <section class="sec"><div class="sec-h"><h2>Now</h2><a class="small muted" href="#projects">All projects</a></div>
+    ${now.length ? `<div class="plist">${now.map(prow).join('')}</div>` : '<p class="empty">Nothing in Now. Move a project there from its ••• menu.</p>'}</section>
+  <section class="sec"><form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Jot down an idea" autocomplete="off"></form></section>
+  <div class="foot-sync">${syncLine()}</div>`;
 }
 
-function filteredProjects() {
-  const f = ui.pf, q = (f.q || '').toLowerCase();
-  let ps = live('projects').filter(p => (!f.status || p.status === f.status) && (!f.area || p.area === f.area) && (!f.prio || p.priority === f.prio) && (!f.tag || (p.tags || []).includes(f.tag)) && (!q || [p.name, p.summary, p.now, p.area, ...(p.tags || [])].join(' ').toLowerCase().includes(q)));
-  const srt = {
-    priority: (a, b) => (PRANK[a.priority] ?? 4) - (PRANK[b.priority] ?? 4) || byOrder(a, b),
-    updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0),
-    name: (a, b) => (a.name || '').localeCompare(b.name || ''),
-    target: (a, b) => (a.target || '9999').localeCompare(b.target || '9999'),
-    progress: (a, b) => progress(b.id).pct - progress(a.id).pct,
-    manual: byOrder
-  }[f.sort] || byOrder;
-  return ps.sort(srt);
-}
 function vProjects() {
-  const f = ui.pf, ps = filteredProjects();
-  const row = p => { const pr = progress(p.id); return `<tr class="row" data-act="open" data-id="${p.id}"><td><div class="namecell">${av(p)}<span>${esc(p.name || 'Untitled')}</span>${p.pinned ? '<span class="muted small">pinned</span>' : ''}</div></td><td>${stPill(p.status)}</td><td>${prPill(p.priority)}</td><td class="hide-m">${esc(p.area)}</td><td class="hide-m">${pr.total ? `<span class="mini"><i style="width:${pr.pct}%"></i></span><span class="small muted">${pr.done}/${pr.total}</span>` : ''}</td><td class="hide-m small">${p.target ? esc(fmtDay(p.target)) : ''}</td><td class="hide-m small muted">${esc(ago(p.updatedAt))}</td></tr>`; };
-  let body = '';
-  if (f.group === 'status' || f.group === 'area') {
-    const keys = f.group === 'status' ? STATUSES : [...allAreas().map(a => [a, a]), ['', 'No area']];
-    for (const [k, l] of keys) { const g = ps.filter(p => (p[f.group] || '') === k); if (g.length) body += `<tr><td colspan="7" class="gh">${esc(l)} · ${g.length}</td></tr>` + g.map(row).join(''); }
-  } else body = ps.map(row).join('');
-  return `<div class="head"><div><h1>Projects</h1><p>${ps.length} shown</p></div><button class="primary" data-act="new-project">+ New project</button></div>
-  <div class="toolbar">
-    <input type="search" class="grow" placeholder="Search" value="${esc(f.q)}" data-pf="q" autocomplete="off">
-    <select data-pf="status" aria-label="Status">${opts(STATUSES, f.status, 'Any status')}</select>
-    <select data-pf="area" aria-label="Area">${opts(allAreas(), f.area, 'Any area')}</select>
-    <select data-pf="prio" aria-label="Priority">${opts(PRIOS, f.prio, 'Any priority')}</select>
-    ${allTags().length ? `<select data-pf="tag" aria-label="Tag">${opts(allTags(), f.tag, 'Any tag')}</select>` : ''}
-    <select data-pf="sort" aria-label="Sort">${opts([['priority', 'Sort: priority'], ['updated', 'Sort: last updated'], ['target', 'Sort: target date'], ['progress', 'Sort: progress'], ['name', 'Sort: name'], ['manual', 'Sort: manual']], f.sort)}</select>
-    <select data-pf="group" aria-label="Group">${opts([['status', 'Group: status'], ['area', 'Group: area'], ['none', 'No grouping']], f.group)}</select>
-    ${f.status || f.area || f.prio || f.tag || f.q ? '<button class="ghost" data-act="clear-pf">Clear</button>' : ''}
-  </div>
-  <div class="scroll"><table class="table"><thead><tr><th>Name</th><th>Status</th><th>Priority</th><th class="hide-m">Area</th><th class="hide-m">Progress</th><th class="hide-m">Target</th><th class="hide-m">Updated</th></tr></thead><tbody>${body || '<tr><td colspan="7" class="empty">No projects match.</td></tr>'}</tbody></table></div>`;
-}
-
-function vBoard() {
-  const ps = live('projects').filter(p => !ui.boardArea || p.area === ui.boardArea);
-  return `<div class="head"><div><h1>Board</h1><p class="hide-m">Drag cards between columns, or use the menu on each card.</p></div><div class="toolbar" style="margin:0"><select data-act-change="board-area" aria-label="Area">${opts(allAreas(), ui.boardArea, 'All areas')}</select><button class="primary" data-act="new-project">+ New</button></div></div>
-  <div class="board">${STATUSES.map(([k, l]) => { const list = ps.filter(p => p.status === k).sort(byOrder); return `<div class="col"><div class="col-h"><h2>${stPill(k)}<span class="muted small">${list.length}</span></h2><button class="icon" data-act="new-project" data-status="${k}" aria-label="Add to ${l}">+</button></div><div class="col-b" data-col="${k}">${list.map(boardCard).join('')}</div></div>`; }).join('')}</div>`;
+  const q = (ui.pq || '').toLowerCase(), board = ui.pview === 'board';
+  let ps = live('projects');
+  if (q) ps = ps.filter(p => [p.name, p.area, ...projSteps(p.id).map(s => s.text)].join(' ').toLowerCase().includes(q));
+  const head = `<div class="head"><h1>Projects</h1><div class="hright"><button class="txt${board ? '' : ' on'}" data-act="pview" data-v="list">List</button><span class="muted">·</span><button class="txt${board ? ' on' : ''}" data-act="pview" data-v="board">Board</button><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div></div>
+  ${ui.psearch || q ? `<input type="search" class="search" placeholder="Search projects and tasks" value="${esc(ui.pq || '')}" data-pq autocomplete="off">` : ''}`;
+  if (board) return head + `<div class="board">${STATUSES.map(([k, l]) => { const list = ps.filter(p => p.status === k).sort(byOrder); return `<div class="col"><div class="col-h"><h2>${l}</h2><span class="muted small">${list.length}</span></div><div class="col-b" data-col="${k}">${list.map(boardCard).join('')}</div></div>`; }).join('')}</div>`;
+  return head + STATUSES.map(([k, l]) => {
+    const list = ps.filter(p => p.status === k).sort(byOrder); if (!list.length) return '';
+    const fold = k === 'done' && !q && !ui.showDoneProjects;
+    return `<section class="grp-sec"><button class="sect" data-act="${k === 'done' ? 'toggle-done-projects' : ''}"><b>${l}</b>${list.length}${k === 'done' ? `<span class="muted small">${fold ? 'Show' : 'Hide'}</span>` : ''}</button>${fold ? '' : `<div class="plist">${list.map(prow).join('')}</div>`}</section>`;
+  }).join('') + (ps.length ? '' : `<p class="empty">${q ? 'No matches.' : 'No projects yet. Use the + button to add one.'}</p>`);
 }
 function boardCard(p) {
-  const pr = progress(p.id), ns = nextStep(p.id);
-  return `<div class="bcard" draggable="true" data-id="${p.id}"><div class="t">${av(p)}<a href="#p/${p.id}">${esc(p.name || 'Untitled')}</a>${p.pinned ? '<span class="muted small">pin</span>' : ''}</div>
-  ${p.priority || p.mark || (p.tags || []).length ? `<div class="meta">${prPill(p.priority)}${p.mark ? pill('mk', p.mark) : ''}${(p.tags || []).slice(0, 3).map(t => pill('tag', t)).join('')}</div>` : ''}
-  ${ns ? `<div class="next">${esc(ns.text)}</div>` : ''}${pr.total ? bar(pr.pct) : ''}
-  <div class="foot"><span>${pr.total ? `${pr.done}/${pr.total}` : ''}${p.target ? ` · ${esc(fmtDay(p.target))}` : ''}</span><select data-act-change="move" data-id="${p.id}" aria-label="Move">${opts(STATUSES, p.status)}</select></div></div>`;
+  const l = projLine(p);
+  return `<div class="bcard" draggable="true" data-id="${p.id}"><a class="pn" href="#p/${p.id}"><span class="nm">${esc(p.name || 'Untitled')}</span>${ring(p.id)}</a><div class="ps${l.late ? ' late' : ''}${l.muted ? ' muted' : ''}">${esc(l.t)}</div><select class="move" data-act-change="move" data-id="${p.id}" aria-label="Move to">${opts(STATUSES, p.status)}</select></div>`;
 }
 
-function vUpcoming() {
-  const t = today(), open = live('steps').filter(s => !s.done && s.due && get('projects', s.project)).sort((a, b) => a.due.localeCompare(b.due));
-  const tgts = live('projects').filter(p => p.target && p.status !== 'done').sort((a, b) => a.target.localeCompare(b.target));
-  const groups = [['Overdue', s => s.due < t], ['Today', s => s.due === t], ['This week', s => dayDiff(s.due) > 0 && dayDiff(s.due) <= 7], ['Later', s => dayDiff(s.due) > 7]];
-  const noDate = live('steps').filter(s => !s.done && !s.due && get('projects', s.project)).length;
-  return `<div class="head"><div><h1>Upcoming</h1><p>Steps with a due date, plus project targets.</p></div></div>
-  <div class="cols2"><div class="stack">${groups.map(([l, fn]) => { const g = open.filter(fn); return g.length ? `<section class="box"><div class="box-h"><h2${l === 'Overdue' ? ' class="late"' : ''}>${l}</h2><span class="small muted">${g.length}</span></div><div class="box-b"><ul class="list">${g.map(s => stepRowLite(s)).join('')}</ul></div></section>` : ''; }).join('') || '<div class="empty">No dated steps. Add a due date to a step on any project page.</div>'}
-  ${noDate ? `<p class="small muted">${noDate} open steps have no date.</p>` : ''}</div>
-  <div class="stack"><section class="box"><div class="box-h"><h2>Project targets</h2></div><div class="box-b"><ul class="list">${tgts.map(p => `<li>${av(p)}<div class="grow"><a class="t" href="#p/${p.id}">${esc(p.name)}</a></div><span class="small${p.target < t ? ' late' : ' muted'}">${esc(relDay(p.target))}</span></li>`).join('') || '<li class="empty">No target dates set.</li>'}</ul></div></section></div></div>`;
+function vCalendar() {
+  const t = today(), month = ui.calMonth || t.slice(0, 7), sel = ui.calDay || t;
+  const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+  const open = openSteps().filter(s => s.due), byDay = {};
+  for (const s of open) (byDay[s.due] ||= []).push(s);
+  const late = open.filter(s => s.due < t).sort((a, b) => a.due.localeCompare(b.due));
+  let cells = '';
+  for (let i = 0; i < first.getDay(); i++) cells += '<div class="cd blank"></div>';
+  for (let d = 1; d <= days; d++) {
+    const k = `${y}-${pad(m)}-${pad(d)}`, list = byDay[k] || [];
+    cells += `<button class="cd${k === t ? ' today' : ''}${k === sel ? ' sel' : ''}" data-act="cal-day" data-d="${k}" aria-label="${esc(fmtDay(k))}, ${plural(list.length, 'task')}"><span class="dn">${d}</span>${list.length ? `<span class="dots">${list.slice(0, 3).map(s => `<i${s.due < t ? ' class="late"' : ''}></i>`).join('')}</span><span class="tl">${list.slice(0, 2).map(s => `<em${s.due < t ? ' class="late"' : ''}>${esc(s.text)}</em>`).join('')}${list.length > 2 ? `<em class="muted">+${list.length - 2} more</em>` : ''}</span>` : ''}</button>`;
+  }
+  const selList = (byDay[sel] || []), noDate = openSteps().filter(s => !s.due).length;
+  return `<div class="head"><h1>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h1><div class="hright"><button class="ibtn" data-act="cal-prev" aria-label="Previous month">${icon('back')}</button>${month !== t.slice(0, 7) || sel !== t ? '<button class="txt" data-act="cal-today">Today</button>' : ''}<button class="ibtn flip" data-act="cal-next" aria-label="Next month">${icon('back')}</button></div></div>
+  <div class="cal"><div class="wd">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="grid">${cells}</div></div>
+  <section class="sec"><div class="sec-h"><h2>${esc(parseDay(sel).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }))}</h2></div>
+    ${selList.length ? `<ul class="tasks">${selList.map(s => taskRow(s, true)).join('')}</ul>` : '<p class="empty">Nothing due.</p>'}</section>
+  ${late.length ? `<section class="sec"><div class="sec-h"><h2 class="late">Late</h2></div><ul class="tasks">${late.map(s => taskRow(s, true)).join('')}</ul></section>` : ''}
+  ${noDate ? `<p class="small muted">${plural(noDate, 'open task')} without a date. Tap a task to give it one.</p>` : ''}`;
 }
 
 function vIdeas() {
   const ideas = live('ideas').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return `<div class="head"><div><h1>Ideas</h1><p>Park thoughts here. Turn one into a project when it's ready.</p></div></div>
-  <form class="addrow" data-form="idea" style="margin-bottom:18px"><input type="text" name="t" placeholder="New idea…" autocomplete="off"><button class="primary">Add</button></form>
-  <ul class="list">${ideas.map(i => `<li><div class="grow"><input type="text" class="txt" style="border:0;background:none;width:100%;padding:4px 0" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea"><div class="sub">${esc(ago(i.createdAt))}</div></div><button data-act="idea-to-project" data-id="${i.id}">Make project</button><button class="icon" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></li>`).join('') || '<li class="empty">No ideas yet.</li>'}</ul>`;
+  return `<div class="head"><h1>Ideas</h1></div>
+  <form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form>
+  <ul class="ideas">${ideas.map(i => `<li><input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea"><span class="acts"><button class="txt" data-act="idea-to-project" data-id="${i.id}">Make project</button><button class="ibtn sm" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span></li>`).join('') || '<li class="empty">No ideas yet.</li>'}</ul>`;
 }
 
 function vProject({ id }) {
   const p = get('projects', id);
   if (!p) return `<div class="empty">This project doesn't exist or was deleted. <a href="#projects">Back to projects</a></div>`;
-  const steps = projSteps(id), open = steps.filter(s => !s.done), done = steps.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)), pr = progress(id);
-  const logs = live('log').filter(l => l.project === id).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt - a.updatedAt);
-  const b = f => `data-bind="projects|${id}|${f}"`, rn = repoName(p.repo);
-  return `<div class="crumbs"><a href="#projects">Projects</a> / <span>${esc(ST[p.status])}</span></div>
-  <div class="p-head">${av(p, 'lg')}<div class="p-title"><input id="p-name" type="text" value="${esc(p.name)}" placeholder="Untitled" ${b('name')} aria-label="Project name" autocomplete="off"></div>
-  <button class="ghost" data-act="pin" data-id="${id}" aria-pressed="${!!p.pinned}">${p.pinned ? 'Pinned' : 'Pin'}</button></div>
-  <div class="props">
-    <div class="prop"><label>Status</label><select ${b('status')}>${opts(STATUSES, p.status)}</select></div>
-    <div class="prop"><label>Priority</label><select ${b('priority')}>${opts(PRIOS, p.priority, 'None')}</select></div>
-    <div class="prop"><label>Area</label><input type="text" list="areas" ${b('area')} value="${esc(p.area)}" placeholder="Pick or type"><datalist id="areas">${allAreas().map(a => `<option value="${esc(a)}">`).join('')}</datalist></div>
-    <div class="prop"><label>Mark</label><select ${b('mark')}>${opts(MARKS, p.mark, 'None')}</select></div>
-    <div class="prop"><label>Tags</label><input type="text" ${b('tags')} value="${esc((p.tags || []).join(', '))}" placeholder="comma, separated"></div>
-    <div class="prop"><label>Start</label><input type="date" ${b('start')} value="${esc(p.start)}"></div>
-    <div class="prop"><label>Target</label><input type="date" ${b('target')} value="${esc(p.target)}"></div>
-    <div class="prop"><label>Repo</label><input type="text" ${b('repo')} value="${esc(p.repo)}" placeholder="owner/name"></div>
-    <div class="prop"><label>Color</label><div class="swatches">${COLORS.map(c => `<button class="sw" style="background:${c}" data-act="color" data-id="${id}" data-c="${c}" aria-pressed="${pColor(p) === c}" aria-label="Color"></button>`).join('')}</div></div>
-  </div>
-  <section class="sec"><div class="sec-h"><h2>What it is</h2></div><textarea class="ta" rows="1" ${b('summary')} placeholder="One or two lines on what this is and why it matters">${esc(p.summary)}</textarea></section>
-  <section class="sec"><div class="sec-h"><h2>Where it stands</h2></div><textarea class="ta" rows="1" ${b('now')} placeholder="Current state, in a sentence or two">${esc(p.now)}</textarea></section>
-  <section class="sec"><div class="sec-h"><h2>Next steps</h2>${pr.total ? `<div class="progress">${bar(pr.pct)}<span>${pr.done}/${pr.total}</span></div>` : ''}</div>
-    <ul class="steps" data-steps="${id}">${open.map(stepRow).join('')}</ul>
-    <form class="addrow" data-form="step" data-id="${id}"><input type="text" name="t" placeholder="Add a step…" autocomplete="off"><input type="date" name="d" aria-label="Due date" style="max-width:150px"><button>Add</button></form>
-    ${done.length ? `<details${ui.showDone[id] ? ' open' : ''} data-done="${id}"><summary>${done.length} done</summary><ul class="steps">${done.map(stepRow).join('')}</ul></details>` : ''}
-  </section>
-  <section class="sec"><div class="sec-h"><h2>Updates</h2></div>
-    <form class="addrow" data-form="log" data-id="${id}"><input type="text" name="t" placeholder="What happened? e.g. shipped login, talked to a user" autocomplete="off"><button>Post</button></form>
-    <ul class="log" style="margin-top:8px">${logs.map(l => `<li><span class="d">${esc(fmtDay(l.date))}</span><p>${esc(l.text)}</p><button class="icon" data-act="del-log" data-id="${l.id}" aria-label="Delete update">✕</button></li>`).join('') || '<li><span></span><span class="muted small">No updates yet. Post one when something moves.</span><span></span></li>'}</ul>
-  </section>
-  ${rn ? `<section class="sec"><div class="sec-h"><h2>Repo</h2><button class="ghost" data-act="repo-refresh" data-r="${esc(rn)}">Refresh</button></div><div id="repo-box" data-repo="${esc(rn)}">${repoInner(rn)}</div></section>` : ''}
-  <section class="sec"><div class="sec-h"><h2>Links</h2></div>
-    <div class="links">${(p.links || []).map((l, i) => { const u = safeUrl(l.u); return `<span class="lnk">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l.t || u)}</a>` : esc(l.t || l.u)}<button class="icon" data-act="del-link" data-id="${id}" data-i="${i}" aria-label="Remove link">✕</button></span>`; }).join('') || '<span class="muted small">No links yet.</span>'}</div>
-    <form class="addrow" data-form="link" data-id="${id}"><input type="text" name="t" placeholder="Title" style="max-width:200px" autocomplete="off"><input type="url" name="u" placeholder="https://…" autocomplete="off"><button>Add</button></form>
-  </section>
-  <section class="sec"><div class="sec-h"><h2>Notes</h2></div><textarea class="ta" rows="3" ${b('notes')} placeholder="Anything else">${esc(p.notes)}</textarea></section>
-  <section class="sec" style="border-top:1px solid var(--line);padding-top:18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button data-act="dup" data-id="${id}">Duplicate</button><button class="danger" data-act="del-project" data-id="${id}">Delete project</button><span class="small muted" style="margin-left:auto">Created ${esc(ago(p.createdAt))} · Updated ${esc(ago(p.updatedAt))}</span></section>`;
-}
-function stepRow(s) {
-  const late = !s.done && s.due && s.due < today();
-  return `<li class="step${s.done ? ' done' : ''}" data-id="${s.id}"><span class="grip" title="Drag to reorder">⋮⋮</span><input type="checkbox" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><input class="txt" type="text" value="${esc(s.text)}" data-bind="steps|${s.id}|text" aria-label="Step"><input type="date" class="${late ? 'late' : ''}" value="${esc(s.due)}" data-bind="steps|${s.id}|due" aria-label="Due date"><span class="acts">${s.done ? '' : `<button class="icon" data-act="step-up" data-id="${s.id}" aria-label="Move up">↑</button><button class="icon" data-act="step-down" data-id="${s.id}" aria-label="Move down">↓</button>`}<button class="icon" data-act="del-step" data-id="${s.id}" aria-label="Delete step">✕</button></span></li>`;
+  const steps = projSteps(id), open = steps.filter(s => !s.done), done = steps.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const rn = repoName(p.repo);
+  const links = [...(rn ? [{ t: rn.split('/')[1], u: 'https://github.com/' + rn }] : []), ...(p.links || [])].map(l => { const u = safeUrl(l.u); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${icon(linkIcon(u), 'li')}${esc(l.t || hostOf(u))}</a>` : ''; }).join('');
+  return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Projects</a><button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button></div>
+  <input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off">
+  <div class="links">${links}<button class="lk add" data-act="add-link" data-id="${id}">+ link</button></div>
+  <div class="sec-h tight"><h2 class="lbl">To do</h2><span class="muted small">${open.length || ''}</span></div>
+  <ul class="tasks" data-steps="${id}">${open.map(s => taskRow(s)).join('')}</ul>
+  <form class="line-add" data-form="step" data-id="${id}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a task" autocomplete="off"></form>
+  ${done.length ? `<button class="sect fold" data-act="toggle-done" data-id="${id}"><span>${done.length} done</span><span>${ui.showDone[id] ? 'Hide' : 'Show'}</span></button>${ui.showDone[id] ? `<ul class="tasks">${done.map(s => taskRow(s)).join('')}</ul>` : ''}` : ''}`;
 }
 function repoInner(full) {
   const c = repoCache[full], link = `https://github.com/${esc(full)}`;
-  if (!c) return `<div class="muted small">${repoLoading[full] ? 'Loading…' : 'Not loaded yet.'}</div>`;
+  if (!c) return `<p class="muted small">${repoLoading[full] ? 'Loading…' : 'Not loaded yet.'}</p>`;
   if (c.err && !c.url) {
-    const why = { noaccess: 'Can\'t see this repo. If it\'s private, add an activity token in Settings.', rate: 'GitHub rate limit reached. Add a token in Settings or try later.', offline: 'Offline. Showing nothing cached yet.' }[c.err] || 'Could not load.';
-    return `<div class="note small">${why} <a href="${link}" target="_blank" rel="noopener">Open on GitHub</a></div>`;
+    const why = { noaccess: 'Can\'t see this repo. If it\'s private, add an activity token in Settings.', rate: 'GitHub rate limit reached. Try again later.', offline: 'Offline right now.' }[c.err] || 'Could not load.';
+    return `<p class="muted small">${why}</p>`;
   }
-  const li = (arr, f) => arr.length ? `<ul class="list">${arr.map(f).join('')}</ul>` : '';
-  return `<div class="repo-links"><a href="${esc(c.url || link)}" target="_blank" rel="noopener">${esc(full)}</a><a href="${link}/pulls" target="_blank" rel="noopener">Pull requests</a><a href="${link}/issues" target="_blank" rel="noopener">Issues</a></div>
-  <div class="repo-stats"><span><b>${c.prs.length}</b> open PRs</span><span><b>${c.issues.length}</b> open issues</span>${c.pushed ? `<span>Last push <b>${esc(ago(Date.parse(c.pushed)))}</b></span>` : ''}<span>${c.private ? 'Private' : 'Public'}</span><span>Checked ${esc(ago(c.at))}${repoLoading[full] ? ', refreshing…' : ''}</span></div>
-  ${li(c.prs, x => `<li><span class="pill st-doing">PR</span><div class="grow"><a class="t" href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener">#${x.n} ${esc(x.t)}</a></div>${x.draft ? '<span class="small muted">draft</span>' : ''}</li>`)}
-  ${li(c.issues.slice(0, 8), x => `<li><span class="pill st-next">Issue</span><div class="grow"><a class="t" href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener">#${x.n} ${esc(x.t)}</a></div></li>`)}
-  ${c.commits?.length ? `<details><summary>Latest commits</summary>${li(c.commits, x => `<li><div class="grow"><a class="t" href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener">${esc(x.m)}</a></div><span class="small muted">${esc(ago(Date.parse(x.at)))}</span></li>`)}</details>` : ''}`;
+  const li = (arr, f) => arr.length ? `<ul class="plain">${arr.map(f).join('')}</ul>` : '';
+  return `<p class="muted small">${plural(c.prs.length, 'open pull request')} · ${plural(c.issues.length, 'open issue')}${c.pushed ? ` · last push ${esc(ago(Date.parse(c.pushed)))}` : ''}</p>
+  ${li(c.prs, x => `<li><a href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener"><span class="muted">#${x.n}</span> ${esc(x.t)}</a>${x.draft ? ' <span class="muted small">draft</span>' : ''}</li>`)}
+  ${li(c.issues.slice(0, 8), x => `<li><a href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener"><span class="muted">#${x.n}</span> ${esc(x.t)}</a></li>`)}
+  <p class="small"><a href="${link}" target="_blank" rel="noopener">Open on GitHub</a></p>`;
+}
+
+/* ---------- sheet: task details, project details, quick add, add link ---------- */
+let sheet = null;
+function openSheet(kind, id) { sheet = { kind, id }; renderSheet(); $('#sheet-wrap').hidden = false; document.body.classList.add('sheet-on'); setTimeout(() => { const f = $('#sheet [data-autofocus]'); if (f) f.focus(); }, 30); }
+function closeSheet() { if (!sheet) return; sheet = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); renderView(); renderSide(); }
+function renderSheet() {
+  if (!sheet) return;
+  const el = $('#sheet'), { kind, id } = sheet;
+  if (kind === 'task') {
+    const s = get('steps', id); if (!s) return closeSheet();
+    const p = get('projects', s.project), u = safeUrl(s.link);
+    el.innerHTML = `<div class="grab"></div>${p ? `<a class="small muted" href="#p/${p.id}" data-act="close-sheet">${esc(p.name)}</a>` : ''}
+    <textarea class="sh-title ta" rows="1" data-bind="steps|${id}|text" aria-label="Task">${esc(s.text)}</textarea>
+    <label class="fld"><span>Due</span><input type="date" value="${esc(s.due)}" data-bind="steps|${id}|due"></label>
+    <label class="fld"><span>Link</span><input type="url" value="${esc(s.link || '')}" data-bind="steps|${id}|link" placeholder="Paste a link" autocomplete="off">${u ? `<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open link">${icon('ext')}</a>` : ''}</label>
+    <textarea class="sh-notes ta" rows="3" data-bind="steps|${id}|notes" placeholder="Notes" aria-label="Notes">${esc(s.notes || '')}</textarea>
+    <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button><button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
+  } else if (kind === 'project') {
+    const p = get('projects', id); if (!p) return closeSheet();
+    const b = f => `data-bind="projects|${id}|${f}"`, rn = repoName(p.repo);
+    el.innerHTML = `<div class="grab"></div><h3>Project details</h3>
+    <label class="fld"><span>Group</span><select ${b('status')}>${opts(STATUSES, p.status)}</select></label>
+    <label class="fld"><span>Area</span><input type="text" list="areas" ${b('area')} value="${esc(p.area)}" placeholder="Optional"><datalist id="areas">${allAreas().map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
+    <label class="fld"><span>Repo</span><input type="text" ${b('repo')} value="${esc(p.repo)}" placeholder="owner/name" autocomplete="off"></label>
+    <div class="fld"><span>Pinned</span><button class="txt" data-act="pin" data-id="${id}">${p.pinned ? 'Yes, unpin' : 'No, pin to Home'}</button></div>
+    ${(p.links || []).length ? `<div class="fld top"><span>Links</span><ul class="plain">${p.links.map((l, i) => `<li><span class="grow">${esc(l.t || hostOf(l.u))}</span><button class="ibtn sm" data-act="del-link" data-id="${id}" data-i="${i}" aria-label="Remove link">✕</button></li>`).join('')}</ul></div>` : ''}
+    <textarea class="sh-notes ta" rows="2" ${b('notes')} placeholder="Notes about the project" aria-label="Project notes">${esc(p.notes)}</textarea>
+    ${rn ? `<details class="repo" data-repo-details="${esc(rn)}"><summary>Repo activity</summary><div id="repo-box" data-repo="${esc(rn)}">${repoInner(rn)}</div></details>` : ''}
+    <div class="sh-acts"><button class="txt danger" data-act="del-project" data-id="${id}">Delete project</button><button class="txt" data-act="dup" data-id="${id}">Duplicate</button></div>`;
+  } else if (kind === 'link') {
+    el.innerHTML = `<div class="grab"></div><h3>Add a link</h3><form class="sh-form" data-form="link" data-id="${id}">
+    <label class="fld"><span>Link</span><input type="url" name="u" placeholder="https://…" autocomplete="off" data-autofocus required></label>
+    <label class="fld"><span>Name</span><input type="text" name="t" placeholder="Optional, like Drive folder" autocomplete="off"></label>
+    <div class="sh-acts"><button type="button" class="txt" data-act="close-sheet">Cancel</button><button class="txt strong">Add link</button></div></form>`;
+  } else if (kind === 'add') {
+    const k = ui.addKind || 'task', r = route();
+    const ps = live('projects').filter(p => p.status !== 'done').sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
+    const cur = r.v === 'project' && get('projects', r.id) ? r.id : ui.lastProject && get('projects', ui.lastProject) ? ui.lastProject : ps[0]?.id;
+    el.innerHTML = `<div class="grab"></div><div class="kinds">${[['task', 'Task'], ['project', 'Project'], ['idea', 'Idea']].map(([v, l]) => `<button class="txt${k === v ? ' on' : ''}" data-act="add-kind" data-v="${v}">${l}</button>`).join('')}</div>
+    ${k === 'task' ? (ps.length ? `<form class="sh-form" data-form="qa-task"><input type="text" name="t" class="big" placeholder="What needs doing?" autocomplete="off" data-autofocus required>
+      <label class="fld"><span>Project</span><select name="p">${opts(ps.map(p => [p.id, p.name || 'Untitled']), cur)}</select></label>
+      <label class="fld"><span>Due</span><input type="date" name="d"></label>
+      <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>` : '<p class="muted">Add a project first.</p>')
+    : k === 'project' ? `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project name" autocomplete="off" data-autofocus required>
+      <label class="fld"><span>Group</span><select name="s">${opts(STATUSES.slice(0, 3), 'next')}</select></label>
+      <div class="sh-acts"><span></span><button class="txt strong">Create</button></div></form>`
+    : `<form class="sh-form" data-form="qa-idea"><input type="text" name="t" class="big" placeholder="The idea" autocomplete="off" data-autofocus required><div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`}`;
+  }
+  $$('textarea.ta', el).forEach(grow);
 }
 
 function vSettings() {
   const tokUrl = 'https://github.com/settings/personal-access-tokens/new';
-  return `<div class="head"><div><h1>Settings</h1><p>Your data lives in a private GitHub repo and on this device.</p></div></div>
-  <div class="stack" style="max-width:640px">
-  <section class="box"><div class="box-h"><h2>Sync</h2><span class="small muted" id="set-status"></span></div><div class="box-b" style="padding-top:14px">
+  return `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>
+  <div class="settings">
+  <section class="sec"><div class="sec-h"><h2>Sync</h2><span class="small muted" id="set-status"></span></div>
     <form class="form" data-form="cfg">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Owner<input type="text" name="owner" value="${esc(cfg.owner)}" autocomplete="off"></label><label>Data repo<input type="text" name="repo" value="${esc(cfg.repo)}" autocomplete="off"></label></div>
+      <div class="two"><label>Owner<input type="text" name="owner" value="${esc(cfg.owner)}" autocomplete="off"></label><label>Data repo<input type="text" name="repo" value="${esc(cfg.repo)}" autocomplete="off"></label></div>
       <label>Sync token<input type="password" name="token" value="${esc(cfg.token)}" placeholder="github_pat_…" autocomplete="off"></label>
-      <label>Activity token (optional, read-only, lets repo sections see private repos)<input type="password" name="actToken" value="${esc(cfg.actToken)}" placeholder="github_pat_…" autocomplete="off"></label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary">Save and sync</button><button type="button" data-act="test">Test connection</button>${cfg.token ? '<button type="button" class="ghost danger" data-act="forget-token">Remove tokens from this device</button>' : ''}</div>
+      <label>Activity token (optional, read-only, lets repo activity show private repos)<input type="password" name="actToken" value="${esc(cfg.actToken)}" placeholder="github_pat_…" autocomplete="off"></label>
+      <div class="row"><button class="txt strong">Save and sync</button><button type="button" class="txt" data-act="test">Test connection</button>${cfg.token ? '<button type="button" class="txt danger" data-act="forget-token">Remove tokens from this device</button>' : ''}</div>
     </form>
-    <div class="note" style="margin-top:14px"><b>Make the sync token</b><ol><li>Open <a href="${tokUrl}" target="_blank" rel="noopener">GitHub fine-grained tokens</a>.</li><li>Repository access: Only select repositories, then pick <b>${esc(cfg.repo)}</b>.</li><li>Permissions: Contents, Read and write. Nothing else.</li><li>Generate, copy, paste above. Do this once per device.</li></ol>
-    <p style="margin:8px 0 0">For the optional activity token: All repositories, read-only Issues, Pull requests and Metadata.</p></div>
-  </div></section>
-  <section class="box"><div class="box-h"><h2>Look</h2></div><div class="box-b" style="padding-top:12px"><div class="seg">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-act="theme" data-t="${k}" aria-pressed="${cfg.theme === k}">${l}</button>`).join('')}</div></div></section>
-  <section class="box"><div class="box-h"><h2>Backup</h2></div><div class="box-b" style="padding-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button data-act="export">Export JSON</button><label class="ghost" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:34px">Import JSON<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></div></section>
-  <section class="box"><div class="box-h"><h2>Install</h2></div><div class="box-b" style="padding-top:12px"><div class="note"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> Chrome menu, then Install app.<br><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar. It works offline once opened.</div></div></section>
-  <section class="box"><div class="box-h"><h2>Shortcuts</h2></div><div class="box-b small" style="padding-top:12px"><b>/</b> search &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g b</b> board &nbsp; <b>g u</b> upcoming &nbsp; <b>g i</b> ideas</div></section>
+    <div class="note"><b>Make the sync token</b><ol><li>Open <a href="${tokUrl}" target="_blank" rel="noopener">GitHub fine-grained tokens</a>.</li><li>Repository access: Only select repositories, then pick <b>${esc(cfg.repo)}</b>.</li><li>Permissions: Contents, Read and write. Nothing else.</li><li>Generate, copy, paste above. Do this once per device.</li></ol>
+    <p>For the optional activity token: All repositories, read-only Issues, Pull requests and Metadata.</p></div></section>
+  <section class="sec"><div class="sec-h"><h2>Look</h2></div><div class="row">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="txt${cfg.theme === k ? ' on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div></section>
+  <section class="sec"><div class="sec-h"><h2>Backup</h2></div><div class="row"><button class="txt" data-act="export">Export JSON</button><label class="txt">Import JSON<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></div></section>
+  <section class="sec"><div class="sec-h"><h2>Install</h2></div><p class="note"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> Chrome menu, then Install app.<br><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar. It works offline once opened.</p></section>
+  <section class="sec"><div class="sec-h"><h2>Shortcuts</h2></div><p class="small muted"><b>/</b> search &nbsp; <b>a</b> add &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g c</b> calendar &nbsp; <b>g i</b> ideas &nbsp; <b>Esc</b> close</p></section>
+  <p class="small muted">${syncLine()}</p>
   </div>`;
 }
 
 /* ---------- events ---------- */
 const go = h => { location.hash = h; };
-function createAndOpen(fields) { const p = newProject(fields); go('#p/' + p.id); setTimeout(() => { const n = $('#p-name'); if (n) n.focus(); }, 30); }
+function createAndOpen(fields) { const p = newProject(fields); go('#p/' + p.id); setTimeout(() => { const n = $('#p-name'); if (n && !n.value) n.focus(); }, 30); return p; }
 function deleteProject(id) {
   const p = D.projects[id]; if (!p) return;
   const kids = Object.values(D.steps).filter(s => s.project === id && !s.deleted).concat(Object.values(D.log).filter(l => l.project === id && !l.deleted));
   for (const k of kids) { k.deleted = true; k.updatedAt = now(); }
   patch('projects', id, { deleted: true });
-  go('#projects');
+  closeSheet(); go('#projects');
   toast(`Deleted "${p.name || 'Untitled'}"`, () => { for (const k of kids) { k.deleted = false; k.updatedAt = now(); } patch('projects', id, { deleted: false }, { view: true }); go('#p/' + id); });
 }
-function moveStep(id, dir) {
-  const s = D.steps[id]; const list = projSteps(s.project).filter(x => !x.done); const i = list.findIndex(x => x.id === id), j = i + dir;
-  if (j < 0 || j >= list.length) return;
-  [list[i], list[j]] = [list[j], list[i]];
-  list.forEach((x, k) => { if (x.order !== k * 10) { x.order = k * 10; x.updatedAt = now(); } });
-  touchProject(s.project); changed({ view: true });
-}
+function setDone(id, done) { patch('steps', id, { done, doneAt: done ? now() : 0 }); touchProject(D.steps[id].project); }
 function setTheme() { if (cfg.theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = cfg.theme; }
 
 document.addEventListener('click', e => {
@@ -502,53 +504,58 @@ document.addEventListener('click', e => {
     case 'new-project': createAndOpen(a.dataset.status ? { status: a.dataset.status } : {}); break;
     case 'go-settings': go('#settings'); break;
     case 'toggle-grp': ui.collapsed[a.dataset.k] = !ui.collapsed[a.dataset.k]; saveUi(); renderSide(); break;
-    case 'open': go('#p/' + id); break;
-    case 'step-done': { const s = D.steps[id]; patch('steps', id, { done: a.checked, doneAt: a.checked ? now() : 0 }); if (route().v === 'project') setTimeout(() => renderView(), a.checked ? 250 : 0); else renderView(); break; }
-    case 'step-up': moveStep(id, -1); break;
-    case 'step-down': moveStep(id, 1); break;
-    case 'del-step': { patch('steps', id, { deleted: true }, { view: true }); toast('Step deleted', () => patch('steps', id, { deleted: false }, { view: true })); break; }
-    case 'del-log': patch('log', id, { deleted: true }, { view: true }); toast('Update deleted', () => patch('log', id, { deleted: false }, { view: true })); break;
+    case 'step-done': { setDone(id, a.checked); const li = a.closest('.task'); if (li) li.classList.toggle('done', a.checked); setTimeout(() => { renderView(); renderSide(); }, a.checked ? 300 : 0); break; }
+    case 'step-toggle': { const s = D.steps[id]; setDone(id, !s.done); toast(s.done ? 'Done' : 'Back on the list'); closeSheet(); break; }
+    case 'open-task': openSheet('task', id); break;
+    case 'del-step': { const s = D.steps[id]; patch('steps', id, { deleted: true }); touchProject(s.project); closeSheet(); toast('Task deleted', () => patch('steps', id, { deleted: false }, { view: true })); break; }
     case 'del-idea': patch('ideas', id, { deleted: true }, { view: true }); toast('Idea deleted', () => patch('ideas', id, { deleted: false }, { view: true })); break;
     case 'idea-to-project': { const i = D.ideas[id]; patch('ideas', id, { deleted: true }); createAndOpen({ name: i.text, status: 'someday' }); break; }
-    case 'pin': { const p = D.projects[id]; patch('projects', id, { pinned: !p.pinned }, { view: true }); break; }
-    case 'color': patch('projects', id, { color: a.dataset.c }, { view: true }); break;
-    case 'del-link': { const p = D.projects[id]; const links = (p.links || []).slice(); links.splice(+a.dataset.i, 1); patch('projects', id, { links }, { view: true }); break; }
+    case 'pin': { const p = D.projects[id]; patch('projects', id, { pinned: !p.pinned }); renderSheet(); break; }
+    case 'del-link': { const p = D.projects[id]; const links = (p.links || []).slice(); links.splice(+a.dataset.i, 1); patch('projects', id, { links }); renderSheet(); break; }
     case 'del-project': deleteProject(id); break;
-    case 'dup': { const p = D.projects[id]; const c = newProject({ ...p, id: uid(), name: (p.name || 'Untitled') + ' copy', pinned: false, createdAt: now(), links: [...(p.links || [])], tags: [...(p.tags || [])] }); for (const s of projSteps(id)) put('steps', { ...s, id: uid(), project: c.id, done: false, doneAt: 0, createdAt: now() }); go('#p/' + c.id); break; }
+    case 'dup': { const p = D.projects[id]; const c = newProject({ ...p, id: uid(), name: (p.name || 'Untitled') + ' copy', pinned: false, createdAt: now(), links: [...(p.links || [])], tags: [...(p.tags || [])] }); for (const s of projSteps(id)) put('steps', { ...s, id: uid(), project: c.id, done: false, doneAt: 0, createdAt: now() }); closeSheet(); go('#p/' + c.id); break; }
+    case 'p-more': openSheet('project', id); break;
+    case 'add-link': openSheet('link', id); break;
+    case 'quick-add': openSheet('add'); break;
+    case 'add-kind': ui.addKind = a.dataset.v; saveUi(); renderSheet(); setTimeout(() => $('#sheet [data-autofocus]')?.focus(), 0); break;
+    case 'close-sheet': closeSheet(); break;
+    case 'toggle-done': ui.showDone[id] = !ui.showDone[id]; saveUi(); renderView(); break;
+    case 'toggle-done-projects': ui.showDoneProjects = !ui.showDoneProjects; saveUi(); renderView(); break;
+    case 'pview': ui.pview = a.dataset.v; saveUi(); if (route().raw === 'board') history.replaceState(null, '', '#projects'); renderView(); break;
+    case 'psearch': ui.psearch = !ui.psearch; if (!ui.psearch) ui.pq = ''; saveUi(); renderView(); if (ui.psearch) $('[data-pq]')?.focus(); break;
+    case 'cal-prev': case 'cal-next': { const [y, m] = (ui.calMonth || today().slice(0, 7)).split('-').map(Number); const d = new Date(y, m - 1 + (act === 'cal-next' ? 1 : -1), 1); ui.calMonth = ymd(d).slice(0, 7); saveUi(); renderView(); break; }
+    case 'cal-today': ui.calMonth = ''; ui.calDay = ''; saveUi(); renderView(); break;
+    case 'cal-day': ui.calDay = a.dataset.d; saveUi(); renderView(); break;
     case 'repo-refresh': loadRepo(a.dataset.r, true); break;
-    case 'clear-pf': ui.pf = { ...ui.pf, status: '', area: '', prio: '', tag: '', q: '' }; saveUi(); renderView(); break;
     case 'theme': cfg.theme = a.dataset.t; saveCfg(); setTheme(); renderView(); break;
     case 'test': testConn(); break;
     case 'forget-token': cfg.token = ''; cfg.actToken = ''; saveCfg(); setSync('local'); renderView(); toast('Tokens removed from this device'); break;
     case 'export': { const blob = new Blob([JSON.stringify(toFile(D), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = `dashboard-${today()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); break; }
   }
 });
+document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.repoDetails && d.open) loadRepo(d.dataset.repoDetails); }, true);
 
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.matches('textarea.ta')) grow(t);
-  if (t.dataset.pf === 'q') { ui.pf.q = t.value; saveUi(); const pos = t.selectionStart; renderView(); const n = $('[data-pf=q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
+  if (t.matches('[data-pq]')) { ui.pq = t.value; saveUi(); const pos = t.selectionStart; renderView(); const n = $('[data-pq]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
   if (t.id === 'q') { renderSide(); return; }
   if (t.dataset.bind && t.type !== 'date' && t.tagName !== 'SELECT') bindWrite(t);
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.bind && (t.type === 'date' || t.tagName === 'SELECT' || t.matches('[list]'))) { bindWrite(t); if (t.tagName === 'SELECT' || t.type === 'date') renderView(); return; }
-  if (t.dataset.pf) { ui.pf[t.dataset.pf] = t.value; saveUi(); renderView(); return; }
+  if (t.dataset.bind && (t.type === 'date' || t.tagName === 'SELECT' || t.matches('[list]'))) { bindWrite(t); if (!sheet) renderView(); return; }
   const act = t.dataset.actChange;
   if (act === 'move') { const p = D.projects[t.dataset.id]; const col = live('projects').filter(x => x.status === t.value); patch('projects', p.id, { status: t.value, order: Math.max(0, ...col.map(x => x.order || 0)) + 10 }, { view: true }); toast(`Moved to ${ST[t.value]}`); }
-  if (act === 'board-area') { ui.boardArea = t.value; saveUi(); renderView(); }
   if (act === 'import') importFile(t.files[0]);
 });
-document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.done) { ui.showDone[d.dataset.done] = d.open; saveUi(); } }, true);
 function bindWrite(t) {
   const [c, id, f] = t.dataset.bind.split('|'), x = D[c][id]; if (!x) return;
   let v = t.value;
-  if (f === 'tags') v = [...new Set(v.split(',').map(s => s.trim()).filter(Boolean))];
-  if (f === 'repo') v = v.trim();
+  if (f === 'repo' || f === 'link') v = v.trim();
   x[f] = v; x.updatedAt = now(); if (c === 'steps') touchProject(x.project);
   saveData(); scheduleSync(); renderSide();
-  if (f === 'name' && c === 'projects') { $('#top-title').textContent = v || 'Untitled'; const avEl = $('.p-head .av'); if (avEl) avEl.textContent = initial(x); }
+  if (f === 'name' && c === 'projects') $('#top-title').textContent = v || 'Untitled';
 }
 function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
 
@@ -557,9 +564,11 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const v = n => (f.elements[n]?.value || '').trim();
   if (kind === 'idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }, { view: true }); toast('Idea saved'); focusForm(kind); }
-  if (kind === 'step' && v('t')) { addStep(f.dataset.id, v('t'), v('d')); renderView(); focusForm(kind); }
-  if (kind === 'log' && v('t')) { put('log', { id: uid(), project: f.dataset.id, text: v('t'), date: today(), createdAt: now() }, { view: true }); }
-  if (kind === 'link' && v('u')) { const u = safeUrl(v('u')) || safeUrl('https://' + v('u')); if (!u) return toast('That link doesn\'t look right'); const p = D.projects[f.dataset.id]; patch('projects', p.id, { links: [...(p.links || []), { t: v('t'), u }] }, { view: true }); }
+  if (kind === 'step' && v('t')) { addStep(f.dataset.id, v('t')); touchProject(f.dataset.id); changed({ view: true }); focusForm(kind); }
+  if (kind === 'link' && v('u')) { const u = safeUrl(v('u')) || safeUrl('https://' + v('u')); if (!u) return toast('That link doesn\'t look right'); const p = D.projects[f.dataset.id]; patch('projects', p.id, { links: [...(p.links || []), { t: v('t'), u }] }); closeSheet(); }
+  if (kind === 'qa-task' && v('t') && v('p')) { addStep(v('p'), v('t'), v('d')); touchProject(v('p')); ui.lastProject = v('p'); saveUi(); changed(); closeSheet(); toast(`Task added to ${get('projects', v('p'))?.name || 'project'}`); }
+  if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next'; closeSheet(); createAndOpen({ name: v('t'), status: st }); }
+  if (kind === 'qa-idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }); changed(); closeSheet(); toast('Idea saved'); }
   if (kind === 'cfg') { for (const k of ['owner', 'repo', 'token', 'actToken']) cfg[k] = v(k); saveCfg(); repoCache = {}; store.set('ws-repo', {}); sync(); toast('Saved'); }
 });
 const focusForm = k => setTimeout(() => { const i = $(`form[data-form=${k}] input[name=t]`); if (i) i.focus(); }, 0);
@@ -586,33 +595,32 @@ async function importFile(file) {
   } catch { toast('That file is not valid JSON'); }
 }
 
-/* drag and drop: board columns and step reordering */
+/* drag and drop: board columns and task reordering */
 let dragId = null, dragKind = null;
-document.addEventListener('pointerdown', e => { const g = e.target.closest('.grip'); if (g) g.closest('.step').draggable = true; });
+document.addEventListener('pointerdown', e => { const g = e.target.closest('.grip'); if (g) g.closest('.task').draggable = true; });
 document.addEventListener('dragstart', e => {
-  const card = e.target.closest?.('.bcard'), step = e.target.closest?.('.step');
+  const card = e.target.closest?.('.bcard'), step = e.target.closest?.('.task');
   if (card) { dragId = card.dataset.id; dragKind = 'card'; card.classList.add('dragging'); }
   else if (step && step.draggable) { dragId = step.dataset.id; dragKind = 'step'; step.classList.add('dragging'); }
   else return;
   e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch {}
 });
-document.addEventListener('dragend', e => { $$('.dragging,.over,.drop-before').forEach(x => x.classList.remove('dragging', 'over', 'drop-before')); $$('.step[draggable=true]').forEach(x => x.draggable = false); dragId = null; dragKind = null; });
+document.addEventListener('dragend', () => { $$('.dragging,.over,.drop-before').forEach(x => x.classList.remove('dragging', 'over', 'drop-before')); $$('.task[draggable=true]').forEach(x => x.draggable = false); dragId = null; dragKind = null; });
 function afterEl(container, y, sel) { return [...container.querySelectorAll(sel + ':not(.dragging)')].find(el => { const r = el.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null; }
+const dropZone = e => dragKind === 'card' ? e.target.closest('.col-b') : e.target.closest('.tasks[data-steps]');
 document.addEventListener('dragover', e => {
   if (!dragId) return;
-  const zone = dragKind === 'card' ? e.target.closest('.col-b') : e.target.closest('.steps[data-steps]');
-  if (!zone) return;
+  const zone = dropZone(e); if (!zone) return;
   e.preventDefault();
   $$('.over,.drop-before').forEach(x => x.classList.remove('over', 'drop-before'));
   zone.classList.add('over');
-  const b = afterEl(zone, e.clientY, dragKind === 'card' ? '.bcard' : '.step'); if (b) b.classList.add('drop-before');
+  const b = afterEl(zone, e.clientY, dragKind === 'card' ? '.bcard' : '.task'); if (b) b.classList.add('drop-before');
 });
 document.addEventListener('drop', e => {
   if (!dragId) return;
-  const zone = dragKind === 'card' ? e.target.closest('.col-b') : e.target.closest('.steps[data-steps]');
-  if (!zone) return;
+  const zone = dropZone(e); if (!zone) return;
   e.preventDefault();
-  const sel = dragKind === 'card' ? '.bcard' : '.step', before = afterEl(zone, e.clientY, sel);
+  const sel = dragKind === 'card' ? '.bcard' : '.task', before = afterEl(zone, e.clientY, sel);
   const ids = [...zone.querySelectorAll(sel)].map(x => x.dataset.id).filter(x => x !== dragId);
   ids.splice(before ? ids.indexOf(before.dataset.id) : ids.length, 0, dragId);
   const c = dragKind === 'card' ? 'projects' : 'steps';
@@ -626,18 +634,20 @@ document.addEventListener('drop', e => {
 let gPending = 0;
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if (e.key === 'Escape' && t.matches('input,textarea,select')) { t.blur(); return; }
+  if (e.key === 'Escape') { if (sheet) { e.preventDefault(); closeSheet(); return; } if (t.matches('input,textarea,select')) { t.blur(); return; } }
   if (t.matches('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) {
     if (t.id === 'q' && e.key === 'Enter') { const a = $('#folders a.folder'); if (a) { go(a.getAttribute('href')); t.value = ''; t.blur(); renderSide(); } }
     return;
   }
-  if (gPending && now() - gPending < 1200) { const m = { h: 'home', p: 'projects', b: 'board', u: 'upcoming', i: 'ideas', s: 'settings' }[e.key]; gPending = 0; if (m) { e.preventDefault(); go('#' + m); } return; }
+  if (sheet) return;
+  if (gPending && now() - gPending < 1200) { const m = { h: 'home', p: 'projects', c: 'calendar', u: 'calendar', i: 'ideas', s: 'settings' }[e.key]; gPending = 0; if (m) { e.preventDefault(); go('#' + m); } return; }
   if (e.key === 'g') { gPending = now(); return; }
-  if (e.key === '/') { e.preventDefault(); if (getComputedStyle($('#side')).display === 'none') { go('#projects'); setTimeout(() => $('[data-pf=q]')?.focus(), 30); } else $('#q').focus(); }
+  if (e.key === '/') { e.preventDefault(); if (getComputedStyle($('#side')).display === 'none') { ui.psearch = true; saveUi(); go('#projects'); setTimeout(() => $('[data-pq]')?.focus(), 30); } else $('#q').focus(); }
+  if (e.key === 'a') { e.preventDefault(); openSheet('add'); }
   if (e.key === 'n') { e.preventDefault(); createAndOpen({}); }
 });
-$('#sync-top').addEventListener('click', () => go('#settings'));
-window.addEventListener('hashchange', () => { render(true); $('#main').scrollTop = 0; });
+$('#sheet-wrap .dim').addEventListener('click', closeSheet);
+window.addEventListener('hashchange', () => { if (sheet) { sheet = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); } render(true); $('#main').scrollTop = 0; });
 
 /* expose a tiny API for debugging from the console */
 window.dashboard = { get data() { return toFile(D); }, sync };
