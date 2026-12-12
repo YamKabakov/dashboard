@@ -521,7 +521,9 @@ function vHome() {
   const due = open.filter(s => s.due === t).sort(byTime);
   const inbox = open.filter(s => !s.due && s.project === INBOX).sort(byTime);
   const week = open.filter(s => s.due && s.due > t && s.due <= addDays(t, 7)).sort(byTime);
-  const first = late[0] || due[0] || inbox[0];
+  const shownIds = new Set([...late, ...due, ...inbox, ...week].map(x => x.id));
+  const fromProj = (late.length + due.length + inbox.length) < 4 ? live('projects').filter(p => p.status === 'doing').sort(byOrder).map(p => nextStep(p.id)).filter(x => x && !shownIds.has(x.id)).slice(0, 5) : [];
+  const first = late[0] || due[0] || inbox[0] || fromProj[0];
 
   /* the card on top: what is on now, else what is next, else the first to-do */
   const thenLine = list => list.length ? `Then ${list.slice(0, 2).map(o => `${esc(o.title)} at ${fmtT(o.s)}`).join(', then ')}` : '';
@@ -554,7 +556,7 @@ function vHome() {
   /* to do, in groups */
   const grp = (label, list, cls = '') => list.length ? `<div class="tg ${cls}"><div class="gl${cls === 'lt' ? ' late' : ''}">${label}</div><ul class="tasks">${list.map(s => taskRow(s, true)).join('')}</ul></div>` : '';
   const todoN = late.length + due.length + inbox.length;
-  const todo = grp('Late', late, 'lt') + grp('Today', due) + grp('Inbox', inbox) + grp('This week', week.slice(0, 8), 'tw');
+  const todo = grp('Late', late, 'lt') + grp('Today', due) + grp('Inbox', inbox) + grp('Next in your projects', fromProj) + grp('This week', week.slice(0, 8), 'tw');
 
   /* coming up (phone): the next seven days of events and dated to-dos */
   const up = occs(addDays(t, 1), addDays(t, 7)).map(o => { const d = o.d0 > t ? o.d0 : addDays(t, 1); return { d, s: o.allDay ? 0 : o.s, html: `<button class="urow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="ud">${upDay(d)}</span><i class="ub"></i><span class="ut">${esc(o.title)}</span><span class="um">${o.allDay ? 'All day' : fmtT(o.s)}</span></button>` }; })
