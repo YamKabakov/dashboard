@@ -538,7 +538,7 @@ function vHome() {
     const tm = occsOn(addDays(t, 1)).find(o => !o.allDay);
     const tmr = tm ? `Tomorrow starts with ${esc(tm.title)} at ${fmtT(tm.s)}` : '';
     card = first
-      ? `<button class="nowc" data-act="open-task" data-id="${first.id}"><span class="lab nx">${timed.length ? 'Nothing else on your calendar today' : 'Nothing on your calendar today'} · start with</span><span class="ti">${esc(first.text || 'Untitled task')}</span><span class="left${isLate(first) ? ' late' : ''}">${first.due ? esc(isLate(first) ? relDay(first.due) : dueLabel(first.due, first.time)) : ''}</span>${tmr ? `<span class="nxt">${tmr}</span>` : ''}</button>`
+      ? `<button class="nowc" data-act="open-task" data-id="${first.id}"><span class="lab nx">Start with</span><span class="ti">${esc(first.text || 'Untitled task')}</span><span class="left${isLate(first) ? ' late' : ''}">${first.due ? esc(isLate(first) ? relDay(first.due) : dueLabel(first.due, first.time)) : ''}</span><span class="nxt">${[timed.length ? 'Nothing else on your calendar today' : 'Nothing on your calendar today', tmr].filter(Boolean).join(' · ')}</span></button>`
       : `<div class="nowc calm"><span class="lab nx">Nothing planned</span><span class="ti">Your day is clear</span>${tmr ? `<span class="nxt">${tmr}</span>` : ''}</div>`;
   }
 
