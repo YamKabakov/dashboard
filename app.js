@@ -648,7 +648,7 @@ function vMonth() {
     const items = (byDay[d] || []).map(c => `<u style="background:${esc(c)}"></u>`).concat((due[d] || []).map(s => `<u class="${isLate(s) ? 'tk late' : 'tk'}"></u>`));
     const dots = items.length > 4 ? items.slice(0, 3).join('') + `<em>+${items.length - 3}</em>` : items.join('');
     const b = bars[d], bs = b && (d === b.d0 || dow === 0), be = b && (d === b.d1 || dow === 6);
-    cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sel' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${parseDay(d).getDate()}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}" style="background:${esc(b.color)}"></span>` : ''}</button>`;
+    cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sday' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${parseDay(d).getDate()}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}" style="background:${esc(b.color)}"></span>` : ''}</button>`;
   }
   const late = openSteps().filter(s => s.due && s.due < t).sort((x, z) => x.due.localeCompare(z.due));
   return calHead(MONTHS[m - 1], String(y)) + `<div class="mgrid-wrap"><div class="wd">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div></div>
@@ -681,7 +681,7 @@ function vWeek() {
   const title = wsD.getMonth() === we.getMonth() ? `${MON[wsD.getMonth()]} ${wsD.getDate()}` : `${MON[wsD.getMonth()]} ${wsD.getDate()}`;
   const yr = `to ${wsD.getMonth() === we.getMonth() ? '' : MON[we.getMonth()] + ' '}${we.getDate()}`;
   let h = calHead(title, yr);
-  h += `<div class="wk"><div class="wkh"><span></span>${days.map((d, i) => `<button class="${d === t ? 'today' : ''}${d === a ? ' sel' : ''}" data-act="cal-open-day" data-d="${d}">${'SMTWTFS'[i]}<b>${parseDay(d).getDate()}</b></button>`).join('')}</div>`;
+  h += `<div class="wk"><div class="wkh"><span></span>${days.map((d, i) => `<button class="${d === t ? 'today' : ''}${d === a ? ' sday' : ''}" data-act="cal-open-day" data-d="${d}">${'SMTWTFS'[i]}<b>${parseDay(d).getDate()}</b></button>`).join('')}</div>`;
   if (alld.some(x => x.length)) h += `<div class="wka"><span></span>${alld.map(l => `<div>${l.map(o => `<button data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}">${esc(o.title)}</button>`).join('')}</div>`).join('')}</div>`;
   h += `<div class="wkb" style="height:${(h1 - h0) * PH}px"><div class="hrs">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<span style="top:${(x - h0) * PH}px">${x === 0 ? '' : `${x % 12 || 12}${x < 12 ? 'a' : 'p'}`}</span>`).join('')}</div>`;
   h += days.map((d, i) => `<div class="col${d === t ? ' today' : ''}">${per[i].map(it => blockHtml(it, px(d, it.s), (it.e - it.s) / 3600e3 * PH, false)).join('')}${d === t && n > atMs(d, m2hm(h0 * 60)) && n < atMs(d, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(d, n).toFixed(1)}px"></span>` : ''}</div>`).join('');
@@ -693,7 +693,7 @@ function vDay() {
   const px = ms => (ms - atMs(a, m2hm(h0 * 60))) / 3600e3 * PH;
   const d = parseDay(a);
   let h = calHead(`${WDAY[d.getDay()].slice(0, 3)}`, `${MON[d.getMonth()]} ${d.getDate()}`);
-  h += `<div class="dstrip">${[0, 1, 2, 3, 4, 5, 6].map(i => { const x = addDays(ws, i), has = occsOn(x).length || tasksDue(x).length; return `<button class="${x === t ? 'today' : ''}${x === a ? ' sel' : ''}" data-act="cal-pick-day" data-d="${x}">${'SMTWTFS'[i]}<b>${parseDay(x).getDate()}</b><u${has ? '' : ' class="no"'}></u></button>`; }).join('')}</div>`;
+  h += `<div class="dstrip">${[0, 1, 2, 3, 4, 5, 6].map(i => { const x = addDays(ws, i), has = occsOn(x).length || tasksDue(x).length; return `<button class="${x === t ? 'today' : ''}${x === a ? ' sday' : ''}" data-act="cal-pick-day" data-d="${x}">${'SMTWTFS'[i]}<b>${parseDay(x).getDate()}</b><u${has ? '' : ' class="no"'}></u></button>`; }).join('')}</div>`;
   const alld = occsOn(a).filter(o => o.allDay), untimed = tasksDue(a).filter(s => !s.time);
   if (alld.length || untimed.length) h += `<div class="dtop">${alld.map(o => `<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">All day</span><i class="ab"></i><span class="ax">${esc(o.title)}</span></button>`).join('')}${untimed.length ? `<ul class="tasks">${untimed.map(s => taskRow(s, true)).join('')}</ul>` : ''}</div>`;
   h += `<div class="dtl" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol">${items.map(it => blockHtml(it, px(it.s), (it.e - it.s) / 3600e3 * PH, true)).join('')}</div>${a === t && n > atMs(a, m2hm(h0 * 60)) && n < atMs(a, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
@@ -782,8 +782,8 @@ function renderSheet() {
     el.innerHTML = `<div class="grab"></div><div class="kinds">${[['task', 'Task'], ['event', 'Event'], ['idea', 'Idea'], ['project', 'Project']].map(([v, l]) => `<button class="txt${k === v ? ' on' : ''}" data-act="add-kind" data-v="${v}">${l}</button>`).join('')}</div>
     ${k === 'task' ? `<form class="sh-form" data-form="qa-task"><input type="text" name="t" class="big" placeholder="What needs doing?" autocomplete="off" data-autofocus required>
       <label class="fld"><span>List</span><select name="p">${listOpts(cur)}</select></label>
-      <label class="fld"><span>When</span><input type="date" name="d" value="${esc(day)}"></label>
-      <label class="fld"><span>Time</span><input type="time" name="tm"><span class="muted small">Optional</span></label>
+      <label class="fld"><span>When</span><span class="tin${day ? ' has' : ''}"><input type="date" name="d" value="${esc(day)}"><i class="tph" aria-hidden="true">No date</i></span></label>
+      <label class="fld"><span>Time</span><span class="tin"><input type="time" name="tm"><i class="tph" aria-hidden="true">${nowClock()}</i></span></label>
       <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`
     : k === 'event' ? eventForm(null, { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' })
     : k === 'project' ? `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
@@ -819,6 +819,8 @@ function eventForm(o, preset) {
     <div class="sh-acts">${o && !ro ? `<button type="button" class="txt danger" data-act="del-event" data-k="${esc(o.key)}">Delete</button>` : '<span></span>'}${ro ? '' : `<button class="txt strong">${isNew ? 'Add event' : 'Save'}</button>`}</div></form>`;
 }
 
+/* the current time written the way a time box shows it on this device (13:05 or 1:05 PM) */
+const nowClock = () => { const d = new Date(), h23 = /h2[34]/.test(new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hourCycle || ''); return h23 ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
 const nextHalfHour = () => { const d = new Date(); return m2hm(Math.min(Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30, 23 * 60)); };
 function listOpts(sel) {
   const ps = live('projects').filter(p => p.status !== 'done' || p.id === sel).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
@@ -1001,6 +1003,7 @@ document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && 
 
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.parentElement && t.parentElement.classList.contains('tin')) t.parentElement.classList.toggle('has', !!t.value);
   if (t.matches('textarea.ta')) grow(t);
   if (t.matches('[data-pq]')) { ui.pq = t.value; saveUi(); const pos = t.selectionStart; renderView(); const n = $('[data-pq]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
   if (t.id === 'q') { renderSide(); return; }
@@ -1008,6 +1011,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.parentElement && t.parentElement.classList.contains('tin')) t.parentElement.classList.toggle('has', !!t.value);
   if (t.dataset.bind && (t.type === 'date' || t.type === 'time' || t.tagName === 'SELECT' || t.matches('[list]'))) { bindWrite(t); if (sheet) { if (t.type === 'time' || t.dataset.bind.endsWith('|project')) renderSheet(); } else renderView(); return; }
   const act = t.dataset.actChange;
   if (act === 'ev-allday') { t.closest('form').classList.toggle('allday', t.checked); return; }
