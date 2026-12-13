@@ -40,6 +40,13 @@
 </div>
 <div id="sheet-wrap" hidden><div class="dim"></div><div id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div></div>
 <div id="toast" role="status"><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
+<script>
+/* if the app fails to start, say so on screen instead of leaving it blank */
+window.addEventListener('error', function (e) {
+  var v = document.getElementById('view');
+  if (v && !v.children.length) v.innerHTML = '<p class="empty" style="padding:24px">Something went wrong while opening. Pull down to reload.<br><small>' + String(e.message || e.error || '').replace(/[<&]/g, '') + ' (' + String(e.lineno || '') + ')</small></p>';
+});
+</script>
 <script src="app.js"></script>
 </body>
 </html>
