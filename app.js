@@ -939,7 +939,15 @@ function repoInner(full) {
 /* ---------- sheet: task details, project details, quick add, add link ---------- */
 let sheet = null;
 let addPreset = null;
-function openSheet(kind, id) { sheet = { kind, id }; renderSheet(); $('#sheet-wrap').hidden = false; document.body.classList.add('sheet-on'); setTimeout(() => { const f = $('#sheet [data-autofocus]'); if (f) f.focus(); }, 30); }
+const ADD_KINDS = [['task', 'Task'], ['event', 'Event'], ['idea', 'Idea'], ['project', 'Project']];
+/* switching tabs in the + window: no redraw, so what you typed stays and the height never moves */
+function showAddKind() {
+  const k = ui.addKind || 'task';
+  $$('#sheet .kinds [data-act=add-kind]').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+  $$('#sheet .kpane').forEach(p => { const on = p.dataset.pane === k; p.classList.toggle('on', on); if (on) p.removeAttribute('inert'); else p.setAttribute('inert', ''); });
+  setTimeout(() => { const f = $('#sheet .kpane.on [data-autofocus]'); if (f) f.focus(); }, 0);
+}
+function openSheet(kind, id) { sheet = { kind, id }; renderSheet(); $('#sheet-wrap').hidden = false; document.body.classList.add('sheet-on'); setTimeout(() => { const f = $('#sheet .kpane.on [data-autofocus]') || $('#sheet [data-autofocus]'); if (f) f.focus(); }, 30); }
 function closeSheet() { if (!sheet) return; sheet = null; addPreset = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); renderView(); renderSide(); }
 function renderSheet() {
   if (!sheet) return;
@@ -976,20 +984,24 @@ function renderSheet() {
     <label class="fld"><span>Name</span><input type="text" name="t" placeholder="Optional, like Drive folder" autocomplete="off"></label>
     <div class="sh-acts"><button type="button" class="txt" data-act="close-sheet">Cancel</button><button class="txt strong">Add link</button></div></form>`;
   } else if (kind === 'add') {
+    /* every tab is drawn at once in one grid cell, so the window is always as tall as the tallest tab */
     const k = ui.addKind || 'task', r = route();
     const day = r.v === 'calendar' ? calAnchor() : '';
     const cur = r.v === 'project' ? r.id : INBOX;
-    el.innerHTML = `<div class="grab"></div><div class="kinds">${[['task', 'Task'], ['event', 'Event'], ['idea', 'Idea'], ['project', 'Project']].map(([v, l]) => `<button class="txt${k === v ? ' on' : ''}" data-act="add-kind" data-v="${v}">${l}</button>`).join('')}</div>
-    ${k === 'task' ? `<form class="sh-form" data-form="qa-task"><input type="text" name="t" class="big" placeholder="What needs doing?" autocomplete="off" data-autofocus required>
+    const pane = (v, html) => `<div class="kpane${k === v ? ' on' : ''}" data-pane="${v}"${k === v ? '' : ' inert'}>${html}</div>`;
+    el.innerHTML = `<div class="grab"></div><div class="kinds">${ADD_KINDS.map(([v, l]) => `<button class="txt${k === v ? ' on' : ''}" data-act="add-kind" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="kpanes">
+    ${pane('task', `<form class="sh-form" data-form="qa-task"><input type="text" name="t" class="big" placeholder="What needs doing?" autocomplete="off" data-autofocus required>
       <label class="fld"><span>List</span><select name="p">${listOpts(cur)}</select></label>
       <label class="fld"><span>When</span><span class="tin${day ? ' has' : ''}"><input type="date" name="d" value="${esc(day)}"><i class="tph" aria-hidden="true">No date</i></span></label>
       <label class="fld"><span>Time</span><span class="tin"><input type="time" name="tm"><i class="tph" aria-hidden="true">${nowClock()}</i></span></label>
-      <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`
-    : k === 'event' ? eventForm(null, addPreset || { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' })
-    : k === 'project' ? `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
+      <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`)}
+    ${pane('event', eventForm(null, addPreset || { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' }))}
+    ${pane('idea', `<form class="sh-form" data-form="qa-idea"><input type="text" name="t" class="big" placeholder="The idea" autocomplete="off" data-autofocus required><div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`)}
+    ${pane('project', `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
       <label class="fld"><span>Group</span><select name="s">${opts(STATUSES.slice(0, 3), 'next')}</select></label>
-      <div class="sh-acts"><span></span><button class="txt strong">Create</button></div></form>`
-    : `<form class="sh-form" data-form="qa-idea"><input type="text" name="t" class="big" placeholder="The idea" autocomplete="off" data-autofocus required><div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`}`;
+      <div class="sh-acts"><span></span><button class="txt strong">Create</button></div></form>`)}
+    </div>`;
   }
   $$('textarea.ta', el).forEach(grow);
   closeMenu(); enhanceSelects(el);
@@ -1176,7 +1188,7 @@ document.addEventListener('click', e => {
     case 'p-more': openSheet('project', id); break;
     case 'add-link': openSheet('link', id); break;
     case 'quick-add': openSheet('add'); break;
-    case 'add-kind': ui.addKind = a.dataset.v; saveUi(); renderSheet(); setTimeout(() => $('#sheet [data-autofocus]')?.focus(), 0); break;
+    case 'add-kind': ui.addKind = a.dataset.v; saveUi(); showAddKind(); break;
     case 'close-sheet': closeSheet(); break;
     case 'toggle-done': ui.showDone[id] = !ui.showDone[id]; saveUi(); renderView(); break;
     case 'toggle-done-projects': ui.showDoneProjects = !ui.showDoneProjects; saveUi(); renderView(); break;

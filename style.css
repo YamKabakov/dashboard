@@ -436,3 +436,10 @@ details.syncd>p.small{margin:0 0 12px}
 .ghost input{border:0;min-height:0;padding:0;font-size:13px;font-weight:600;flex:1;min-width:0;background:none}
 .ghost .t{font-size:12px;color:var(--mute);flex:none;white-space:nowrap}
 .ghost .txt{font-size:12.5px;min-height:0;padding:4px 6px;color:var(--ink);flex:none}
+
+/* + window: every tab sits in one grid cell, so the window keeps one height */
+.kpanes{display:grid}
+.kpane{grid-area:1/1;display:flex;flex-direction:column;min-width:0}
+.kpane:not(.on){visibility:hidden}
+.kpane>.sh-form{flex:1;display:flex;flex-direction:column}
+.kpane>.sh-form>.sh-acts{margin-top:auto}
