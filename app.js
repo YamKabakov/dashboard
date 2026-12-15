@@ -1340,7 +1340,7 @@ function vGym(r) {
   if (r.sub === 'r') return vRoutine(r.id);
   const L = ui.gymLayout || 'a', rs = routinesList(), hist = doneWorkouts(), days = weekOf(today());
   const head = `<div class="head gy-head"><h1>Gym</h1><div class="hright"><button class="txt" data-act="gy-start-empty">Empty workout</button></div></div>`;
-  const routines = `<section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2><button class="txt" data-act="gy-new-routine">+ New</button></div>${rs.map(routineRow).join('') || '<p class="empty">No routines yet.</p>'}</section>`;
+  const routines = `<section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2><button class="txt" data-act="gy-new-routine">+ New</button></div>${rs.map(r => routineRow(r)).join('') || '<p class="empty">No routines yet.</p>'}</section>`;
   if (L === 'b') {
     const k = weekNums(days), m = musclesWeek(days), mx = Math.max(12, ...Object.values(m)), prs = recentPRs(5);
     const diff = k.pvol ? Math.round((k.vol - k.pvol) / k.pvol * 100) : 0;
@@ -1348,7 +1348,7 @@ function vGym(r) {
     <div class="gy-grid"><div class="gy-gc">
       <section class="pnl gy-wk"><div class="ph"><h2>This week</h2><span class="c">${MONTHS[parseDay(days[0]).getMonth()].slice(0, 3)} ${parseDay(days[0]).getDate()} to ${parseDay(days[6]).getDate()}</span></div>${weekStrip(days)}
         <div class="gy-nums"><span><b>${k.n}</b>workouts</span><span><b>${k.sets}</b>sets</span><span><b>${fmtVol(k.vol)}</b>${unit()} lifted${k.pvol ? `<em class="${diff < 0 ? 'dn' : ''}">${diff >= 0 ? '+' : ''}${diff}% vs this point last week</em>` : ''}</span></div></section>
-      <section class="pnl gy-rs"><div class="ph"><h2>Routines</h2><button class="more" data-act="gy-new-routine">+ New</button></div>${rs.map(routineRow).join('') || '<p class="empty">No routines yet.</p>'}</section>
+      <section class="pnl gy-rs"><div class="ph"><h2>Routines</h2><button class="more" data-act="gy-new-routine">+ New</button></div>${rs.map(r => routineRow(r)).join('') || '<p class="empty">No routines yet.</p>'}</section>
       <section class="pnl gy-prs"><div class="ph"><h2>Personal records</h2></div>${prs.map(prRow).join('') || '<p class="empty">Records show up as you beat your best.</p>'}</section>
     </div><div class="gy-gc">
       <section class="pnl gy-mu"><div class="ph"><h2>Sets per muscle</h2><span class="c">this week</span></div>${MUSCLES.filter(x => x !== 'Cardio').map(x => `<div class="gy-bar"><span>${x}</span><i><b style="width:${(m[x] / mx * 100).toFixed(0)}%"></b><s style="left:${(10 / mx * 100).toFixed(0)}%"></s></i><em>${m[x]}</em></div>`).join('')}<p class="gy-cap">The tick marks 10 sets, a common weekly floor per muscle.</p></section>
