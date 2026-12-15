@@ -658,7 +658,7 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
   .gy-hl{grid-template-columns:minmax(0,1fr)}
   .gy-rcards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:12px -20px 0;padding:0 20px 2px;scroll-padding:0 20px;scrollbar-width:none}
   .gy-rcards .gy-r{flex:0 0 72%;scroll-snap-align:start}
-  .gy-grid{display:flex;flex-direction:column;gap:14px;margin-top:14px}.gy-gc{display:contents}
+  .gy-grid{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-top:14px}.gy-gc{display:contents}.gy-grid .pnl{min-width:0}
   .gy-grid .gy-wk{order:1}.gy-grid .gy-rs{order:2}.gy-grid .gy-mu{order:3}.gy-grid .gy-prs{order:4}.gy-grid .gy-hs{order:5}
   .gym .nowc .gy-go{padding:0 18px;min-height:42px}
   .gy-head .hright .txt{font-size:13.5px}
