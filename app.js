@@ -368,6 +368,42 @@ const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZon
 const hm2m = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const m2hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 
+/* adding right on the calendar */
+const slotAttrs = (d, h0, ph) => ` data-slots data-d="${d}" data-h0="${h0}" data-ph="${ph}"`;
+function calAddLine(d) {
+  const n = dayDiff(d), name = n === 0 ? 'today' : n === 1 ? 'tomorrow' : WDAY[parseDay(d).getDay()];
+  return `<form class="line-add cal-add" data-form="cal-add" data-d="${d}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add to ${name}, like Coffee 3pm" autocomplete="off" enterkeyhint="done"></form>`;
+}
+const fmtHM = hm => { const m = hm2m(hm), h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ':' + pad(mm) : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+/* tap an empty time in a timeline: a dashed block appears there with a name box */
+let ghost = null;
+function openGhost(col, clientY) {
+  closeGhost();
+  const r = col.getBoundingClientRect(), ph = +col.dataset.ph, h0 = +col.dataset.h0;
+  const m = Math.max(0, Math.min(1410, Math.floor((h0 * 60 + (clientY - r.top) / ph * 60) / 30) * 30));
+  const g = { d: col.dataset.d, s: m2hm(m), e: m2hm(Math.min(m + 60, 1439)) };
+  if (col.clientWidth < 150) { addPreset = { title: '', date: g.d, endDate: g.d, allDay: false, start: g.s, end: g.e, repeat: '', place: '', notes: '' }; ui.addKind = 'event'; saveUi(); openSheet('add'); return; }
+  const el = document.createElement('form');
+  el.className = 'ghost'; el.dataset.form = 'ghost';
+  el.style.top = ((m / 60 - h0) * ph).toFixed(1) + 'px'; el.style.height = Math.max(ph - 2, 30) + 'px';
+  el.innerHTML = `<input type="text" name="t" placeholder="New event" aria-label="New event" autocomplete="off" enterkeyhint="done"><span class="t">${esc(fmtHM(g.s))} to ${esc(fmtHM(g.e))}</span><button type="button" class="txt" data-act="ghost-more">More</button>`;
+  col.appendChild(el); g.el = el; ghost = g;
+  el.querySelector('input').focus({ preventScroll: true });
+  if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function closeGhost() { if (ghost) { ghost.el.remove(); ghost = null; } }
+const submitForm = f => f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+document.addEventListener('click', e => {
+  if (ghost && !e.target.closest('.ghost')) {
+    if (ghost.el.querySelector('input').value.trim()) { e.preventDefault(); e.stopPropagation(); submitForm(ghost.el); return; }
+    closeGhost();
+    if (e.target.closest('[data-slots]')) { e.stopPropagation(); return; }
+  }
+  const col = e.target.closest('[data-slots]');
+  if (!col || e.target.closest('.blk,.ghost,button,input,a,label')) return;
+  openGhost(col, e.clientY);
+}, true);
+
 /* type under a day: "Coffee with Sam 3pm" or "Gym 6-7:30pm" makes an event, no time makes a to-do */
 function parseQuick(raw) {
   const s = String(raw || '').trim();
@@ -713,7 +749,7 @@ function vHome() {
   const PH = 40;
   const px = ms => (ms - atMs(t, m2hm(h0 * 60))) / 3600e3 * PH;
   const shown = items.filter(it => it.e > atMs(t, m2hm(h0 * 60)));
-  const tl = `<div class="dtl htl-b" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol">${shown.map(it => { const top = px(it.s); return blockHtml(it, Math.max(0, top), (it.e - it.s) / 3600e3 * PH + Math.min(0, top), true); }).join('')}</div>${n > atMs(t, m2hm(h0 * 60)) && n < atMs(t, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
+  const tl = `<div class="dtl htl-b" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol"${slotAttrs(t, h0, PH)}>${shown.map(it => { const top = px(it.s); return blockHtml(it, Math.max(0, top), (it.e - it.s) / 3600e3 * PH + Math.min(0, top), true); }).join('')}</div>${n > atMs(t, m2hm(h0 * 60)) && n < atMs(t, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
 
   /* to do, in groups */
   const grp = (label, list, cls = '') => list.length ? `<div class="tg ${cls}"><div class="gl${cls === 'lt' ? ' late' : ''}">${label}</div><ul class="tasks">${list.map(s => taskRow(s, true)).join('')}</ul></div>` : '';
@@ -814,7 +850,7 @@ function vMonth() {
   }
   const late = openSteps().filter(s => s.due && s.due < t).sort((x, z) => x.due.localeCompare(z.due));
   return calHead(MONTHS[m - 1], String(y)) + `<div class="mgrid-wrap"><div class="wd">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div></div>
-  <section class="sec day-sec"><div class="sec-h"><h2>${esc(longDay(a))}</h2><button class="txt" data-act="cal-open-day" data-d="${a}">Open day</button></div>${agendaRows(a)}</section>
+  <section class="sec day-sec"><div class="sec-h"><h2>${esc(longDay(a))}</h2><button class="txt" data-act="cal-open-day" data-d="${a}">Open day</button></div>${agendaRows(a)}${calAddLine(a)}</section>
   ${late.length ? `<section class="sec"><div class="sec-h"><h2 class="late">Late</h2></div><ul class="tasks">${late.map(s => taskRow(s, true)).join('')}</ul></section>` : ''}`;
 }
 function hourRange(list) {
@@ -846,7 +882,7 @@ function vWeek() {
   h += `<div class="wk"><div class="wkh"><span></span>${days.map((d, i) => `<button class="${d === t ? 'today' : ''}${d === a ? ' sday' : ''}" data-act="cal-open-day" data-d="${d}">${'SMTWTFS'[i]}<b>${parseDay(d).getDate()}</b></button>`).join('')}</div>`;
   if (alld.some(x => x.length)) h += `<div class="wka"><span></span>${alld.map(l => `<div>${l.map(o => `<button data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}">${esc(o.title)}</button>`).join('')}</div>`).join('')}</div>`;
   h += `<div class="wkb" style="height:${(h1 - h0) * PH}px"><div class="hrs">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<span style="top:${(x - h0) * PH}px">${x === 0 ? '' : `${x % 12 || 12}${x < 12 ? 'a' : 'p'}`}</span>`).join('')}</div>`;
-  h += days.map((d, i) => `<div class="col${d === t ? ' today' : ''}">${per[i].map(it => blockHtml(it, px(d, it.s), (it.e - it.s) / 3600e3 * PH, false)).join('')}${d === t && n > atMs(d, m2hm(h0 * 60)) && n < atMs(d, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(d, n).toFixed(1)}px"></span>` : ''}</div>`).join('');
+  h += days.map((d, i) => `<div class="col${d === t ? ' today' : ''}"${slotAttrs(d, h0, PH)}>${per[i].map(it => blockHtml(it, px(d, it.s), (it.e - it.s) / 3600e3 * PH, false)).join('')}${d === t && n > atMs(d, m2hm(h0 * 60)) && n < atMs(d, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(d, n).toFixed(1)}px"></span>` : ''}</div>`).join('');
   return h + `</div></div>`;
 }
 function vDay() {
@@ -858,7 +894,8 @@ function vDay() {
   h += `<div class="dstrip">${[0, 1, 2, 3, 4, 5, 6].map(i => { const x = addDays(ws, i), has = occsOn(x).length || tasksDue(x).length; return `<button class="${x === t ? 'today' : ''}${x === a ? ' sday' : ''}" data-act="cal-pick-day" data-d="${x}">${'SMTWTFS'[i]}<b>${parseDay(x).getDate()}</b><u${has ? '' : ' class="no"'}></u></button>`; }).join('')}</div>`;
   const alld = occsOn(a).filter(o => o.allDay), untimed = tasksDue(a).filter(s => !s.time);
   if (alld.length || untimed.length) h += `<div class="dtop">${alld.map(o => `<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">All day</span><i class="ab"></i><span class="ax">${esc(o.title)}</span></button>`).join('')}${untimed.length ? `<ul class="tasks">${untimed.map(s => taskRow(s, true)).join('')}</ul>` : ''}</div>`;
-  h += `<div class="dtl" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol">${items.map(it => blockHtml(it, px(it.s), (it.e - it.s) / 3600e3 * PH, true)).join('')}</div>${a === t && n > atMs(a, m2hm(h0 * 60)) && n < atMs(a, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
+  h += calAddLine(a);
+  h += `<div class="dtl" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol"${slotAttrs(a, h0, PH)}>${items.map(it => blockHtml(it, px(it.s), (it.e - it.s) / 3600e3 * PH, true)).join('')}</div>${a === t && n > atMs(a, m2hm(h0 * 60)) && n < atMs(a, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
   if (!items.length && !alld.length && !untimed.length) h += '<p class="empty">Nothing on this day.</p>';
   return h;
 }
@@ -901,8 +938,9 @@ function repoInner(full) {
 
 /* ---------- sheet: task details, project details, quick add, add link ---------- */
 let sheet = null;
+let addPreset = null;
 function openSheet(kind, id) { sheet = { kind, id }; renderSheet(); $('#sheet-wrap').hidden = false; document.body.classList.add('sheet-on'); setTimeout(() => { const f = $('#sheet [data-autofocus]'); if (f) f.focus(); }, 30); }
-function closeSheet() { if (!sheet) return; sheet = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); renderView(); renderSide(); }
+function closeSheet() { if (!sheet) return; sheet = null; addPreset = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); renderView(); renderSide(); }
 function renderSheet() {
   if (!sheet) return;
   const el = $('#sheet'), { kind, id } = sheet;
@@ -947,7 +985,7 @@ function renderSheet() {
       <label class="fld"><span>When</span><span class="tin${day ? ' has' : ''}"><input type="date" name="d" value="${esc(day)}"><i class="tph" aria-hidden="true">No date</i></span></label>
       <label class="fld"><span>Time</span><span class="tin"><input type="time" name="tm"><i class="tph" aria-hidden="true">${nowClock()}</i></span></label>
       <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`
-    : k === 'event' ? eventForm(null, { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' })
+    : k === 'event' ? eventForm(null, addPreset || { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' })
     : k === 'project' ? `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
       <label class="fld"><span>Group</span><select name="s">${opts(STATUSES.slice(0, 3), 'next')}</select></label>
       <div class="sh-acts"><span></span><button class="txt strong">Create</button></div></form>`
@@ -1150,6 +1188,7 @@ document.addEventListener('click', e => {
     case 'cal-open-day': ui.calDay = a.dataset.d === today() ? '' : a.dataset.d; ui.calView = 'day'; saveUi(); renderView(); break;
     case 'cal-view': ui.calView = a.dataset.v; saveUi(); renderView(); break;
     case 'open-event': openSheet('event', a.dataset.k); break;
+    case 'ghost-more': { const g = ghost; if (!g) break; const title = g.el.querySelector('input').value.trim(); closeGhost(); addPreset = { title, date: g.d, endDate: g.d, allDay: false, start: g.s, end: g.e, repeat: '', place: '', notes: '' }; ui.addKind = 'event'; saveUi(); openSheet('add'); break; }
     case 'del-event': deleteEvent(a.dataset.k); break;
     case 'g-auth': gAuth(!!a.dataset.first || !store.get('ws-gon', false)); break;
     case 'g-off': gDisconnect(); break;
@@ -1203,6 +1242,8 @@ document.addEventListener('submit', e => {
   if (kind === 'qa-task' && v('t')) { const pid = v('p') || INBOX, st = addStep(pid, v('t'), v('d')); if (v('tm')) { st.time = v('tm'); if (!st.due) st.due = today(); put('steps', st); } touchProject(pid); changed(); closeSheet(); toast(`Added to ${projName(pid)}`); }
   if (kind === 'todo' && v('t')) { addStep(INBOX, v('t')); changed({ view: true }); focusForm(kind); }
   if (kind === 'event' && v('t')) saveEvent(f);
+  if (kind === 'cal-add' && v('t')) { const t = v('t'), d = f.dataset.d; f.reset(); quickAdd(d, t).then(() => focusCalAdd(d)); }
+  if (kind === 'ghost') { const g = ghost, t = v('t'); if (!g) return; closeGhost(); if (t) addEvent({ title: t, date: g.d, endDate: g.d, start: g.s, end: g.e }).then(m => { toast(m); renderView(); }).catch(err => { toast(err.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not save: ' + err.message); renderView(); }); }
   if (kind === 'gcfg') { const c = v('gc'); if (c && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(c)) return toast('That does not look like a Client ID'); cfg.gClient = c; saveCfg(); if (c) loadGis().catch(() => {}); renderView(); toast(c ? 'Saved. Now tap Connect Google' : 'Removed'); }
   if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next'; closeSheet(); createAndOpen({ name: v('t'), status: st }); }
   if (kind === 'qa-idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }); changed(); closeSheet(); toast('Idea saved'); }
@@ -1258,6 +1299,7 @@ function calMove(dir) {
 let swX = null, swY = 0;
 document.addEventListener('touchstart', e => { const c = e.target.closest('[data-swipe]'); if (!c || e.touches.length !== 1) { swX = null; return; } swX = e.touches[0].clientX; swY = e.touches[0].clientY; }, { passive: true });
 document.addEventListener('touchend', e => { if (swX === null) return; const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY; swX = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) calMove(dx < 0 ? 1 : -1); }, { passive: true });
+const focusCalAdd = d => setTimeout(() => { const i = $(`form[data-form=cal-add][data-d="${d}"] input`); if (i) i.focus({ preventScroll: true }); }, 0);
 const focusForm = k => setTimeout(() => { const i = $(`form[data-form=${k}] input[name=t]`); if (i) i.focus(); }, 0);
 
 async function testConn() {
@@ -1321,6 +1363,7 @@ document.addEventListener('drop', e => {
 let gPending = 0;
 document.addEventListener('keydown', e => {
   const t = e.target && e.target.matches ? e.target : document.body;
+  if (e.key === 'Escape' && ghost) { e.preventDefault(); closeGhost(); return; }
   if (e.key === 'Escape') { if (sheet) { e.preventDefault(); closeSheet(); return; } if (t.matches('input,textarea,select')) { t.blur(); return; } }
   if (t.matches('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) {
     if (t.id === 'q' && e.key === 'Enter') { const a = $('#folders a.folder'); if (a) { go(a.getAttribute('href')); t.value = ''; t.blur(); renderSide(); } }
