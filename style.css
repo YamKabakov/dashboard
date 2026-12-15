@@ -535,8 +535,8 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 /* a workout */
 .gy-stat{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--mute);margin:6px 0 4px;align-items:baseline}
 .gy-clock{font-variant-numeric:tabular-nums}
-.gy-clock.big{font-size:15px;font-weight:650;color:var(--ink)}
-.gy-clock.big::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
+.gy-clock.gy-bigc{font-size:15px;font-weight:650;color:var(--ink)}
+.gy-clock.gy-bigc::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
 .gy-ex{margin-top:26px}
 .gy-stat+.gy-ex{margin-top:18px}
 .gy-exh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}

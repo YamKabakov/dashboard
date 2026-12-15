@@ -1306,7 +1306,7 @@ function vWorkout(id) {
   return `<div class="gym gy-w">
   <div class="pbar"><a class="backlink" href="#gym">${icon('back')}Gym</a>${w.end ? `<button class="ibtn" data-act="gy-w-menu" data-id="${w.id}" aria-label="Workout options">${icon('more')}</button>` : `<button class="txt strong gy-fin" data-act="gy-finish" data-id="${w.id}">Finish</button>`}</div>
   <input class="ptitle" type="text" value="${esc(w.name)}" placeholder="Workout" data-bind="workouts|${w.id}|name" aria-label="Workout name" autocomplete="off">
-  <div class="gy-stat">${w.end ? '' : `<span class="gy-clock big" data-since="${w.start}">${gyClock((now() - w.start) / 1000)}</span>`}<span>${sub}</span><span>${w.end ? plural(st.sets, 'set') : `${st.sets} of ${st.all} sets`}</span></div>
+  <div class="gy-stat">${w.end ? '' : `<span class="gy-clock gy-bigc" data-since="${w.start}">${gyClock((now() - w.start) / 1000)}</span>`}<span>${sub}</span><span>${w.end ? plural(st.sets, 'set') : `${st.sets} of ${st.all} sets`}</span></div>
   ${(w.items || []).map((_, ii) => exBlock(w, ii)).join('')}
   <button class="line-add gy-addex" data-act="gy-pick" data-id="${w.id}"><span aria-hidden="true">+</span>Add exercise</button>
   <textarea class="bare ta gy-notes" rows="1" data-bind="workouts|${w.id}|notes" placeholder="Notes about this workout" aria-label="Workout notes">${esc(w.notes || '')}</textarea>
