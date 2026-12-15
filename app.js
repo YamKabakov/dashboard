@@ -1245,15 +1245,15 @@ function wStats(w) {
 }
 /* the best a lift has been, from finished workouts before a moment */
 function bestBefore(ex, before) {
-  let e = 0, reps = 0, w = 0, set = null;
+  let e = 0, reps = 0, w = 0, set = null, rset = null;
   for (const wo of doneWorkouts()) {
     if ((wo.start || 0) >= before) continue;
     for (const it of wo.items || []) if (it.ex === ex) for (const s of doneSets(it)) {
       const x = e1rm(num(s.w), num(s.r)); if (x > e) { e = x; set = s; }
-      if (num(s.r) > reps) reps = num(s.r); if (num(s.w) > w) w = num(s.w);
+      if (num(s.r) > reps) { reps = num(s.r); rset = s; } if (num(s.w) > w) w = num(s.w);
     }
   }
-  return { e, reps, w, set };
+  return { e, reps, w, set: set || rset };
 }
 const isPR = (ex, s, before) => { if (!s.done) return false; const k = exOf(ex).kind; if (k === 't') return false; const b = bestBefore(ex, before); const x = e1rm(num(s.w), num(s.r)); return x > 0 ? x > b.e + 0.01 && b.e > 0 : k === 'b' && b.reps > 0 && num(s.r) > b.reps; };
 function prsIn(w) {
@@ -1389,7 +1389,7 @@ function setRow(w, ii, si) {
 }
 function exBlock(w, ii) {
   const it = w.items[ii], x = exOf(it.ex), k = x.kind, prev = lastOf(it.ex, w.start), sg = !w.end && k === 'w' ? suggest(it.ex, it.target, w.start) : null, best = bestBefore(it.ex, w.start);
-  const hint = [prev ? lastLow(prev.wo.start).replace(/^l/, 'L') : 'First time', sg ? (sg.up ? `you hit your reps, try ${fmtN(sg.w)} ${unit()}` : `stay at ${fmtN(sg.w)} ${unit()} and add reps`) : '', !sg && best.set && k !== 't' ? `best ${setTxt(k, best.set)}` : ''].filter(Boolean).join(' · ');
+  const hint = sg ? (sg.up ? `You hit your reps last time, try ${fmtN(sg.w)} ${unit()}` : `Stay at ${fmtN(sg.w)} ${unit()} and add a rep where you can`) : !prev ? 'First time' : best.set && k !== 't' ? `Best so far ${setTxt(k, best.set)}` : lastLow(prev.wo.start).replace(/^l/, 'L');
   return `<section class="gy-ex" data-ii="${ii}"><div class="gy-exh"><button class="gy-exn" data-act="gy-ex" data-id="${esc(it.ex)}">${esc(x.name)}</button>${it.target ? `<span class="muted small">${it.sets.length} × ${esc(it.target)}</span>` : ''}<button class="ibtn sm gy-exm" data-act="gy-ex-menu" data-id="${w.id}" data-i="${ii}" aria-label="Exercise options">${icon('more')}</button></div>
   <p class="gy-hint">${hint}</p>
   <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Previous</span><span>${k === 't' ? 'Min' : k === 'b' ? '+' + unit() : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span><span></span></div>${it.sets.map((_, si) => setRow(w, ii, si)).join('')}</div>
