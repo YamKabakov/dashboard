@@ -70,7 +70,7 @@ function merge(a, b) {
 
 let D = fromFile(store.get('ws-data', null));
 const cfg = Object.assign({ owner: 'YamKabakov', repo: 'dashboard-data', path: 'data.json', token: '', actToken: '', theme: 'light' }, store.get('ws-cfg', {}));
-if (!cfg.themeV) { if (cfg.theme === 'system') cfg.theme = 'light'; cfg.themeV = 2; store.set('ws-cfg', cfg); }
+if ((cfg.themeV || 0) < 3) { cfg.theme = 'light'; cfg.themeV = 3; store.set('ws-cfg', cfg); }
 const ui = Object.assign({ collapsed: { done: true }, pf: { status: '', area: '', prio: '', tag: '', sort: 'priority', q: '', group: 'status' }, boardArea: '', showDone: {} }, store.get('ws-ui', {}));
 let repoCache = store.get('ws-repo', {});
 const saveData = () => store.set('ws-data', toFile(D));

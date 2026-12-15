@@ -6,7 +6,7 @@
 <title>Dashboard</title>
 <meta name="description" content="Personal projects dashboard">
 <meta name="theme-color" content="#ffffff">
-<script>try{var c=JSON.parse(localStorage.getItem('ws-cfg')||'{}'),t=c.themeV?c.theme:(c.theme==='dark'?'dark':'light');if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}</script>
+<script>try{var c=JSON.parse(localStorage.getItem('ws-cfg')||'{}'),t=(c.themeV||0)>=3?c.theme:'light';if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
