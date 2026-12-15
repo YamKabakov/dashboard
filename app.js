@@ -382,10 +382,11 @@ const hm2m = s => { const [h, m] = String(s || '0:0').split(':').map(Number); re
 const m2hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 
 /* adding right on the calendar */
-const slotAttrs = (d, h0, ph) => ` data-slots data-d="${d}" data-h0="${h0}" data-ph="${ph}"`;
+const slotAttrs = (d, h0, ph, pop) => ` data-slots${pop ? ' data-pop' : ''} data-d="${d}" data-h0="${h0}" data-ph="${ph}"`;
+function openEventSheet(d, s, e) { if (!s) { s = d === today() ? nextHalfHour() : '09:00'; e = m2hm(Math.min(hm2m(s) + 60, 1439)); } addPreset = { title: '', date: d, endDate: d, allDay: false, start: s, end: e, repeat: '', place: '', notes: '' }; ui.addKind = 'event'; saveUi(); openSheet('add'); }
 function calAddLine(d) {
   const n = dayDiff(d), name = n === 0 ? 'today' : n === 1 ? 'tomorrow' : WDAY[parseDay(d).getDay()];
-  return `<form class="line-add cal-add" data-form="cal-add" data-d="${d}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add to ${name}, like Coffee 3pm" autocomplete="off" enterkeyhint="done"></form>`;
+  return `<button type="button" class="line-add cal-add" data-act="cal-add-open" data-d="${d}"><span aria-hidden="true">+</span><em>Add to ${name}</em></button>`;
 }
 const fmtHM = hm => { const m = hm2m(hm), h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ':' + pad(mm) : ''} ${h < 12 ? 'AM' : 'PM'}`; };
 /* tap an empty time in a timeline: a dashed block appears there with a name box */
@@ -395,7 +396,7 @@ function openGhost(col, clientY) {
   const r = col.getBoundingClientRect(), ph = +col.dataset.ph, h0 = +col.dataset.h0;
   const m = Math.max(0, Math.min(1410, Math.floor((h0 * 60 + (clientY - r.top) / ph * 60) / 30) * 30));
   const g = { d: col.dataset.d, s: m2hm(m), e: m2hm(Math.min(m + 60, 1439)) };
-  if (col.clientWidth < 150) { addPreset = { title: '', date: g.d, endDate: g.d, allDay: false, start: g.s, end: g.e, repeat: '', place: '', notes: '' }; ui.addKind = 'event'; saveUi(); openSheet('add'); return; }
+  if (col.hasAttribute('data-pop') || col.clientWidth < 150) { openEventSheet(g.d, g.s, g.e); return; }
   const el = document.createElement('form');
   el.className = 'ghost'; el.dataset.form = 'ghost';
   el.style.top = ((m / 60 - h0) * ph).toFixed(1) + 'px'; el.style.height = Math.max(ph - 2, 30) + 'px';
@@ -898,7 +899,7 @@ function vWeek() {
   h += `<div class="wk"><div class="wkh"><span></span>${days.map((d, i) => `<button class="${d === t ? 'today' : ''}${d === a ? ' sday' : ''}" data-act="cal-open-day" data-d="${d}">${'SMTWTFS'[i]}<b>${parseDay(d).getDate()}</b></button>`).join('')}</div>`;
   if (alld.some(x => x.length)) h += `<div class="wka"><span></span>${alld.map(l => `<div>${l.map(o => `<button data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}">${esc(o.title)}</button>`).join('')}</div>`).join('')}</div>`;
   h += `<div class="wkb" style="height:${(h1 - h0) * PH}px"><div class="hrs">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<span style="top:${(x - h0) * PH}px">${x === 0 ? '' : `${x % 12 || 12}${x < 12 ? 'a' : 'p'}`}</span>`).join('')}</div>`;
-  h += days.map((d, i) => `<div class="col${d === t ? ' today' : ''}"${slotAttrs(d, h0, PH)}>${per[i].map(it => blockHtml(it, px(d, it.s), (it.e - it.s) / 3600e3 * PH, false)).join('')}${d === t && n > atMs(d, m2hm(h0 * 60)) && n < atMs(d, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(d, n).toFixed(1)}px"></span>` : ''}</div>`).join('');
+  h += days.map((d, i) => `<div class="col${d === t ? ' today' : ''}"${slotAttrs(d, h0, PH, 1)}>${per[i].map(it => blockHtml(it, px(d, it.s), (it.e - it.s) / 3600e3 * PH, false)).join('')}${d === t && n > atMs(d, m2hm(h0 * 60)) && n < atMs(d, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(d, n).toFixed(1)}px"></span>` : ''}</div>`).join('');
   return h + `</div></div>`;
 }
 function vDay() {
@@ -911,7 +912,7 @@ function vDay() {
   const alld = occsOn(a).filter(o => o.allDay), untimed = tasksDue(a).filter(s => !s.time);
   if (alld.length || untimed.length) h += `<div class="dtop">${alld.map(o => `<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">All day</span><i class="ab"></i><span class="ax">${esc(o.title)}</span></button>`).join('')}${untimed.length ? `<ul class="tasks">${untimed.map(s => taskRow(s, true)).join('')}</ul>` : ''}</div>`;
   h += calAddLine(a);
-  h += `<div class="dtl" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol"${slotAttrs(a, h0, PH)}>${items.map(it => blockHtml(it, px(it.s), (it.e - it.s) / 3600e3 * PH, true)).join('')}</div>${a === t && n > atMs(a, m2hm(h0 * 60)) && n < atMs(a, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
+  h += `<div class="dtl" style="height:${(h1 - h0) * PH}px">${Array.from({ length: h1 - h0 }, (_, i) => h0 + i).map(x => `<div class="hl" style="top:${(x - h0) * PH}px"><span>${x === 0 ? '12 AM' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</span></div>`).join('')}<div class="dcol"${slotAttrs(a, h0, PH, 1)}>${items.map(it => blockHtml(it, px(it.s), (it.e - it.s) / 3600e3 * PH, true)).join('')}</div>${a === t && n > atMs(a, m2hm(h0 * 60)) && n < atMs(a, m2hm(Math.min(h1 * 60, 1439))) ? `<span class="nowl" style="top:${px(n).toFixed(1)}px"></span>` : ''}</div>`;
   if (!items.length && !alld.length && !untimed.length) h += '<p class="empty">Nothing on this day.</p>';
   return h;
 }
@@ -1239,6 +1240,7 @@ document.addEventListener('click', e => {
     case 'p-more': openSheet('project', id); break;
     case 'add-link': openSheet('link', id); break;
     case 'quick-add': openSheet('add'); break;
+    case 'cal-add-open': openEventSheet(a.dataset.d); break;
     case 'add-kind': ui.addKind = a.dataset.v; saveUi(); showAddKind(); break;
     case 'close-sheet': closeSheet(); break;
     case 'toggle-done': ui.showDone[id] = !ui.showDone[id]; saveUi(); renderView(); break;

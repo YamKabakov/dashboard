@@ -428,7 +428,9 @@ details.syncd>p.small{margin:0 0 12px}
 
 /* adding right on the calendar */
 .cal-add{margin-top:6px}
-.cal-add input::placeholder{color:var(--mute)}
+button.cal-add{width:100%;min-height:50px;background:none;border-left:0;border-right:0;border-top:0;font:inherit;text-align:left;cursor:pointer}
+button.cal-add em{font-style:normal;font-size:15px;color:var(--mute)}
+button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 .dtop+.cal-add,.dstrip+.cal-add{margin-top:10px}
 [data-slots]{cursor:cell}
 [data-slots] .blk{cursor:pointer}
