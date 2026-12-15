@@ -1277,7 +1277,7 @@ function vGym(r) {
   const now_ = cur ? `<a class="nowc gy-now" href="#gym/w/${cur.id}"><span class="lab"><i></i>Now · ${esc(cur.name)}</span><span class="ti">Back to your workout</span><span class="left gy-clock" data-since="${cur.start}">${gyClock((now() - cur.start) / 1000)}</span><span class="nxt">${wStats(cur).sets} of ${wStats(cur).all} sets done</span></a>` : '';
   const cards = rs.length ? rs.map(routineCard).join('') : `<button class="gy-rnew" data-act="gy-new-routine"><span aria-hidden="true">+</span>Make your first routine</button>`;
   return `<div class="gym">
-  <div class="head gy-head"><h1>Gym</h1><div class="hright"><button class="txt" data-act="gy-start-empty">Empty workout</button></div></div>
+  <div class="head gy-head"><h1>Gym</h1><div class="hright">${cur ? '' : '<button class="txt" data-act="gy-start-empty">Empty workout</button>'}</div></div>
   ${now_}
   <section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2>${rs.length ? '<button class="txt gy-sadd" data-act="gy-new-routine">+ New routine</button>' : ''}</div><div class="gy-rcards">${cards}</div></section>
   <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, lim))}</div>${hist.length > lim ? `<button class="txt gy-more" data-act="gy-all">Show all ${hist.length}</button>` : ''}</section>
