@@ -1306,8 +1306,8 @@ function gymHero() {
   const ld = lastDone(r.id);
   return `<div class="nowc gy-hero"><span class="lab nx">Next up</span><span class="ti">${esc(r.name)}</span><button class="txt strong gy-go" data-act="gy-start" data-id="${r.id}">Start</button><span class="nxt">${plural((r.items || []).length, 'exercise')} · about ${estMins(r)} min · ${lastLow(ld)}</span></div>`;
 }
-function routineRow(r) {
-  return `<div class="gy-r" data-sdel="routine|${r.id}"><a class="gy-rt" href="#gym/r/${r.id}"><span class="nm">${esc(r.name || 'Untitled routine')}</span><span class="ps">${esc(routineLine(r))}</span></a><span class="gy-rm">${agoDay(lastDone(r.id))}</span><button class="txt strong" data-act="gy-start" data-id="${r.id}">Start</button></div>`;
+function routineRow(r, card) {
+  return `<div class="gy-r" data-sdel="routine|${r.id}"><a class="gy-rt" href="#gym/r/${r.id}"><span class="nm">${esc(r.name || 'Untitled routine')}</span><span class="ps">${esc(routineLine(r))}</span></a><span class="gy-rm">${card ? lastLow(lastDone(r.id)).replace(/^./, c => c.toUpperCase()) : agoDay(lastDone(r.id))}</span><button class="txt strong" data-act="gy-start" data-id="${r.id}">Start</button></div>`;
 }
 function histRow(w) {
   const st = wStats(w), pr = prsIn(w).length;
@@ -1345,14 +1345,15 @@ function vGym(r) {
     const k = weekNums(days), m = musclesWeek(days), mx = Math.max(12, ...Object.values(m)), prs = recentPRs(5);
     const diff = k.pvol ? Math.round((k.vol - k.pvol) / k.pvol * 100) : 0;
     return `<div class="gym gy-b">${head}${gymHero()}
-    <div class="gy-grid">
+    <div class="gy-grid"><div class="gy-gc">
       <section class="pnl gy-wk"><div class="ph"><h2>This week</h2><span class="c">${MONTHS[parseDay(days[0]).getMonth()].slice(0, 3)} ${parseDay(days[0]).getDate()} to ${parseDay(days[6]).getDate()}</span></div>${weekStrip(days)}
         <div class="gy-nums"><span><b>${k.n}</b>workouts</span><span><b>${k.sets}</b>sets</span><span><b>${fmtVol(k.vol)}</b>${unit()} lifted${k.pvol ? `<em class="${diff < 0 ? 'dn' : ''}">${diff >= 0 ? '+' : ''}${diff}% vs this point last week</em>` : ''}</span></div></section>
-      <section class="pnl gy-mu"><div class="ph"><h2>Sets per muscle</h2><span class="c">this week</span></div>${MUSCLES.filter(x => x !== 'Cardio').map(x => `<div class="gy-bar"><span>${x}</span><i><b style="width:${(m[x] / mx * 100).toFixed(0)}%"></b><s style="left:${(10 / mx * 100).toFixed(0)}%"></s></i><em>${m[x]}</em></div>`).join('')}<p class="gy-cap">The tick marks 10 sets, a common weekly floor per muscle.</p></section>
-      <section class="pnl gy-prs"><div class="ph"><h2>Personal records</h2></div>${prs.map(prRow).join('') || '<p class="empty">Records show up as you beat your best.</p>'}</section>
       <section class="pnl gy-rs"><div class="ph"><h2>Routines</h2><button class="more" data-act="gy-new-routine">+ New</button></div>${rs.map(routineRow).join('') || '<p class="empty">No routines yet.</p>'}</section>
+      <section class="pnl gy-prs"><div class="ph"><h2>Personal records</h2></div>${prs.map(prRow).join('') || '<p class="empty">Records show up as you beat your best.</p>'}</section>
+    </div><div class="gy-gc">
+      <section class="pnl gy-mu"><div class="ph"><h2>Sets per muscle</h2><span class="c">this week</span></div>${MUSCLES.filter(x => x !== 'Cardio').map(x => `<div class="gy-bar"><span>${x}</span><i><b style="width:${(m[x] / mx * 100).toFixed(0)}%"></b><s style="left:${(10 / mx * 100).toFixed(0)}%"></s></i><em>${m[x]}</em></div>`).join('')}<p class="gy-cap">The tick marks 10 sets, a common weekly floor per muscle.</p></section>
       <section class="pnl gy-hs"><div class="ph"><h2>History</h2><span class="c">${hist.length || ''}</span></div>${historyBlock(hist.slice(0, 12))}</section>
-    </div></div>`;
+    </div>    </div></div>`;
   }
   if (L === 'c') {
     const t = today(), did = Object.fromEntries(doneWorkouts().filter(w => days.includes(wDay(w))).map(w => [wDay(w), w]));
@@ -1371,7 +1372,7 @@ function vGym(r) {
     ${routines}
     <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2></div>${historyBlock(hist.slice(0, 10))}</section></div>`;
   }
-  return `<div class="gym gy-a">${head}${gymHero()}<section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2><button class="txt" data-act="gy-new-routine">+ New</button></div><div class="gy-rcards">${rs.map(routineRow).join('') || '<p class="empty">No routines yet.</p>'}</div></section>
+  return `<div class="gym gy-a">${head}${gymHero()}<section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2><button class="txt" data-act="gy-new-routine">+ New</button></div><div class="gy-rcards">${rs.map(r => routineRow(r, true)).join('') || '<p class="empty">No routines yet.</p>'}</div></section>
   <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, 30))}</div></section></div>`;
 }
 
