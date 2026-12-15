@@ -1165,6 +1165,17 @@ function openMenu(b) {
   const m = document.createElement('div');
   m.className = 'menu' + (s.classList.contains('gy-sel') ? ' gy-menu' : '') + (s.dataset.actChange === 'gy-pick-r' ? ' gy-mc' : ''); m.setAttribute('role', 'listbox');
   m.innerHTML = [...s.options].map((o, i) => `<button type="button" class="opt" role="option" data-i="${i}" aria-selected="${o.selected}"${o.disabled ? ' disabled' : ''}>${o.dataset.c ? `<i class="cdot" style="background:${esc(okColor(o.dataset.c))}"></i>` : ''}<span>${esc(o.textContent)}</span>${TICK}</button>`).join('');
+  if (s.dataset.search) {
+    m.insertAdjacentHTML('afterbegin', `<div class="msearch"><input type="search" placeholder="${esc(s.dataset.search)}" aria-label="${esc(s.dataset.search)}" autocomplete="off" enterkeyhint="go"></div>`);
+    m.insertAdjacentHTML('beforeend', '<p class="mnone" hidden>No matches</p>');
+    const q = m.querySelector('.msearch input');
+    q.addEventListener('input', () => {
+      const t = q.value.trim().toLowerCase(); let n = 0;
+      for (const o of m.querySelectorAll('.opt')) { const hit = !t || o.textContent.toLowerCase().includes(t); o.hidden = !hit; if (hit) n++; }
+      m.querySelector('.mnone').hidden = n > 0;
+    });
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = m.querySelector('.opt:not([hidden]):not([disabled])'); if (f) pickOpt(+f.dataset.i); } });
+  }
   document.body.append(m); menuEl = m;
   b.setAttribute('aria-expanded', 'true');
   const r = b.getBoundingClientRect(), W = innerWidth, H = innerHeight;
@@ -1176,6 +1187,8 @@ function openMenu(b) {
   else { m.style.maxHeight = Math.max(120, above - 4) + 'px'; m.style.top = Math.max(8, r.top - 4 - Math.min(mh, above - 4)) + 'px'; }
   const on = m.querySelector('[aria-selected=true]') || m.querySelector('.opt:not([disabled])');
   if (on) { on.focus({ preventScroll: true }); if (on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); }
+  /* on a computer the search box takes the typing; on a phone it waits for a tap so the keyboard doesn't cover the list */
+  if (s.dataset.search && matchMedia('(hover: hover)').matches) m.querySelector('.msearch input').focus({ preventScroll: true });
 }
 function pickOpt(i) {
   const b = menuBtn, s = b && b._sel; if (!s) return;
@@ -1192,12 +1205,12 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('keydown', e => {
   if (menuEl && menuEl.contains(document.activeElement)) {
-    const os = $$('.opt:not([disabled])', menuEl), i = os.indexOf(document.activeElement);
+    const os = $$('.opt:not([disabled]):not([hidden])', menuEl), i = os.indexOf(document.activeElement), inQ = document.activeElement.matches('.msearch input');
     const to = k => { e.preventDefault(); e.stopPropagation(); if (os[k]) os[k].focus(); };
     if (e.key === 'ArrowDown') to(Math.min(i + 1, os.length - 1));
     else if (e.key === 'ArrowUp') to(Math.max(i - 1, 0));
-    else if (e.key === 'Home') to(0);
-    else if (e.key === 'End') to(os.length - 1);
+    else if (e.key === 'Home' && !inQ) to(0);
+    else if (e.key === 'End' && !inQ) to(os.length - 1);
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
     else if (e.key === 'Tab') closeMenu(true);
     return;
@@ -1347,8 +1360,8 @@ function vGymData() {
   const stamps = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(ws, i), on = wk.filter(w => wDay(w) === d), dd = parseDay(d), tilt = [-9, 6, -4, 8, -7, 5, -6][i];
     const cls = on.length ? 'on' : d === td ? 'td' : d > td ? 'fu' : 'pa';
-    const lab = on.length ? esc((on[0].name || 'Workout').slice(0, 7)) : '';
-    return `<a class="gy-st ${cls}"${on.length ? ` href="#gym/w/${on[0].id}"` : ''}><span class="gy-ink"${on.length ? ` style="--tilt:${tilt}deg"` : ''}>${on.length ? `<b>${lab}</b>${on.length > 1 ? `<em>+${on.length - 1}</em>` : ''}` : ''}</span><span class="gy-sd">${WDAY[dd.getDay()].slice(0, 3)} <b>${dd.getDate()}</b></span></a>`;
+    const lab = on.length ? esc(on.map(w => w.name || 'Workout').join(' + ')) : '';
+    return `<a class="gy-st ${cls}"${on.length ? ` href="#gym/w/${on[0].id}" title="${lab}" aria-label="${lab}, ${WDAY[dd.getDay()]}"` : ''}><span class="gy-ink"${on.length ? ` style="--tilt:${tilt}deg"` : ''}>${on.length ? `<i class="gy-face"></i>${on.length > 1 ? `<em>+${on.length - 1}</em>` : ''}` : ''}</span><span class="gy-sd">${WDAY[dd.getDay()].slice(0, 3)} <b>${dd.getDate()}</b></span></a>`;
   }).join('');
   /* lifts done with weight, newest first, for the dropdown */
   const exs = [];
@@ -1366,7 +1379,7 @@ function vGymData() {
       ? `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>last time</span><span><b>${fmtN(best.by[rep])} ${unit()}</b>best, ${esc(fmtDay(best.d))}</span><span><b class="${diff > 0 ? 'up' : ''}">${diff > 0 ? '+' : ''}${fmtN(diff)} ${unit()}</b>since ${esc(fmtDay(first.d))}</span>`
       : `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>${esc(fmtDay(lastE.d))}</span><span class="one">One session at ${rep} reps so far.</span>`;
     const opts = exs.slice().sort((a, b) => exOf(a).name.localeCompare(exOf(b).name)).map(id => `<option value="${esc(id)}"${id === ex ? ' selected' : ''}>${esc(exOf(id).name)}</option>`).join('');
-    prog = `<select class="gy-sel" data-act-change="gy-ex-pick" aria-label="Exercise">${opts}</select>
+    prog = `<select class="gy-sel" data-act-change="gy-ex-pick" data-search="Search exercises" aria-label="Exercise">${opts}</select>
     <div class="gy-reps" role="tablist" aria-label="Reps">${reps.map(r => `<button type="button" role="tab" aria-selected="${r === rep}" class="${r === rep ? 'on' : ''}" data-act="gy-rep" data-r="${r}">${r} ${r === 1 ? 'rep' : 'reps'}</button>`).join('')}</div>
     <div class="gy-sum">${sum}</div>
     ${liftChart(log, rep)}`;
