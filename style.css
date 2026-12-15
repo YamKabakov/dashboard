@@ -597,6 +597,9 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 .gy-now+.gy-pick{margin-top:22px}
 .sel.gy-sel{width:100%;max-width:none;margin:0;justify-content:space-between;background:var(--panel);border-radius:12px;padding:0 16px;min-height:56px;font-size:21px;font-weight:650;letter-spacing:-.01em}
 .sel.gy-sel:hover{background:var(--hov)}
+.menu.gy-menu .opt{font-size:17px;min-height:46px;font-weight:600}
+.menu.gy-menu .opt:last-child{position:relative;margin-top:9px;font-weight:500;color:var(--ink2)}
+.menu.gy-menu .opt:last-child::before{content:"";position:absolute;left:4px;right:4px;top:-5px;border-top:1px solid var(--line)}
 .gy-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:13.5px;color:var(--mute);margin:14px 2px 4px}
 .gy-meta a{margin-left:auto;color:var(--ink);font-weight:600;text-decoration:none}
 .gy-meta a:hover{text-decoration:underline;text-underline-offset:3px}

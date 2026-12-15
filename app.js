@@ -1163,7 +1163,7 @@ function openMenu(b) {
   closeMenu();
   const s = b._sel; menuBtn = b;
   const m = document.createElement('div');
-  m.className = 'menu'; m.setAttribute('role', 'listbox');
+  m.className = 'menu' + (s.classList.contains('gy-sel') ? ' gy-menu' : ''); m.setAttribute('role', 'listbox');
   m.innerHTML = [...s.options].map((o, i) => `<button type="button" class="opt" role="option" data-i="${i}" aria-selected="${o.selected}"${o.disabled ? ' disabled' : ''}>${o.dataset.c ? `<i class="cdot" style="background:${esc(okColor(o.dataset.c))}"></i>` : ''}<span>${esc(o.textContent)}</span>${TICK}</button>`).join('');
   document.body.append(m); menuEl = m;
   b.setAttribute('aria-expanded', 'true');
