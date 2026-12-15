@@ -4,12 +4,12 @@
   var monday = new Date(t0.getTime() - ((t0.getDay() + 6) % 7) * DAY);
   var id = function (p, i) { return p + i; };
   var R = {
-    push: { name: 'Push', days: [0, 4], items: [['x-bench', 3, '6-8', 175, 2.5], ['x-ohp', 3, '8-10', 105, 1.25], ['x-incdb', 3, '10-12', 60, 1], ['x-latraise', 3, '12-15', 20, 0.3], ['x-pushdown', 3, '10-12', 55, 0.8]] },
-    pull: { name: 'Pull', days: [1], items: [['x-pullup', 3, '6-10', 0, 0], ['x-bbrow', 3, '8-10', 145, 2], ['x-latpd', 3, '10-12', 130, 1.5], ['x-facepull', 3, '15', 45, 0.5], ['x-hammer', 3, '10-12', 35, 0.4]] },
-    legs: { name: 'Legs', days: [3], items: [['x-squat', 3, '5-8', 225, 3.5], ['x-rdl', 3, '8-10', 185, 3], ['x-legpress', 3, '10-12', 320, 6], ['x-legcurl', 3, '10-12', 90, 1], ['x-calf', 4, '12-15', 140, 1.5]] }
+    push: { name: 'Push', items: [['x-bench', 3, '6-8', 175, 2.5], ['x-ohp', 3, '8-10', 105, 1.25], ['x-incdb', 3, '10-12', 60, 1], ['x-latraise', 3, '12-15', 20, 0.3], ['x-pushdown', 3, '10-12', 55, 0.8]] },
+    pull: { name: 'Pull', items: [['x-pullup', 3, '6-10', 0, 0], ['x-bbrow', 3, '8-10', 145, 2], ['x-latpd', 3, '10-12', 130, 1.5], ['x-facepull', 3, '15', 45, 0.5], ['x-hammer', 3, '10-12', 35, 0.4]] },
+    legs: { name: 'Legs', items: [['x-squat', 3, '5-8', 225, 3.5], ['x-rdl', 3, '8-10', 185, 3], ['x-legpress', 3, '10-12', 320, 6], ['x-legcurl', 3, '10-12', 90, 1], ['x-calf', 4, '12-15', 140, 1.5]] }
   };
   var routines = [], workouts = [], order = 10;
-  for (var k in R) { var r = R[k]; routines.push({ id: 'r-' + k, name: r.name, days: r.days, order: order, createdAt: monday.getTime() - 40 * DAY, updatedAt: monday.getTime() - 40 * DAY, items: r.items.map(function (i) { return { ex: i[0], sets: i[1], reps: i[2] }; }) }); order += 10; }
+  for (var k in R) { var r = R[k]; routines.push({ id: 'r-' + k, name: r.name, order: order, createdAt: monday.getTime() - 40 * DAY, updatedAt: monday.getTime() - 40 * DAY, items: r.items.map(function (i) { return { ex: i[0], sets: i[1], reps: i[2] }; }) }); order += 10; }
   /* five weeks back: push Mon, pull Tue, legs Thu, push Fri, then this week's Monday push */
   var plan = [['push', 0, 17], ['pull', 1, 18], ['legs', 3, 17], ['push', 4, 16]], n = 0;
   function session(key, day, hour, wk, live) {
@@ -23,7 +23,7 @@
         if (i[0] === 'x-pullup') reps = 7 + Math.min(4, Math.floor(wk / 1.5)) - s;
         sets.push({ w: i[3] ? String(base) : '', r: String(reps), done: true });
       }
-      items.push({ ex: i[0], target: i[2], rest: 0, sets: sets });
+      items.push({ ex: i[0], target: i[2], sets: sets });
     });
     if (live) {
       items.forEach(function (it, ix) { it.sets.forEach(function (s, si) { if (ix > 1 || (ix === 1 && si > 0)) { s.done = false; s.w = ''; s.r = ''; } }); });
@@ -41,9 +41,9 @@
     d.routines = routines; d.workouts = workouts; d.exercises = [];
     localStorage.setItem('ws-data', JSON.stringify(d));
     var cfg = { theme: 'light', themeV: 3 }; localStorage.setItem('ws-cfg', JSON.stringify(cfg));
-    var ui = { gymLayout: q.get('L') || 'a', tabStyle: q.get('tabs') || '', collapsed: { done: true } };
+    var ui = { collapsed: { done: true } };
     localStorage.setItem('ws-ui', JSON.stringify(ui));
-    if (q.get('rest')) localStorage.setItem('ws-rest', JSON.stringify({ end: Date.now() + 64000, total: 90 })); else localStorage.removeItem('ws-rest');
+    localStorage.removeItem('ws-rest');
     location.replace('index.html#' + (q.get('h') || 'gym'));
   });
 })();

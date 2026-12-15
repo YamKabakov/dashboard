@@ -675,8 +675,7 @@ function renderSide() {
   }).join('') || '<div class="sync">No matches</div>';
   const on = k => r.v === k || (k === 'projects' && r.v === 'project');
   const lw = liveWorkout(), tab = k => `<a href="#${k}" class="${on(k) ? 'on' : ''}" aria-label="${VIEWS.find(x => x[0] === k)[1]}">${icon(k)}${k === 'calendar' && late ? '<i class="dot"></i>' : k === 'gym' && lw ? '<i class="dot live"></i>' : ''}</a>`, plus = `<button type="button" class="add" data-act="quick-add" aria-label="Add">${icon('plus')}</button>`;
-  $('#tabs').className = ui.tabStyle === 'float' ? 'float' : '';
-  $('#tabs').innerHTML = ui.tabStyle === 'float' ? ['home', 'projects', 'calendar', 'ideas', 'gym'].map(tab).join('') + plus : tab('home') + tab('projects') + tab('calendar') + plus + tab('ideas') + tab('gym');
+  $('#tabs').innerHTML = tab('home') + tab('projects') + tab('calendar') + plus + tab('ideas') + tab('gym');
 }
 
 function renderView() {
@@ -695,7 +694,6 @@ function renderView() {
     const key = cv + '|' + calAnchor();
     if (key !== lastCalScroll) { lastCalScroll = key; const tgt = $('.nowl', view) || $('.wkb .blk, .dtl .blk', view); if (tgt && tgt.scrollIntoView) { const rc = tgt.getBoundingClientRect(); if (rc.bottom > innerHeight - 90 || rc.top < 0) tgt.scrollIntoView({ block: 'center' }); } }
   } else lastCalScroll = '';
-  paintRest();
 }
 var lastCalScroll = '';
 
@@ -1031,7 +1029,6 @@ function renderSheet() {
     <div class="sh-acts"><button type="button" class="txt" data-act="close-sheet">Cancel</button><button class="txt strong">Add link</button></div></form>`;
   } else if (kind === 'gy-pick') { el.innerHTML = exPickSheet(id, sheet.r);
   } else if (kind === 'gy-ex') { el.innerHTML = exSheet(id);
-  } else if (kind === 'gy-done') { el.innerHTML = doneSheet(id);
   } else if (kind === 'gy-menu') { el.innerHTML = menuSheet(sheet.m, id, sheet.i);
   } else if (kind === 'add') {
     /* every tab is drawn at once in one grid cell, so the window is always as tall as the tallest tab */
@@ -1209,7 +1206,7 @@ addEventListener('resize', () => closeMenu());
 document.addEventListener('scroll', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
 new MutationObserver(() => { if ($('select:not(.nsel)')) enhanceSelects(); }).observe(document.body, { childList: true, subtree: true });
 
-/* ---------- gym: routines, live workouts, history, records ---------- */
+/* ---------- gym: routines, live workouts, history ---------- */
 /* built-in exercises; custom ones live in D.exercises. kind: w = weight x reps, b = body weight reps (weight optional, added), t = cardio minutes + distance */
 const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Legs', 'Arms', 'Core', 'Cardio'];
 const LIB = [
@@ -1226,11 +1223,9 @@ const exOf = id => LIBM[id] || get('exercises', id) || D.exercises[id] || { id, 
 const allEx = () => LIB.concat(live('exercises')).sort((a, b) => a.name.localeCompare(b.name));
 const unit = () => cfg.unit === 'kg' ? 'kg' : 'lb';
 const dist = () => cfg.unit === 'kg' ? 'km' : 'mi';
-const step5 = () => cfg.unit === 'kg' ? 2.5 : 5;
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const fmtN = n => { n = Math.round(n * 100) / 100; return String(n); };
-const fmtVol = n => n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : Math.round(n).toLocaleString();
-const e1rm = (w, r) => w > 0 && r > 0 ? (r === 1 ? w : w * (1 + Math.min(r, 15) / 30)) : 0;
+const gyClock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600); return h ? `${h}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}` : fmtClock(s); };
 const repTop = s => { const m = String(s || '').match(/(\d+)\D*(\d+)?/); return m ? +(m[2] || m[1]) : 0; };
 const workouts = () => live('workouts').sort((a, b) => (b.start || 0) - (a.start || 0));
 const doneWorkouts = () => workouts().filter(w => w.end);
@@ -1239,172 +1234,79 @@ const routinesList = () => live('routines').sort((a, b) => (a.order ?? 0) - (b.o
 const wDay = w => ymd(new Date(w.start || w.createdAt || now()));
 const doneSets = it => (it.sets || []).filter(s => s.done);
 function wStats(w) {
-  let sets = 0, vol = 0, all = 0;
-  for (const it of w.items || []) { const k = exOf(it.ex).kind; for (const s of it.sets || []) { all++; if (!s.done) continue; sets++; if (k !== 't') vol += num(s.w) * num(s.r); } }
-  return { sets, vol, all, mins: Math.max(1, Math.round(((w.end || now()) - (w.start || now())) / 60e3)) };
+  let sets = 0, all = 0;
+  for (const it of w.items || []) for (const s of it.sets || []) { all++; if (s.done) sets++; }
+  return { sets, all, mins: Math.max(1, Math.round(((w.end || now()) - (w.start || now())) / 60e3)) };
 }
-/* the best a lift has been, from finished workouts before a moment */
-function bestBefore(ex, before) {
-  let e = 0, reps = 0, w = 0, set = null, rset = null;
-  for (const wo of doneWorkouts()) {
-    if ((wo.start || 0) >= before) continue;
-    for (const it of wo.items || []) if (it.ex === ex) for (const s of doneSets(it)) {
-      const x = e1rm(num(s.w), num(s.r)); if (x > e) { e = x; set = s; }
-      if (num(s.r) > reps) { reps = num(s.r); rset = s; } if (num(s.w) > w) w = num(s.w);
-    }
-  }
-  return { e, reps, w, set: set || rset };
-}
-const isPR = (ex, s, before) => { if (!s.done) return false; const k = exOf(ex).kind; if (k === 't') return false; const b = bestBefore(ex, before); const x = e1rm(num(s.w), num(s.r)); return x > 0 ? x > b.e + 0.01 && b.e > 0 : k === 'b' && b.reps > 0 && num(s.r) > b.reps; };
-function prsIn(w) {
-  const out = [];
-  for (const it of w.items || []) { const best = doneSets(it).filter(s => isPR(it.ex, s, w.start)).sort((a, b) => e1rm(num(b.w), num(b.r)) - e1rm(num(a.w), num(a.r)))[0]; if (best) out.push({ ex: it.ex, s: best }); }
-  return out;
-}
-/* the last finished session of a lift, and what to try next time */
+/* the last finished session of a lift, for the grey "last time" numbers */
 function lastOf(ex, before = Infinity) {
   for (const wo of doneWorkouts()) { if ((wo.start || 0) >= before) continue; const it = (wo.items || []).find(i => i.ex === ex && doneSets(i).length); if (it) return { wo, it }; }
   return null;
 }
-function suggest(ex, target, before) {
-  const l = lastOf(ex, before); if (!l || exOf(ex).kind !== 'w') return null;
-  const work = doneSets(l.it).filter(s => !s.warm); if (!work.length) return null;
-  const top = Math.max(...work.map(s => num(s.w))), at = work.filter(s => num(s.w) === top);
-  const goal = repTop(target) || Math.max(...at.map(s => num(s.r)));
-  const hit = at.length >= Math.min(2, work.length) && at.every(s => num(s.r) >= goal);
-  return { w: hit ? top + step5() : top, up: hit, last: top };
-}
 const setTxt = (k, s) => k === 't' ? [s.t ? `${fmtN(num(s.t))} min` : '', s.d ? `${fmtN(num(s.d))} ${dist()}` : ''].filter(Boolean).join(' · ') : (num(s.w) ? `${fmtN(num(s.w))} × ${fmtN(num(s.r))}` : `${fmtN(num(s.r))} reps`);
-/* which routine comes next: the one done longest ago */
 function lastDone(rid) { const w = doneWorkouts().find(x => x.routine === rid); return w ? w.start : 0; }
-function nextRoutine() { const rs = routinesList(); if (!rs.length) return null; return rs.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id) || (a.order ?? 0) - (b.order ?? 0))[0]; }
 const agoDay = ms => { if (!ms) return 'Not done yet'; const d = ymd(new Date(ms)), n = -dayDiff(d); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? WDAY[parseDay(d).getDay()] : fmtDay(d); };
-const lastLow = ms => { if (!ms) return 'not done yet'; const a = agoDay(ms); return 'last done ' + (/^(Today|Yesterday)$/.test(a) ? a.toLowerCase() : a); };
+const lastLow = ms => { if (!ms) return 'Not done yet'; const a = agoDay(ms); return 'Last done ' + (/^(Today|Yesterday)$/.test(a) ? a.toLowerCase() : a); };
 const routineLine = r => (r.items || []).map(i => exOf(i.ex).name).join(', ') || 'No exercises yet';
-const estMins = r => Math.max(20, Math.round((r.items || []).reduce((a, i) => a + (+i.sets || 3) * 2.6, 0) / 5) * 5);
 function startWorkout(rid) {
   const cur = liveWorkout(); if (cur) { go('#gym/w/' + cur.id); return; }
   const r = rid ? get('routines', rid) : null;
-  const items = r ? (r.items || []).map(i => ({ ex: i.ex, target: i.reps || '', rest: i.rest || 0, sets: Array.from({ length: Math.max(1, +i.sets || 3) }, () => ({ w: '', r: '', done: false })) })) : [];
+  const items = r ? (r.items || []).map(i => ({ ex: i.ex, target: i.reps || '', sets: Array.from({ length: Math.max(1, +i.sets || 3) }, () => ({ w: '', r: '', done: false })) })) : [];
   const w = put('workouts', { id: uid(), name: r ? r.name : 'Workout', routine: r ? r.id : '', start: now(), end: 0, items, notes: '', createdAt: now() });
   go('#gym/w/' + w.id);
 }
-const gymPlan = () => { const m = {}; for (const r of routinesList()) for (const d of r.days || []) if (!(d in m)) m[d] = r.id; return m; };
-function weekOf(d) { const s = addDays(d, -((parseDay(d).getDay() + 6) % 7)); return Array.from({ length: 7 }, (_, i) => addDays(s, i)); }
-function musclesWeek(days) {
-  const m = Object.fromEntries(MUSCLES.map(x => [x, 0]));
-  for (const w of doneWorkouts()) if (days.includes(wDay(w))) for (const it of w.items || []) { const mu = exOf(it.ex).muscle; if (mu in m) m[mu] += doneSets(it).filter(s => !s.warm).length; }
-  return m;
-}
+const newRoutine = () => { const r = put('routines', { id: uid(), name: '', items: [], order: Math.max(0, ...routinesList().map(x => x.order || 0)) + 10, createdAt: now() }); go('#gym/r/' + r.id); setTimeout(() => $('#r-name')?.focus(), 40); };
 
-/* the card on top: the workout going on now, else what comes next */
-function gymHero() {
-  const cur = liveWorkout();
-  if (cur) { const st = wStats(cur); return `<a class="nowc" href="#gym/w/${cur.id}"><span class="lab"><i></i>Now · ${esc(cur.name)}</span><span class="ti">Back to your workout</span><span class="left gy-clock" data-since="${cur.start}">${fmtClock((now() - cur.start) / 1000)}</span><span class="nxt">${st.sets} of ${st.all} sets done${st.vol ? ` · ${fmtVol(st.vol)} ${unit()}` : ''}</span></a>`; }
-  const r = nextRoutine();
-  if (!r) return `<div class="nowc calm"><span class="lab nx">Get started</span><span class="ti">Make your first routine</span><span class="nxt">A routine is a list of exercises you repeat, like Push, Pull and Legs.</span><button class="txt strong gy-go" data-act="gy-new-routine">New routine</button></div>`;
-  const ld = lastDone(r.id);
-  return `<div class="nowc gy-hero"><span class="lab nx">Next up</span><span class="ti">${esc(r.name)}</span><button class="txt strong gy-go" data-act="gy-start" data-id="${r.id}">Start</button><span class="nxt">${plural((r.items || []).length, 'exercise')} · about ${estMins(r)} min · ${lastLow(ld)}</span></div>`;
-}
-function routineRow(r, card) {
-  return `<div class="gy-r" data-sdel="routine|${r.id}"><a class="gy-rt" href="#gym/r/${r.id}"><span class="nm">${esc(r.name || 'Untitled routine')}</span><span class="ps">${esc(routineLine(r))}</span></a><span class="gy-rm">${card ? lastLow(lastDone(r.id)).replace(/^./, c => c.toUpperCase()) : agoDay(lastDone(r.id))}</span><button class="txt strong" data-act="gy-start" data-id="${r.id}">Start</button></div>`;
+function routineCard(r) {
+  return `<div class="gy-r" data-sdel="routine|${r.id}"><a class="gy-rt" href="#gym/r/${r.id}"><span class="nm">${esc(r.name || 'Untitled routine')}</span><span class="ps">${esc(routineLine(r))}</span></a><span class="gy-rm">${lastLow(lastDone(r.id))}</span><button class="txt strong" data-act="gy-start" data-id="${r.id}">Start</button></div>`;
 }
 function histRow(w) {
-  const st = wStats(w), pr = prsIn(w).length;
-  return `<a class="gy-h" href="#gym/w/${w.id}" data-sdel="workout|${w.id}"><span class="gy-hd"><b>${parseDay(wDay(w)).getDate()}</b>${WDAY[parseDay(wDay(w)).getDay()].slice(0, 3)}</span><span class="gy-ht"><span class="nm">${esc(w.name || 'Workout')}</span><span class="ps">${fmtDur(st.mins)} · ${plural(st.sets, 'set')}${st.vol ? ` · ${fmtVol(st.vol)} ${unit()}` : ''}</span></span>${pr ? `<span class="gy-pr">${pr} PR${pr > 1 ? 's' : ''}</span>` : ''}</a>`;
+  const st = wStats(w), names = (w.items || []).map(it => exOf(it.ex).name);
+  return `<a class="gy-h" href="#gym/w/${w.id}" data-sdel="workout|${w.id}"><span class="gy-hd"><b>${parseDay(wDay(w)).getDate()}</b>${WDAY[parseDay(wDay(w)).getDay()].slice(0, 3)}</span><span class="gy-ht"><span class="nm">${esc(w.name || 'Workout')}</span><span class="ps">${fmtDur(st.mins)} · ${plural(st.sets, 'set')}${names.length ? ' · ' + esc(names.join(', ')) : ''}</span></span></a>`;
 }
 function historyBlock(list) {
   let out = '', last = '';
   for (const w of list) { const d = parseDay(wDay(w)), m = `${MONTHS[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; if (m !== last) { out += `<div class="gl gy-mo">${m}</div>`; last = m; } out += histRow(w); }
   return out || '<p class="empty">Finished workouts show up here.</p>';
 }
-function weekStrip(days) {
-  const did = new Set(doneWorkouts().map(wDay)), t = today();
-  return `<div class="gy-week">${days.map(d => `<span class="gy-wd${did.has(d) ? ' on' : ''}${d === t ? ' td' : ''}"><i>${'MTWTFSS'[(parseDay(d).getDay() + 6) % 7]}</i><b></b></span>`).join('')}</div>`;
-}
-function weekNums(days) {
-  /* compare with last week up to the same weekday, so Tuesday isn't measured against a whole week */
-  const t = today(), ws = doneWorkouts().filter(w => days.includes(wDay(w))), prev = doneWorkouts().filter(w => days.filter(d => d <= t).map(d => addDays(d, -7)).includes(wDay(w)));
-  const sum = list => list.reduce((a, w) => { const s = wStats(w); a.sets += s.sets; a.vol += s.vol; return a; }, { sets: 0, vol: 0 });
-  return { n: ws.length, ...sum(ws), pvol: sum(prev).vol };
-}
-function recentPRs(limit) {
-  const out = [];
-  for (const w of doneWorkouts()) { for (const p of prsIn(w)) out.push({ ...p, w }); if (out.length >= limit) break; }
-  return out.slice(0, limit);
-}
-const prRow = p => `<button class="gy-p" data-act="gy-ex" data-id="${esc(p.ex)}"><span class="nm">${esc(exOf(p.ex).name)}</span><span class="gy-pv">${esc(setTxt(exOf(p.ex).kind, p.s))}</span><span class="um">${agoDay(p.w.start)}</span></button>`;
 
 function vGym(r) {
   if (r.sub === 'w') return vWorkout(r.id);
   if (r.sub === 'r') return vRoutine(r.id);
-  const L = ui.gymLayout || 'a', rs = routinesList(), hist = doneWorkouts(), days = weekOf(today());
-  const head = `<div class="head gy-head"><h1>Gym</h1><div class="hright"><button class="txt" data-act="gy-start-empty">Empty workout</button></div></div>`;
-  const cards = `<section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2><button class="txt" data-act="gy-new-routine">+ New</button></div><div class="gy-rcards">${rs.map(r => routineRow(r, true)).join('') || '<p class="empty">No routines yet.</p>'}</div></section>`;
-  if (L === 'b') {
-    const k = weekNums(days), m = musclesWeek(days), mx = Math.max(12, ...Object.values(m)), prs = recentPRs(5);
-    const diff = k.pvol ? Math.round((k.vol - k.pvol) / k.pvol * 100) : 0;
-    return `<div class="gym gy-b">${head}${gymHero()}
-    <div class="gy-grid"><div class="gy-gc">
-      <section class="pnl gy-wk"><div class="ph"><h2>This week</h2><span class="c">${MONTHS[parseDay(days[0]).getMonth()].slice(0, 3)} ${parseDay(days[0]).getDate()} to ${parseDay(days[6]).getDate()}</span></div>${weekStrip(days)}
-        <div class="gy-nums"><span><b>${k.n}</b>workouts</span><span><b>${k.sets}</b>sets</span><span><b>${fmtVol(k.vol)}</b>${unit()} lifted${k.pvol ? `<em class="${diff < 0 ? 'dn' : ''}">${diff >= 0 ? '+' : ''}${diff}% vs this point last week</em>` : ''}</span></div></section>
-      <section class="pnl gy-rs"><div class="ph"><h2>Routines</h2><button class="more" data-act="gy-new-routine">+ New</button></div>${rs.map(r => routineRow(r)).join('') || '<p class="empty">No routines yet.</p>'}</section>
-      <section class="pnl gy-prs"><div class="ph"><h2>Personal records</h2></div>${prs.map(prRow).join('') || '<p class="empty">Records show up as you beat your best.</p>'}</section>
-    </div><div class="gy-gc">
-      <section class="pnl gy-mu"><div class="ph"><h2>Sets per muscle</h2><span class="c">this week</span></div>${MUSCLES.filter(x => x !== 'Cardio').map(x => `<div class="gy-bar"><span>${x}</span><i><b style="width:${(m[x] / mx * 100).toFixed(0)}%"></b><s style="left:${(10 / mx * 100).toFixed(0)}%"></s></i><em>${m[x]}</em></div>`).join('')}<p class="gy-cap">The tick marks 10 sets, a common weekly floor per muscle.</p></section>
-      <section class="pnl gy-hs"><div class="ph"><h2>History</h2><span class="c">${hist.length || ''}</span></div>${historyBlock(hist.slice(0, 12))}</section>
-    </div>    </div></div>`;
-  }
-  if (L === 'c') {
-    const t = today(), did = Object.fromEntries(doneWorkouts().filter(w => days.includes(wDay(w))).map(w => [wDay(w), w]));
-    const plan = gymPlan(), prs = recentPRs(3);
-    const nr = nextRoutine(), cur = liveWorkout();
-    const rows = days.map(d => {
-      const w = did[d], wd = (parseDay(d).getDay() + 6) % 7, rid = plan[wd], rr = rid ? get('routines', rid) : null, td = d === t;
-      const right = w ? `<span class="gy-ok">Done${prsIn(w).length ? ` · ${prsIn(w).length} PR` : ''}</span>` : td ? '<span class="muted small">Today</span>' : d < t ? '<span class="muted small">Missed</span>' : '';
-      return `<div class="gy-pl${td ? ' td' : ''}${w ? ' dn' : ''}"><span class="gy-pd"><b>${WDAY[parseDay(d).getDay()].slice(0, 3)}</b>${parseDay(d).getDate()}</span><span class="gy-pn">${w ? esc(w.name) : rr ? esc(rr.name) : '<span class="muted">Rest</span>'}</span>${right}</div>`;
-    }).join('');
-    const tr = cur ? null : (get('routines', plan[(parseDay(t).getDay() + 6) % 7]) || nr);
-    const targets = tr ? (tr.items || []).map(i => { const sg = suggest(i.ex, i.reps, Infinity), k = exOf(i.ex).kind; return `<div class="gy-tg"><span class="nm">${esc(exOf(i.ex).name)}</span><span class="ps">${+i.sets || 3} × ${esc(i.reps || '8')}${k === 'w' ? ` at ${sg ? `${fmtN(sg.w)} ${unit()}` : 'a weight you choose'}` : ''}</span>${sg && sg.up ? `<span class="gy-up">+${fmtN(step5())}</span>` : ''}</div>`; }).join('') : '';
-    return `<div class="gym gy-c">${head}${gymHero()}
-    <div class="gy-cols"><section class="gy-sec"><div class="sec-h"><h2 class="lbl">This week</h2><span class="muted small">${Object.keys(did).length} of ${Object.keys(plan).length || 4} planned</span></div><div class="gy-plan">${rows}</div></section>
-    <div>${tr ? `<section class="gy-sec"><div class="sec-h"><h2 class="lbl">${esc(tr.name)} targets</h2><span class="muted small">from your last session</span></div>${targets}</section>` : ''}
-    ${prs.length ? `<section class="gy-sec"><div class="sec-h"><h2 class="lbl">Personal records</h2></div>${prs.map(prRow).join('')}</section>` : ''}</div></div>
-    ${cards}
-    <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, 12))}</div></section></div>`;
-  }
-  return `<div class="gym gy-a">${head}${gymHero()}${cards}
-  <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, 30))}</div></section></div>`;
+  const rs = routinesList(), hist = doneWorkouts(), cur = liveWorkout(), lim = ui.gyAll ? hist.length : 20;
+  const now_ = cur ? `<a class="nowc gy-now" href="#gym/w/${cur.id}"><span class="lab"><i></i>Now · ${esc(cur.name)}</span><span class="ti">Back to your workout</span><span class="left gy-clock" data-since="${cur.start}">${gyClock((now() - cur.start) / 1000)}</span><span class="nxt">${wStats(cur).sets} of ${wStats(cur).all} sets done</span></a>` : '';
+  const cards = rs.map(routineCard).join('') + `<button class="gy-r gy-rnew" data-act="gy-new-routine"><span aria-hidden="true">+</span>New routine</button>`;
+  return `<div class="gym">
+  <div class="head gy-head"><h1>Gym</h1><div class="hright"><button class="txt" data-act="gy-start-empty">Empty workout</button></div></div>
+  ${now_}
+  <section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2></div><div class="gy-rcards">${cards}</div></section>
+  <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, lim))}</div>${hist.length > lim ? `<button class="txt gy-more" data-act="gy-all">Show all ${hist.length}</button>` : ''}</section>
+  </div>`;
 }
 
-/* a workout, live or finished */
+/* a workout, live or finished: each set is weight and reps, with last time's numbers in grey */
 function setRow(w, ii, si) {
   const it = w.items[ii], s = it.sets[si], k = exOf(it.ex).kind, prev = lastOf(it.ex, w.start), ps = prev ? doneSets(prev.it)[si] || null : null;
-  const sg = !w.end && k === 'w' ? suggest(it.ex, it.target, w.start) : null;
-  const ph1 = k === 't' ? (ps ? fmtN(num(ps.t)) : 'min') : k === 'b' ? (ps && num(ps.w) ? fmtN(num(ps.w)) : '+0') : sg ? fmtN(sg.w) : ps ? fmtN(num(ps.w)) : unit();
+  const ph1 = k === 't' ? (ps ? fmtN(num(ps.t)) : 'min') : k === 'b' ? (ps && num(ps.w) ? fmtN(num(ps.w)) : '+0') : ps ? fmtN(num(ps.w)) : unit();
   const ph2 = k === 't' ? (ps ? fmtN(num(ps.d)) : dist()) : ps ? fmtN(num(ps.r)) : (repTop(it.target) || 'reps');
-  const f1 = k === 't' ? 't' : 'w', f2 = k === 't' ? 'd' : 'r', pr = isPR(it.ex, s, w.start);
-  const b = f => `data-gy="${w.id}|${ii}|${si}|${f}"`;
-  return `<div class="gy-set${s.done ? ' on' : ''}" data-sdel="set|${w.id}|${ii}|${si}"><button class="gy-sn${s.warm ? ' w' : ''}" data-act="gy-warm" ${b('warm')} aria-label="Set ${si + 1}, tap to mark as warm-up">${s.warm ? 'W' : si + 1 - it.sets.slice(0, si).filter(x => x.warm).length}</button><span class="gy-prev">${ps ? esc(setTxt(k, ps)) : '—'}</span><input class="gy-in" inputmode="decimal" enterkeyhint="next" value="${esc(s[f1] ?? '')}" placeholder="${esc(ph1)}" ${b(f1)} aria-label="${k === 't' ? 'Minutes' : unit()}"><input class="gy-in" inputmode="${k === 't' ? 'decimal' : 'numeric'}" enterkeyhint="done" value="${esc(s[f2] ?? '')}" placeholder="${esc(ph2)}" ${b(f2)} aria-label="${k === 't' ? dist() : 'Reps'}"><span class="gy-ck">${pr ? '<b class="gy-prb">PR</b>' : ''}<input type="checkbox" class="ck" data-act="gy-done" ${b('done')}${s.done ? ' checked' : ''} aria-label="Set done"></span></div>`;
+  const f1 = k === 't' ? 't' : 'w', f2 = k === 't' ? 'd' : 'r', b = f => `data-gy="${w.id}|${ii}|${si}|${f}"`;
+  return `<div class="gy-set${s.done ? ' on' : ''}" data-sdel="set|${w.id}|${ii}|${si}"><span class="gy-sn">${si + 1}</span><span class="gy-prev">${ps ? esc(setTxt(k, ps)) : '—'}</span><input class="gy-in" inputmode="decimal" enterkeyhint="next" value="${esc(s[f1] ?? '')}" placeholder="${esc(ph1)}" ${b(f1)} aria-label="${k === 't' ? 'Minutes' : unit()}"><input class="gy-in" inputmode="${k === 't' ? 'decimal' : 'numeric'}" enterkeyhint="done" value="${esc(s[f2] ?? '')}" placeholder="${esc(ph2)}" ${b(f2)} aria-label="${k === 't' ? dist() : 'Reps'}"><span class="gy-ck"><input type="checkbox" class="ck" data-act="gy-done" ${b('done')}${s.done ? ' checked' : ''} aria-label="Set done"></span></div>`;
 }
 function exBlock(w, ii) {
-  const it = w.items[ii], x = exOf(it.ex), k = x.kind, prev = lastOf(it.ex, w.start), sg = !w.end && k === 'w' ? suggest(it.ex, it.target, w.start) : null, best = bestBefore(it.ex, w.start);
-  const hint = sg ? (sg.up ? `You hit your reps last time, try ${fmtN(sg.w)} ${unit()}` : `Stay at ${fmtN(sg.w)} ${unit()} and add a rep where you can`) : !prev ? 'First time' : best.set && k !== 't' ? `Best so far ${setTxt(k, best.set)}` : lastLow(prev.wo.start).replace(/^l/, 'L');
+  const it = w.items[ii], x = exOf(it.ex), k = x.kind;
   return `<section class="gy-ex" data-ii="${ii}"><div class="gy-exh"><button class="gy-exn" data-act="gy-ex" data-id="${esc(it.ex)}">${esc(x.name)}</button>${it.target ? `<span class="muted small">${it.sets.length} × ${esc(it.target)}</span>` : ''}<button class="ibtn sm gy-exm" data-act="gy-ex-menu" data-id="${w.id}" data-i="${ii}" aria-label="Exercise options">${icon('more')}</button></div>
-  <p class="gy-hint">${hint}</p>
-  <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Previous</span><span>${k === 't' ? 'Min' : k === 'b' ? '+' + unit() : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span><span></span></div>${it.sets.map((_, si) => setRow(w, ii, si)).join('')}</div>
+  <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Last time</span><span>${k === 't' ? 'Min' : k === 'b' ? '+' + unit() : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span><span></span></div>${it.sets.map((_, si) => setRow(w, ii, si)).join('')}</div>
   <button class="txt gy-add" data-act="gy-add-set" data-id="${w.id}" data-i="${ii}">+ Add set</button></section>`;
 }
 function vWorkout(id) {
   const w = get('workouts', id);
   if (!w) return `<div class="empty">This workout was deleted. <a href="#gym">Back to Gym</a></div>`;
-  const st = wStats(w), prs = w.end ? prsIn(w) : [];
+  const st = wStats(w);
   const sub = w.end ? `${longDay(wDay(w))} · ${fmtT(w.start)} · ${fmtDur(st.mins)}` : `Started ${fmtT(w.start)}`;
   return `<div class="gym gy-w">
   <div class="pbar"><a class="backlink" href="#gym">${icon('back')}Gym</a>${w.end ? `<button class="ibtn" data-act="gy-w-menu" data-id="${w.id}" aria-label="Workout options">${icon('more')}</button>` : `<button class="txt strong gy-fin" data-act="gy-finish" data-id="${w.id}">Finish</button>`}</div>
   <input class="ptitle" type="text" value="${esc(w.name)}" placeholder="Workout" data-bind="workouts|${w.id}|name" aria-label="Workout name" autocomplete="off">
-  <div class="gy-stat">${w.end ? '' : `<span class="gy-clock big" data-since="${w.start}">${fmtClock((now() - w.start) / 1000)}</span>`}<span>${sub}</span><span>${st.sets} of ${st.all} sets</span>${st.vol ? `<span>${fmtVol(st.vol)} ${unit()}</span>` : ''}</div>
-  ${prs.length ? `<div class="gy-prl">${prs.map(p => `<span><b>PR</b> ${esc(exOf(p.ex).name)} ${esc(setTxt(exOf(p.ex).kind, p.s))}</span>`).join('')}</div>` : ''}
+  <div class="gy-stat">${w.end ? '' : `<span class="gy-clock big" data-since="${w.start}">${gyClock((now() - w.start) / 1000)}</span>`}<span>${sub}</span><span>${w.end ? plural(st.sets, 'set') : `${st.sets} of ${st.all} sets`}</span></div>
   ${(w.items || []).map((_, ii) => exBlock(w, ii)).join('')}
   <button class="line-add gy-addex" data-act="gy-pick" data-id="${w.id}"><span aria-hidden="true">+</span>Add exercise</button>
   <textarea class="bare ta gy-notes" rows="1" data-bind="workouts|${w.id}|notes" placeholder="Notes about this workout" aria-label="Workout notes">${esc(w.notes || '')}</textarea>
@@ -1412,22 +1314,20 @@ function vWorkout(id) {
   </div>`;
 }
 
-/* a routine: what you do and how many sets */
+/* a routine: which exercises, how many sets, and the reps you aim for */
 function vRoutine(id) {
   const r = get('routines', id);
   if (!r) return `<div class="empty">This routine was deleted. <a href="#gym">Back to Gym</a></div>`;
-  const days = r.days || [];
   return `<div class="gym gy-ro"><div class="pbar"><a class="backlink" href="#gym">${icon('back')}Gym</a><button class="ibtn" data-act="gy-r-menu" data-id="${id}" aria-label="Routine options">${icon('more')}</button></div>
   <input id="r-name" class="ptitle" type="text" value="${esc(r.name)}" placeholder="Routine name" data-bind="routines|${id}|name" aria-label="Routine name" autocomplete="off">
-  <div class="gy-stat"><span>${plural((r.items || []).length, 'exercise')}</span><span>about ${estMins(r)} min</span><span>${lastLow(lastDone(id))}</span></div>
-  <div class="gy-days" role="group" aria-label="Days for this routine">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((l, d) => `<button class="${days.includes(d) ? 'on' : ''}" data-act="gy-day" data-id="${id}" data-d="${d}">${l}</button>`).join('')}</div>
-  <div class="gy-ri-h"><span>Exercise</span><span>Sets</span><span>Reps</span><span></span></div>
-  ${(r.items || []).map((i, k) => `<div class="gy-ri" data-sdel="ritem|${id}|${k}"><button class="gy-exn" data-act="gy-ex" data-id="${esc(i.ex)}">${esc(exOf(i.ex).name)}<small>${esc(exOf(i.ex).muscle)}</small></button><input class="gy-in" inputmode="numeric" value="${esc(i.sets ?? 3)}" data-gyr="${id}|${k}|sets" aria-label="Sets"><input class="gy-in" inputmode="text" value="${esc(i.reps ?? '')}" placeholder="8-10" data-gyr="${id}|${k}|reps" aria-label="Reps"><button class="ibtn sm" data-act="gy-ri-del" data-id="${id}" data-i="${k}" aria-label="Remove">✕</button></div>`).join('')}
+  <div class="gy-stat"><span>${plural((r.items || []).length, 'exercise')}</span><span>${lastLow(lastDone(id))}</span></div>
+  ${(r.items || []).length ? `<div class="gy-ri-h"><span>Exercise</span><span>Sets</span><span>Reps</span><span></span></div>` : ''}
+  ${(r.items || []).map((i, k) => `<div class="gy-ri" data-sdel="ritem|${id}|${k}"><button class="gy-exn" data-act="gy-ri-menu" data-id="${id}" data-i="${k}">${esc(exOf(i.ex).name)}<small>${esc(exOf(i.ex).muscle)}</small></button><input class="gy-in" inputmode="numeric" value="${esc(i.sets ?? 3)}" data-gyr="${id}|${k}|sets" aria-label="Sets"><input class="gy-in" inputmode="text" value="${esc(i.reps ?? '')}" placeholder="8-10" data-gyr="${id}|${k}|reps" aria-label="Reps"><button class="ibtn sm" data-act="gy-ri-del" data-id="${id}" data-i="${k}" aria-label="Remove">✕</button></div>`).join('')}
   <button class="line-add gy-addex" data-act="gy-pick" data-id="${id}" data-r="1"><span aria-hidden="true">+</span>Add exercise</button>
-  <div class="gy-foot"><span></span><button class="txt strong" data-act="gy-start" data-id="${id}">Start this routine</button></div></div>`;
+  <div class="gy-foot"><span></span><button class="txt strong" data-act="gy-start" data-id="${id}"${(r.items || []).length ? '' : ' disabled'}>Start this routine</button></div></div>`;
 }
 
-/* sheets: pick an exercise, an exercise's history, a finished workout's summary */
+/* sheets: pick an exercise, an exercise's past sessions, options */
 function exPickSheet(target, isRoutine) {
   const q = (ui.gyq || '').toLowerCase(), list = allEx().filter(x => !q || x.name.toLowerCase().includes(q) || x.muscle.toLowerCase().includes(q));
   const grp = MUSCLES.map(m => { const xs = list.filter(x => x.muscle === m); return xs.length ? `<div class="gl">${m}</div>${xs.map(x => `<button class="gy-pk" data-act="gy-pick-ex" data-id="${esc(target)}" data-x="${esc(x.id)}" data-r="${isRoutine ? 1 : ''}"><span>${esc(x.name)}</span>${lastOf(x.id) ? `<small>${agoDay(lastOf(x.id).wo.start)}</small>` : ''}</button>`).join('')}` : ''; }).join('');
@@ -1436,55 +1336,25 @@ function exPickSheet(target, isRoutine) {
 }
 function exSheet(id) {
   const x = exOf(id), k = x.kind, sess = [];
-  for (const w of doneWorkouts()) for (const it of w.items || []) if (it.ex === id && doneSets(it).length) sess.push({ w, it, top: Math.max(...doneSets(it).map(s => k === 't' ? num(s.t) : e1rm(num(s.w), num(s.r)) || num(s.r))) });
-  const best = bestBefore(id, Infinity), pts = sess.slice(0, 16).reverse();
-  let chart = '';
-  if (pts.length > 1) {
-    const reps = k === 'b' && pts.every(p => doneSets(p.it).every(z => !num(z.w))), W = 480, H = 120, lo = Math.min(...pts.map(p => p.top)), hi = Math.max(...pts.map(p => p.top)), sp = (hi - lo) || 1;
-    const xy = pts.map((p, i) => [8 + i / (pts.length - 1) * (W - 16), 10 + (1 - (p.top - lo) / sp) * (H - 30)]);
-    chart = `<div class="gy-ch"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>${xy.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3"/>`).join('')}</svg><div class="gy-chl"><span>${fmtDay(wDay(pts[0].w))}</span><span>${k === 't' ? 'Longest session, min' : reps ? 'Most reps' : 'Estimated 1 rep max'}: ${fmtN(Math.round(lo))} to ${fmtN(Math.round(hi))}${k === 't' || reps ? '' : ' ' + unit()}</span><span>${fmtDay(wDay(pts[pts.length - 1].w))}</span></div></div>`;
-  }
+  for (const w of doneWorkouts()) for (const it of w.items || []) if (it.ex === id && doneSets(it).length) sess.push({ w, it });
   return `<div class="grab"></div><h3>${esc(x.name)}</h3><p class="muted small gy-sm">${esc(x.muscle)}${sess.length ? ` · ${plural(sess.length, 'session')}` : ''}</p>
-  ${k !== 't' && best.set ? `<div class="gy-nums sm"><span><b>${esc(setTxt(k, best.set))}</b>best set</span>${best.e ? `<span><b>${fmtN(Math.round(best.e))}</b>est. 1 rep max</span>` : ''}<span><b>${fmtN(best.w || best.reps)}</b>${best.w ? 'heaviest ' + unit() : 'most reps'}</span></div>` : ''}
-  ${chart}
-  ${sess.length ? `<div class="gy-sess">${sess.slice(0, 8).map(s => `<div><span class="um">${fmtDay(wDay(s.w))}</span><span>${doneSets(s.it).map(z => esc(setTxt(k, z))).join(', ')}</span></div>`).join('')}</div>` : '<p class="empty">No sessions yet.</p>'}`;
-}
-function doneSheet(id) {
-  const w = get('workouts', id); if (!w) return '';
-  const st = wStats(w), prs = prsIn(w), n = doneWorkouts().filter(x => wDay(x) >= weekOf(today())[0]).length;
-  return `<div class="grab"></div><h3>Workout saved</h3><p class="muted small gy-sm">${esc(w.name)} · ${plural(n, 'workout')} this week</p>
-  <div class="gy-nums"><span><b>${fmtDur(st.mins)}</b>time</span><span><b>${st.sets}</b>sets</span><span><b>${fmtVol(st.vol)}</b>${unit()} lifted</span></div>
-  ${prs.length ? `<div class="gy-sess">${prs.map(p => `<div><span class="um"><b class="gy-prb">PR</b></span><span>${esc(exOf(p.ex).name)} ${esc(setTxt(exOf(p.ex).kind, p.s))}</span></div>`).join('')}</div>` : ''}
-  <div class="sh-acts">${w.routine ? '<span></span>' : `<button class="txt" data-act="gy-save-routine" data-id="${id}">Save as routine</button>`}<button class="txt strong" data-act="close-sheet">Done</button></div>`;
+  ${sess.length ? `<div class="gy-sess">${sess.slice(0, 12).map(s => `<div><span class="um">${fmtDay(wDay(s.w))}</span><span>${doneSets(s.it).map(z => esc(setTxt(k, z))).join(', ')}</span></div>`).join('')}</div>` : '<p class="empty">No sessions yet.</p>'}`;
 }
 function menuSheet(kind, id, i) {
-  if (kind === 'ex') { const w = get('workouts', id), it = w && w.items[i]; if (!it) return ''; return `<div class="grab"></div><h3>${esc(exOf(it.ex).name)}</h3>
-    <div class="fld"><span>Rest</span><span class="gy-rest-pick">${[0, 60, 90, 120, 180].map(s => `<button class="txt${(it.rest || cfg.rest || 90) === s || (!s && it.rest === -1) ? ' on' : ''}" data-act="gy-rest-set" data-id="${id}" data-i="${i}" data-s="${s || -1}">${s ? fmtClock(s) : 'Off'}</button>`).join('')}</span></div>
-    <div class="fld"><span>Order</span><button class="txt" data-act="gy-move" data-id="${id}" data-i="${i}" data-d="-1"${i ? '' : ' disabled'}>Move up</button><button class="txt" data-act="gy-move" data-id="${id}" data-i="${i}" data-d="1"${i < w.items.length - 1 ? '' : ' disabled'}>Move down</button></div>
-    <div class="sh-acts"><button class="txt danger" data-act="gy-ex-del" data-id="${id}" data-i="${i}">Remove exercise</button><button class="txt" data-act="gy-ex" data-id="${esc(it.ex)}">History</button></div>`; }
+  if (kind === 'ex' || kind === 'ri') {
+    const o = kind === 'ex' ? get('workouts', id) : get('routines', id), it = o && o.items[i]; if (!it) return '';
+    return `<div class="grab"></div><h3>${esc(exOf(it.ex).name)}</h3>
+    <div class="sh-acts gy-acts"><button class="txt" data-act="gy-move" data-m="${kind}" data-id="${id}" data-i="${i}" data-d="-1"${i ? '' : ' disabled'}>Move up</button><button class="txt" data-act="gy-move" data-m="${kind}" data-id="${id}" data-i="${i}" data-d="1"${i < o.items.length - 1 ? '' : ' disabled'}>Move down</button><button class="txt" data-act="gy-ex" data-id="${esc(it.ex)}">Past sessions</button><button class="txt danger" data-act="${kind === 'ex' ? 'gy-ex-del' : 'gy-ri-del'}" data-id="${id}" data-i="${i}">Remove</button></div>`;
+  }
   if (kind === 'w') return `<div class="grab"></div><h3>Workout</h3><div class="sh-acts"><button class="txt danger" data-act="gy-w-del" data-id="${id}">Delete workout</button><button class="txt" data-act="gy-save-routine" data-id="${id}">Save as routine</button></div>`;
   if (kind === 'r') return `<div class="grab"></div><h3>Routine</h3><div class="sh-acts"><button class="txt danger" data-act="gy-r-del" data-id="${id}">Delete routine</button><button class="txt" data-act="gy-r-dup" data-id="${id}">Duplicate</button></div>`;
   return '';
 }
 
-/* rest timer: a bar at the bottom that counts down after you tick a set */
-let rest = store.get('ws-rest', null);
-function restStart(secs) { if (secs <= 0) return; rest = { end: now() + secs * 1000, total: secs }; store.set('ws-rest', rest); paintRest(); }
-function restStop() { rest = null; store.set('ws-rest', null); paintRest(); }
-function paintRest() {
-  let el = $('#rest');
-  if (!rest || route().v !== 'gym') { if (el) el.remove(); return; }
-  const left = Math.max(0, Math.round((rest.end - now()) / 1000));
-  if (!el) { el = document.createElement('div'); el.id = 'rest'; el.innerHTML = `<span class="rl">Rest</span><span class="rt"></span><button class="txt" data-act="gy-rest" data-d="-15">−15</button><button class="txt" data-act="gy-rest" data-d="15">+15</button><button class="txt strong" data-act="gy-rest" data-d="0">Skip</button><i><b></b></i>`; $('#app').appendChild(el); }
-  el.querySelector('.rt').textContent = fmtClock(left);
-  el.querySelector('i b').style.width = (left / rest.total * 100).toFixed(1) + '%';
-  el.classList.toggle('up', left === 0);
-  if (left === 0 && !rest.rang) { rest.rang = true; store.set('ws-rest', rest); try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch {} setTimeout(() => { if (rest && now() - rest.end > 2500) restStop(); }, 3000); }
-}
+/* the workout clock ticks every second while it's on screen */
 setInterval(() => {
   if (document.visibilityState !== 'visible') return;
-  for (const c of $$('.gy-clock[data-since]')) c.textContent = fmtClock((now() - +c.dataset.since) / 1000);
-  if (rest) paintRest();
+  for (const c of $$('.gy-clock[data-since]')) c.textContent = gyClock((now() - +c.dataset.since) / 1000);
 }, 1000);
 
 function gySetWrite(t) {
@@ -1496,61 +1366,57 @@ function gyDone(t) {
   const [wid, ii, si] = t.dataset.gy.split('|'), w = D.workouts[wid], it = w && w.items[+ii], s = it && it.sets[+si]; if (!s) return;
   const row = t.closest('.gy-set'), ins = row ? $$('input.gy-in', row) : [], k = exOf(it.ex).kind, f1 = k === 't' ? 't' : 'w', f2 = k === 't' ? 'd' : 'r';
   if (t.checked) {
-    /* empty boxes take what the grey hint shows, like the weight to try or last time's reps */
+    /* empty boxes take last time's numbers shown in grey */
     const ph = i => (ins[i] && /^[\d.]+$/.test(ins[i].placeholder) ? ins[i].placeholder : '');
-    if (s[f1] === '' || s[f1] == null) s[f1] = k === 'b' ? (ph(0) || '') : ph(0);
+    if (s[f1] === '' || s[f1] == null) s[f1] = ph(0);
     if (s[f2] === '' || s[f2] == null) s[f2] = ph(1);
     if (k !== 't' && !num(s.r)) { t.checked = false; toast('Add the reps first'); ins[1] && ins[1].focus(); return; }
   }
-  s.done = t.checked; put('workouts', w);
-  if (t.checked && !w.end) { const r = it.rest || cfg.rest || 90; if (r > 0) restStart(r); } else if (!t.checked) restStop();
-  renderView();
+  s.done = t.checked; put('workouts', w, { view: true });
 }
 function addExTo(target, ex, isRoutine) {
   if (isRoutine) { const r = D.routines[target]; if (!r) return; r.items = [...(r.items || []), { ex, sets: 3, reps: exOf(ex).kind === 't' ? '' : '8-10' }]; put('routines', r, { view: true }); }
-  else { const w = D.workouts[target]; if (!w) return; const prev = lastOf(ex, w.start), n = prev ? Math.max(1, doneSets(prev.it).length) : 3; w.items = [...(w.items || []), { ex, target: '', rest: 0, sets: Array.from({ length: n }, () => ({ w: '', r: '', done: false })) }]; put('workouts', w, { view: true }); }
+  else { const w = D.workouts[target]; if (!w) return; const prev = lastOf(ex, w.start), n = prev ? Math.max(1, doneSets(prev.it).length) : 3; w.items = [...(w.items || []), { ex, target: '', sets: Array.from({ length: n }, () => ({ w: '', r: '', done: false })) }]; put('workouts', w, { view: true }); }
   ui.gyq = ''; saveUi(); closeSheet();
 }
 function finishWorkout(id) {
   const w = D.workouts[id]; if (!w) return;
   w.items = (w.items || []).map(it => ({ ...it, sets: it.sets.filter(s => s.done) })).filter(it => it.sets.length);
-  if (!w.items.length) { patch('workouts', id, { deleted: true }); restStop(); go('#gym'); toast('Nothing was ticked, so the workout was not saved'); return; }
-  w.end = now(); put('workouts', w); restStop(); go('#gym'); setTimeout(() => openSheet('gy-done', id), 50);
+  if (!w.items.length) { patch('workouts', id, { deleted: true }); go('#gym'); toast('Nothing was ticked, so the workout was not saved'); return; }
+  w.end = now(); put('workouts', w); go('#gym'); const st = wStats(w); toast(`Saved: ${fmtDur(st.mins)}, ${plural(st.sets, 'set')}`);
 }
+function moveItem(list, i, d) { const j = i + d; if (j < 0 || j >= list.length) return false; [list[i], list[j]] = [list[j], list[i]]; return true; }
 function gymClick(a) {
   const id = a.dataset.id, i = +a.dataset.i;
   switch (a.dataset.act) {
     case 'gy-start': closeSheet(); startWorkout(id); return true;
     case 'gy-start-empty': startWorkout(''); return true;
-    case 'gy-new-routine': { const r = put('routines', { id: uid(), name: '', items: [], order: Math.max(0, ...routinesList().map(x => x.order || 0)) + 10, createdAt: now() }); go('#gym/r/' + r.id); setTimeout(() => $('#r-name')?.focus(), 40); return true; }
+    case 'gy-new-routine': newRoutine(); return true;
+    case 'gy-all': ui.gyAll = true; saveUi(); renderView(); return true;
     case 'gy-done': gyDone(a); return true;
-    case 'gy-warm': { const [wid, ii, si] = a.dataset.gy.split('|'), w = D.workouts[wid], s = w && w.items[+ii].sets[+si]; if (!s) return true; s.warm = !s.warm; put('workouts', w, { view: true }); return true; }
     case 'gy-add-set': { const w = D.workouts[id], it = w && w.items[i]; if (!it) return true; const last = it.sets[it.sets.length - 1]; it.sets.push({ w: last ? last.w : '', r: '', done: false }); put('workouts', w, { view: true }); return true; }
     case 'gy-pick': ui.gyq = ''; saveUi(); openSheet('gy-pick', id); sheet.r = !!a.dataset.r; renderSheet(); return true;
     case 'gy-pick-ex': addExTo(id, a.dataset.x, !!a.dataset.r); return true;
     case 'gy-ex': openSheet('gy-ex', id); return true;
     case 'gy-ex-menu': openSheet('gy-menu', id); sheet.m = 'ex'; sheet.i = i; renderSheet(); return true;
+    case 'gy-ri-menu': openSheet('gy-menu', id); sheet.m = 'ri'; sheet.i = i; renderSheet(); return true;
     case 'gy-w-menu': openSheet('gy-menu', id); sheet.m = 'w'; renderSheet(); return true;
     case 'gy-r-menu': openSheet('gy-menu', id); sheet.m = 'r'; renderSheet(); return true;
-    case 'gy-rest-set': { const w = D.workouts[id]; w.items[i].rest = +a.dataset.s; put('workouts', w); renderSheet(); return true; }
-    case 'gy-move': { const w = D.workouts[id], d = +a.dataset.d, j = i + d; if (j < 0 || j >= w.items.length) return true; [w.items[i], w.items[j]] = [w.items[j], w.items[i]]; put('workouts', w); closeSheet(); return true; }
+    case 'gy-move': { const isW = a.dataset.m === 'ex', o = isW ? D.workouts[id] : D.routines[id]; if (o && moveItem(o.items, i, +a.dataset.d)) put(isW ? 'workouts' : 'routines', o); closeSheet(); return true; }
     case 'gy-ex-del': { const w = D.workouts[id], old = w.items.slice(); w.items.splice(i, 1); put('workouts', w); closeSheet(); toast('Exercise removed', () => { w.items = old; put('workouts', w, { view: true }); }); return true; }
     case 'gy-finish': { const w = D.workouts[id], st = wStats(w); if (st.sets < st.all && st.sets && !a.dataset.sure) { a.dataset.sure = '1'; a.textContent = `Finish, ${plural(st.all - st.sets, 'set')} not ticked`; return true; } finishWorkout(id); return true; }
-    case 'gy-discard': { if (!a.dataset.sure) { a.dataset.sure = '1'; a.textContent = 'Tap again to discard'; return true; } patch('workouts', id, { deleted: true }); restStop(); go('#gym'); toast('Workout discarded', () => patch('workouts', id, { deleted: false }, { view: true })); return true; }
+    case 'gy-discard': { if (!a.dataset.sure) { a.dataset.sure = '1'; a.textContent = 'Tap again to discard'; return true; } patch('workouts', id, { deleted: true }); go('#gym'); toast('Workout discarded', () => patch('workouts', id, { deleted: false }, { view: true })); return true; }
     case 'gy-w-del': patch('workouts', id, { deleted: true }); closeSheet(); go('#gym'); toast('Workout deleted', () => patch('workouts', id, { deleted: false }, { view: true })); return true;
-    case 'gy-save-routine': { const w = D.workouts[id]; const r = put('routines', { id: uid(), name: w.name || 'Routine', items: w.items.map(it => ({ ex: it.ex, sets: it.sets.filter(s => !s.warm).length || 3, reps: it.target || String(Math.max(...it.sets.map(s => num(s.r)))) || '' })), order: Math.max(0, ...routinesList().map(x => x.order || 0)) + 10, createdAt: now() }); patch('workouts', id, { routine: r.id }); closeSheet(); go('#gym/r/' + r.id); toast('Saved as a routine'); return true; }
+    case 'gy-save-routine': { const w = D.workouts[id]; const r = put('routines', { id: uid(), name: w.name || 'Routine', items: w.items.map(it => ({ ex: it.ex, sets: it.sets.length || 3, reps: it.target || String(Math.max(...it.sets.map(s => num(s.r)))) || '' })), order: Math.max(0, ...routinesList().map(x => x.order || 0)) + 10, createdAt: now() }); patch('workouts', id, { routine: r.id }); closeSheet(); go('#gym/r/' + r.id); toast('Saved as a routine'); return true; }
     case 'gy-r-del': { patch('routines', id, { deleted: true }); closeSheet(); go('#gym'); toast('Routine deleted', () => patch('routines', id, { deleted: false }, { view: true })); return true; }
     case 'gy-r-dup': { const r = D.routines[id]; const c = put('routines', { ...r, id: uid(), name: (r.name || 'Routine') + ' copy', items: (r.items || []).map(x => ({ ...x })), createdAt: now() }); closeSheet(); go('#gym/r/' + c.id); return true; }
-    case 'gy-ri-del': { const r = D.routines[id], old = r.items.slice(); r.items.splice(i, 1); put('routines', r, { view: true }); toast('Removed', () => { r.items = old; put('routines', r, { view: true }); }); return true; }
-    case 'gy-day': { const d = +a.dataset.d, r = D.routines[id]; if (!r) return true; const on = (r.days || []).includes(d); for (const o of routinesList()) if (o.id !== id && (o.days || []).includes(d)) patch('routines', o.id, { days: o.days.filter(x => x !== d) }); patch('routines', id, { days: on ? r.days.filter(x => x !== d) : [...(r.days || []), d].sort() }, { view: true }); return true; }
-    case 'gy-rest': { const d = +a.dataset.d; if (!d) restStop(); else if (rest) { rest.end = Math.max(now(), rest.end + d * 1000); rest.total = Math.max(rest.total, Math.round((rest.end - now()) / 1000)); rest.rang = false; store.set('ws-rest', rest); paintRest(); } return true; }
+    case 'gy-ri-del': { const r = D.routines[id], old = r.items.slice(); r.items.splice(i, 1); put('routines', r, { view: true }); closeSheet(); toast('Removed', () => { r.items = old; put('routines', r, { view: true }); }); return true; }
     case 'gy-unit': cfg.unit = a.dataset.u; saveCfg(); renderView(); return true;
-    case 'gy-rest-def': cfg.rest = +a.dataset.s; saveCfg(); renderView(); return true;
   }
   return false;
 }
 function gymSettings() {
-  return `<section class="sec"><div class="sec-h"><h2>Gym</h2></div><div class="row"><span class="muted small gy-sl">Units</span>${[['lb', 'Pounds'], ['kg', 'Kilograms']].map(([k, l]) => `<button class="txt${unit() === k ? ' on' : ''}" data-act="gy-unit" data-u="${k}">${l}</button>`).join('')}</div><div class="row"><span class="muted small gy-sl">Rest timer</span>${[60, 90, 120, 180].map(s => `<button class="txt${(cfg.rest || 90) === s ? ' on' : ''}" data-act="gy-rest-def" data-s="${s}">${fmtClock(s)}</button>`).join('')}</div></section>`;
+  return `<section class="sec"><div class="sec-h"><h2>Gym</h2></div><div class="row"><span class="muted small gy-sl">Units</span>${[['lb', 'Pounds'], ['kg', 'Kilograms']].map(([k, l]) => `<button class="txt${unit() === k ? ' on' : ''}" data-act="gy-unit" data-u="${k}">${l}</button>`).join('')}</div></section>`;
 }
 
 /* ---------- events ---------- */
