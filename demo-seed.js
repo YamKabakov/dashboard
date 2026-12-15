@@ -35,6 +35,7 @@
     var wkStart = new Date(monday.getTime() - (5 - w) * 7 * DAY);
     plan.forEach(function (p) { if (w === 2 && p[0] === 'legs') return; workouts.push(session(p[0], new Date(wkStart.getTime() + p[1] * DAY), p[2], w)); });
   }
+  if (t0.getDay() >= 1) workouts.push(session('legs', new Date(monday.getTime() - DAY), 11, 5));
   if (t0.getTime() > monday.getTime()) workouts.push(session('push', monday, 17, 5));
   if (q.get('live')) { var lw = session('pull', t0, 0, 5, true); lw.start = Date.now() - 24 * 60e3; lw.id = 'w-live'; workouts.push(lw); }
   fetch('demo.json').then(function (r) { return r.json(); }).then(function (d) {

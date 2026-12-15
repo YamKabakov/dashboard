@@ -1302,35 +1302,81 @@ function vGym(r) {
   </section></div>`;
 }
 
-/* the Data page: how often, how long, and how lifts are moving */
+/* the Data page: this week's stamps, a weight graph per lift, and history folded away */
+const svgE = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function liftLog(ex) {
+  /* every finished session of a lift: the heaviest weight done at each rep count */
+  const out = [];
+  for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) {
+    if (it.ex !== ex) continue;
+    const by = {};
+    for (const s of doneSets(it)) { const kg = num(s.w), r = Math.round(num(s.r)); if (kg > 0 && r > 0) by[r] = Math.max(by[r] || 0, kg); }
+    if (Object.keys(by).length) out.push({ t: w.start, d: wDay(w), by });
+  }
+  return out;
+}
+function liftChart(log, rep) {
+  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 210, L = 38, R = 16, T = 22, B = 26;
+  const reps = [...new Set(log.flatMap(e => Object.keys(e.by).map(Number)))];
+  const ws = log.flatMap(e => Object.values(e.by));
+  let lo = Math.min(...ws), hi = Math.max(...ws);
+  const stepOf = v => v <= 20 ? 5 : v <= 60 ? 10 : v <= 150 ? 25 : 50;
+  const st = stepOf(Math.max(hi - lo, 10) / 3 * 1.0);
+  lo = Math.floor((lo - st * 0.4) / st) * st; hi = Math.ceil((hi + st * 0.4) / st) * st; if (lo < 0) lo = 0; if (hi === lo) hi = lo + st;
+  const t0 = log[0].t, t1 = log[log.length - 1].t, span = Math.max(t1 - t0, 1);
+  const x = t => log.length === 1 ? L + (W - L - R) / 2 : L + (t - t0) / span * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let g = '';
+  for (let v = lo; v <= hi + 1e-9; v += st) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="yl" x="${L - 8}" y="${(y(v) + 4).toFixed(1)}">${fmtN(v)}</text>`;
+  const ticks = log.length === 1 ? [log[0]] : [log[0], log[Math.floor((log.length - 1) / 2)], log[log.length - 1]];
+  const seenT = new Set();
+  for (const e of ticks) { if (seenT.has(e.d)) continue; seenT.add(e.d); const a = e === log[0] && log.length > 1 ? 'start' : e === log[log.length - 1] && log.length > 1 ? 'end' : 'middle'; g += `<text class="xl" x="${x(e.t).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${svgE(fmtDay(e.d))}</text>`; }
+  const line = r => log.filter(e => e.by[r]).map(e => [x(e.t), y(e.by[r]), e]);
+  for (const r of reps) if (r !== rep) { const pts = line(r); if (pts.length > 1) g += `<polyline class="ol" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`; }
+  const pts = line(rep);
+  if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+  g += pts.map(p => `<circle class="md" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6"><title>${svgE(fmtDay(p[2].d))}: ${fmtN(p[2].by[rep])} ${unit()} × ${rep}</title></circle>`).join('');
+  const last = pts[pts.length - 1];
+  if (last) g += `<text class="lv" x="${Math.min(last[0], W - R).toFixed(1)}" y="${(last[1] - 10).toFixed(1)}" text-anchor="${last[0] > W - 60 ? 'end' : 'middle'}">${fmtN(last[2].by[rep])}</text>`;
+  return `<svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight over time at ${rep} reps">${g}</svg>`;
+}
 function vGymData() {
   const hist = doneWorkouts(), td = today(), ws = weekStart(td);
-  const inRange = (a, b) => hist.filter(w => { const d = wDay(w); return d >= a && d < b; });
-  const thisWk = inRange(ws, addDays(ws, 7));
-  const mStart = td.slice(0, 8) + '01', thisMo = inRange(mStart, addDays(td, 1));
-  const mins = l => l.reduce((n, w) => n + wStats(w).mins, 0);
-  const weeks = Array.from({ length: 12 }, (_, i) => { const a = addDays(ws, -7 * (11 - i)); return { a, n: inRange(a, addDays(a, 7)).length }; });
-  let streak = 0; for (let i = thisWk.length ? 0 : 1; ; i++) { const a = addDays(ws, -7 * i); if (inRange(a, addDays(a, 7)).length) streak++; else break; if (i > 200) break; }
-  const max = Math.max(3, ...weeks.map(w => w.n));
-  const bars = weeks.map((w, i) => `<span class="gy-wb${i === 11 ? ' td' : ''}"><i class="${w.n ? '' : 'z'}" style="height:${w.n ? Math.round(w.n / max * 84) : 3}px"></i><em>${w.n || ''}</em><b>${i === 11 ? 'This' : parseDay(w.a).getDate()}</b></span>`).join('');
-  const days = Array.from({ length: 7 }, (_, i) => { const d = addDays(ws, i), on = thisWk.some(w => wDay(w) === d); return `<span class="gy-dd${on ? ' on' : ''}${d === td ? ' td' : ''}"><b></b>${WDAY[parseDay(d).getDay()].slice(0, 1)}</span>`; }).join('');
-  /* each routine over the last 30 days */
-  const since30 = addDays(td, -29);
-  const rrows = routinesList().map(r => { const n = hist.filter(w => w.routine === r.id && wDay(w) >= since30).length; return `<div class="gy-dr"><span class="nm">${esc(r.name || 'Untitled')}</span><span class="muted">${lastLow(lastDone(r.id))}</span><b>${n}×</b></div>`; }).join('');
-  /* lifts: top set now against the top set about a month ago */
-  const seen = new Map(), cut = now() - 28 * 864e5;
-  for (const w of hist) for (const it of w.items || []) { const x = exOf(it.ex); if (x.kind !== 'w' || !doneSets(it).length) continue; const e = seen.get(it.ex) || { x, now: null, then: null }; if (!e.now) e.now = { t: topSet(it), at: w.start }; if (!e.then && w.start < cut) e.then = topSet(it); seen.set(it.ex, e); }
-  const lifts = [...seen.values()].filter(e => e.now.at > now() - 30 * 864e5).slice(0, 8).map(e => { const d = e.then ? num(e.now.t.w) - num(e.then.w) : null; return `<div class="gy-lf"><span class="nm">${esc(e.x.name)}</span><span>${esc(setTxt('w', e.now.t))}</span><em class="${d > 0 ? 'up' : ''}">${d === null ? 'New' : d > 0 ? '+' + fmtN(d) + ' ' + unit() : d < 0 ? fmtN(d) + ' ' + unit() : 'Same'}</em></div>`; }).join('');
-  const lim = ui.gyAll ? hist.length : 12;
+  const wk = hist.filter(w => { const d = wDay(w); return d >= ws && d < addDays(ws, 7); });
+  /* stamp card: one slot per day, stamped with the routine's name */
+  const stamps = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(ws, i), on = wk.filter(w => wDay(w) === d), dd = parseDay(d), tilt = [-9, 6, -4, 8, -7, 5, -6][i];
+    const cls = on.length ? 'on' : d === td ? 'td' : d > td ? 'fu' : 'pa';
+    const lab = on.length ? esc((on[0].name || 'Workout').slice(0, 7)) : '';
+    return `<a class="gy-st ${cls}"${on.length ? ` href="#gym/w/${on[0].id}"` : ''}><span class="gy-ink"${on.length ? ` style="--tilt:${tilt}deg"` : ''}>${on.length ? `<b>${lab}</b>${on.length > 1 ? `<em>+${on.length - 1}</em>` : ''}` : ''}</span><span class="gy-sd">${WDAY[dd.getDay()].slice(0, 3)} <b>${dd.getDate()}</b></span></a>`;
+  }).join('');
+  /* lifts done with weight, newest first, for the dropdown */
+  const exs = [];
+  for (const w of hist) for (const it of w.items || []) if (!exs.includes(it.ex) && doneSets(it).some(s => num(s.w) > 0 && num(s.r) > 0)) exs.push(it.ex);
+  const ex = exs.includes(ui.gyEx) ? ui.gyEx : exs[0];
+  let prog = '<p class="empty">Log a set with a weight and its graph shows up here.</p>';
+  if (ex) {
+    const log = liftLog(ex), cnt = {};
+    for (const e of log) for (const r in e.by) cnt[r] = (cnt[r] || 0) + 1;
+    const reps = Object.keys(cnt).map(Number).sort((a, b) => a - b);
+    const rep = reps.includes(+ui.gyRep) ? +ui.gyRep : reps.slice().sort((a, b) => cnt[b] - cnt[a] || b - a)[0];
+    const at = log.filter(e => e.by[rep]), first = at[0], lastE = at[at.length - 1];
+    const best = at.reduce((m, e) => e.by[rep] >= m.by[rep] ? e : m, at[0]), diff = lastE.by[rep] - first.by[rep];
+    const sum = at.length > 1
+      ? `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>last time</span><span><b>${fmtN(best.by[rep])} ${unit()}</b>best, ${esc(fmtDay(best.d))}</span><span><b class="${diff > 0 ? 'up' : ''}">${diff > 0 ? '+' : ''}${fmtN(diff)} ${unit()}</b>since ${esc(fmtDay(first.d))}</span>`
+      : `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>${esc(fmtDay(lastE.d))}</span><span class="one">One session at ${rep} reps so far.</span>`;
+    const opts = exs.slice().sort((a, b) => exOf(a).name.localeCompare(exOf(b).name)).map(id => `<option value="${esc(id)}"${id === ex ? ' selected' : ''}>${esc(exOf(id).name)}</option>`).join('');
+    prog = `<select class="gy-sel" data-act-change="gy-ex-pick" aria-label="Exercise">${opts}</select>
+    <div class="gy-reps" role="tablist" aria-label="Reps">${reps.map(r => `<button type="button" role="tab" aria-selected="${r === rep}" class="${r === rep ? 'on' : ''}" data-act="gy-rep" data-r="${r}">${r} ${r === 1 ? 'rep' : 'reps'}</button>`).join('')}</div>
+    <div class="gy-sum">${sum}</div>
+    ${liftChart(log, rep)}`;
+  }
+  const open = !!ui.gyHist;
   return `<div class="gym gy-data">
   <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym/data')}</div>
-  <div class="gy-nums4"><span><b>${thisWk.length}</b>workouts this week</span><span><b>${thisMo.length}</b>this month</span><span><b>${fmtDur(mins(thisWk)) || '0 min'}</b>trained this week</span><span><b>${streak}</b>${streak === 1 ? 'week' : 'weeks'} in a row</span></div>
-  <div class="gy-dg">
-    <section class="pnl gy-dp gy-pw"><div class="ph"><h2 class="lbl">Workouts per week</h2></div><div class="gy-wbars">${bars}</div><div class="gy-days7">${days}</div></section>
-    <section class="pnl gy-dp gy-pl2"><div class="ph"><h2 class="lbl">Lifts</h2><span class="muted small">vs a month ago</span></div>${lifts || '<p class="empty">Lifts show up after your first workout.</p>'}</section>
-    <section class="pnl gy-dp gy-pr2"><div class="ph"><h2 class="lbl">Routines</h2><span class="muted small">last 30 days</span></div>${rrows || '<p class="empty">No routines yet.</p>'}</section>
-  </div>
-  <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, lim))}</div>${hist.length > lim ? `<button class="txt gy-more" data-act="gy-all">Show all ${hist.length}</button>` : ''}</section>
+  <section class="gy-stamp"><div class="gy-stt"><b>${wk.length}</b><span>${wk.length === 1 ? 'workout' : 'workouts'} this week</span></div><div class="gy-sts">${stamps}</div></section>
+  <section class="gy-prog"><h2 class="lbl">Progress</h2>${prog}</section>
+  <button class="sect fold gy-hfold" data-act="gy-hist" aria-expanded="${open}"><span><b>History</b> ${hist.length ? plural(hist.length, 'workout') : ''}</span><span>${open ? 'Hide' : 'Show'}</span></button>
+  ${open ? `<div class="gy-hl">${historyBlock(hist)}</div>` : ''}
   </div>`;
 }
 
@@ -1444,6 +1490,8 @@ function gymClick(a) {
     case 'gy-go': { const p = gyPicked(); startWorkout(p === 'custom' ? '' : p); return true; }
     case 'gy-new-routine': newRoutine(); return true;
     case 'gy-all': ui.gyAll = true; saveUi(); renderView(); return true;
+    case 'gy-hist': ui.gyHist = !ui.gyHist; saveUi(); renderView(); return true;
+    case 'gy-rep': ui.gyRep = +a.dataset.r; saveUi(); renderView(); return true;
     case 'gy-done': gyDone(a); return true;
     case 'gy-add-set': { const w = D.workouts[id], it = w && w.items[i]; if (!it) return true; const last = it.sets[it.sets.length - 1]; it.sets.push({ w: last ? last.w : '', r: '', done: false }); put('workouts', w, { view: true }); return true; }
     case 'gy-pick': ui.gyq = ''; saveUi(); openSheet('gy-pick', id); sheet.r = !!a.dataset.r; renderSheet(); return true;
@@ -1562,6 +1610,7 @@ document.addEventListener('change', e => {
   if (act === 'ev-allday') { t.closest('form').classList.toggle('allday', t.checked); return; }
   if (act === 'g-cal') { ui.gHide = Object.assign({}, ui.gHide, { [t.dataset.c]: !t.checked }); saveUi(); return; }
   if (act === 'gy-pick-r') { ui.gyPick = t.value; saveUi(); renderView(); return; }
+  if (act === 'gy-ex-pick') { ui.gyEx = t.value; ui.gyRep = 0; saveUi(); renderView(); return; }
   if (act === 'g-default') { ui.gDefault = t.value; saveUi(); return; }
   if (act === 'move') { const p = D.projects[t.dataset.id]; const col = live('projects').filter(x => x.status === t.value); patch('projects', p.id, { status: t.value, order: Math.max(0, ...col.map(x => x.order || 0)) + 10 }, { view: true }); toast(`Moved to ${ST[t.value]}`); }
   if (act === 'import') importFile(t.files[0]);
