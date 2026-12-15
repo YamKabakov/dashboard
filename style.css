@@ -443,3 +443,21 @@ details.syncd>p.small{margin:0 0 12px}
 .kpane:not(.on){visibility:hidden}
 .kpane>.sh-form{flex:1;display:flex;flex-direction:column}
 .kpane>.sh-form>.sh-acts{margin-top:auto}
+
+/* voice ideas */
+.ideas li.vi{gap:12px;padding:8px 0}
+.vi .play{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.vi .play .ic{width:14px;height:14px;margin-left:1px}
+.vi .play.busy{opacity:.5}
+.vi .vb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.vi .vb .bare{min-height:0;padding:0;font-size:15px}
+.vi .vb .bare::placeholder{color:var(--ink)}
+.vi .vm{display:flex;align-items:center;gap:8px}
+.wave{display:flex;align-items:center;gap:2px;height:26px;flex:1;overflow:hidden}
+.wave i{display:block;width:3px;min-height:2px;border-radius:2px;background:var(--ink2);flex:none;transition:height .1s}
+.vi .wave{height:16px;flex:0 1 128px}
+.vi .wave i{background:var(--faint);transition:none}
+.vi .wave i.p{background:var(--ink2)}
+.vi .d{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.irow.vrow{display:flex;align-items:center;gap:6px}
+.irow .vmic{width:15px;height:15px;flex:none;color:var(--mute)}

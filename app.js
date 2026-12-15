@@ -253,6 +253,16 @@ function recStop(silent) {
   try { r.mr.requestData && r.mr.requestData(); } catch {}
   r.mr.stop();
 }
+/* the recorder's look lives in the view; these keep its timer and live waveform moving */
+function renderRec() { renderView(); }
+function paintRec() {
+  if (!rec || !rec.mr) return;
+  const el = $('.rec'); if (!el) return;
+  const t = el.querySelector('.tm'); if (t) t.textContent = fmtClock((now() - rec.t0) / 1000);
+  const w = el.querySelector('.wave'); if (!w) return;
+  const n = w.childElementCount || 0, h = w.clientHeight || 26, lv = rec.lv.slice(-n);
+  [...w.children].forEach((x, k) => { const v = lv[k - (n - lv.length)]; x.style.height = (v == null ? 3 : 3 + v * (h - 3)).toFixed(1) + 'px'; });
+}
 /* 32 bars, each a digit 1 to 9, so the waveform travels with the idea in data.json */
 function waveOf(lv) {
   const n = 32, out = [];
@@ -313,7 +323,8 @@ async function togglePlay(id) {
     const a = new Audio(await audioUrl(it));
     if (playing !== id) return;
     player = a; a.onended = () => { playing = ''; player = null; paintPlay(); }; a.ontimeupdate = paintPlay; a.onpause = paintPlay;
-    await a.play();
+    a.onplay = paintPlay;
+    await a.play(); paintPlay();
   } catch (e) { playing = ''; player = null; paintPlay(); toast(e.message || 'Could not play that recording'); }
 }
 /* once a deleted voice idea is a day old, remove its file from the data repo too */
@@ -599,6 +610,9 @@ function layoutBlocks(items) {
 
 /* ---------- icons ---------- */
 const IC = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  play: '<path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z" fill="currentColor" stroke="none"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   projects: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -777,7 +791,7 @@ function vHome() {
     <section class="pnl htodo"><div class="ph"><h2>To do</h2><span class="c">${todoN || ''}</span></div>${todo || '<p class="empty">Nothing due. Add a to-do below.</p>'}<form class="line-add" data-form="todo"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a to-do" autocomplete="off"></form></section>
     <div class="hside">
       <section class="pnl hproj"><div class="ph"><h2>Projects</h2><span class="c">${doing.length ? 'in motion' : ''}</span><a class="more" href="#projects">All</a></div>${proj.length ? proj.map(p => { const l = projLine(p); return `<a class="pj" href="#p/${p.id}">${ring(p.id, true) || '<svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg>'}<span class="tx"><span class="nm">${esc(p.name || 'Untitled')}</span><span class="nx${l.late ? ' late' : ''}">${esc(l.t)}</span></span></a>`; }).join('') : '<p class="empty">No projects yet.</p>'}</section>
-      <section class="pnl hideas"><div class="ph"><h2>Latest ideas</h2><a class="more" href="#ideas">All</a></div>${ideas.map(i => `<a class="irow" href="#ideas">${esc(i.text || 'Untitled idea')}</a>`).join('')}<form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form></section>
+      <section class="pnl hideas"><div class="ph"><h2>Latest ideas</h2><a class="more" href="#ideas">All</a></div>${ideas.map(i => `<a class="irow${i.audio ? ' vrow' : ''}" href="#ideas">${i.audio ? icon('mic', 'ic vmic') : ''}${esc(i.text || (i.audio ? voiceName(i) : 'Untitled idea'))}</a>`).join('')}<form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form></section>
     </div>
     ${up.length ? `<section class="pnl hsoon"><div class="ph"><h2>Coming up</h2><a class="more" href="#calendar">Calendar</a></div>${up.slice(0, 8).map(x => x.html).join('')}</section>` : ''}
   </div>
@@ -903,8 +917,27 @@ function vDay() {
 function vIdeas() {
   const ideas = live('ideas').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   return `<div class="head"><h1>Ideas</h1></div>
-  <form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form>
-  <ul class="ideas">${ideas.map(i => `<li><input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea"><span class="acts"><button class="txt" data-act="idea-to-project" data-id="${i.id}">Make project</button><button class="ibtn sm" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span></li>`).join('') || '<li class="empty">No ideas yet.</li>'}</ul>`;
+  ${ideaAddLine()}
+  <ul class="ideas">${ideas.map(ideaRow).join('') || '<li class="empty">No ideas yet. Type one above or tap the mic to say it.</li>'}</ul>`;
+}
+const ideaAddLine = () => `<form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form>`;
+const voiceName = i => `Voice idea · ${relDay(ymd(new Date(i.createdAt || now())))} ${fmtT(i.createdAt || now())}`;
+function ideaRow(i) {
+  const acts = `<span class="acts"><button class="txt" data-act="idea-to-project" data-id="${i.id}">Make project</button><button class="ibtn sm" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span>`;
+  if (!i.audio) return `<li data-idea="${i.id}"><input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea">${acts}</li>`;
+  const on = playing === i.id && player && !player.paused;
+  return `<li class="vi" data-idea="${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><input type="text" class="bare" value="${esc(i.text)}" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea"><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span></span>${acts}</li>`;
+}
+const waveHtml = (w, cls = '') => `<span class="wave ${cls}">${String(w || '3'.repeat(32)).split('').map(c => `<i style="height:${(2 + (+c || 1) * 1.55).toFixed(1)}px"></i>`).join('')}</span>`;
+/* keep play buttons and the played part of each waveform up to date without redrawing the page */
+function paintPlay() {
+  for (const li of $$('.vi[data-idea]')) {
+    const id = li.dataset.idea, me = playing === id, on = me && player && !player.paused, b = li.querySelector('.play');
+    if (b) { b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? 'Pause' : 'Play'); b.classList.toggle('busy', me && !player); }
+    const bars = li.querySelectorAll('.wave i'), f = me && player && player.duration && isFinite(player.duration) ? player.currentTime / player.duration : me && player ? player.currentTime / Math.max(1, D.ideas[id]?.dur || 1) : 0;
+    bars.forEach((x, k) => x.classList.toggle('p', me && k < Math.round(f * bars.length)));
+    const d = li.querySelector('.d'); if (d) d.textContent = me && player && player.currentTime > 0 ? fmtClock(player.currentTime) : fmtClock(D.ideas[id]?.dur || 0);
+  }
 }
 
 function vProject({ id }) {
@@ -1179,8 +1212,12 @@ document.addEventListener('click', e => {
     case 'step-toggle': { const s = D.steps[id]; setDone(id, !s.done); toast(s.done ? 'Done' : 'Back on the list'); closeSheet(); break; }
     case 'open-task': openSheet('task', id); break;
     case 'del-step': { const s = D.steps[id]; patch('steps', id, { deleted: true }); touchProject(s.project); closeSheet(); toast('Task deleted', () => patch('steps', id, { deleted: false }, { view: true })); break; }
+    case 'play-idea': togglePlay(id); break;
+    case 'rec-start': recStart(); break;
+    case 'rec-stop': recStop(); break;
+    case 'rec-cancel': recCancel(); break;
     case 'del-idea': patch('ideas', id, { deleted: true }, { view: true }); toast('Idea deleted', () => patch('ideas', id, { deleted: false }, { view: true })); break;
-    case 'idea-to-project': { const i = D.ideas[id]; patch('ideas', id, { deleted: true }); createAndOpen({ name: i.text, status: 'someday' }); break; }
+    case 'idea-to-project': { const i = D.ideas[id]; patch('ideas', id, { deleted: true }); createAndOpen({ name: i.text || (i.audio ? voiceName(i) : ''), status: 'someday' }); break; }
     case 'pin': { const p = D.projects[id]; patch('projects', id, { pinned: !p.pinned }); renderSheet(); break; }
     case 'del-link': { const p = D.projects[id]; const links = (p.links || []).slice(); links.splice(+a.dataset.i, 1); patch('projects', id, { links }); renderSheet(); break; }
     case 'del-project': deleteProject(id); break;
