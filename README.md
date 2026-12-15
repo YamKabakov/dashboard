@@ -8,3 +8,5 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - Export and import as JSON
 
 No build step. The files here are served as they are (GitHub Pages).
+
+Releasing a change: bump `VERSION` in `sw.js` in the same commit. Phones and computers keep one saved set of the app's files and only switch to a new set when `sw.js` changes, so a change without a bump does not reach them.

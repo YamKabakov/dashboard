@@ -41,12 +41,44 @@
 <div id="sheet-wrap" hidden><div class="dim"></div><div id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div></div>
 <div id="toast" role="status"><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
 <script>
-/* if the app fails to start, say so on screen instead of leaving it blank */
-window.addEventListener('error', function (e) {
-  var v = document.getElementById('view');
-  if (v && !v.children.length) v.innerHTML = '<p class="empty" style="padding:24px">Something went wrong while opening. Pull down to reload.<br><small>' + String(e.message || e.error || '').replace(/[<&]/g, '') + ' (' + String(e.lineno || '') + ')</small></p>';
-});
+/* start-up guard: register the offline copy early, switch to a new version only when it is safe,
+   and if the app ever fails to open, throw away the saved copy and load it fresh (once) */
+(function () {
+  var sw = navigator.serviceWorker, useSw = !!sw && location.protocol === 'https:', failed = false;
+  function clean(ms) { return String(ms || '').replace(/[<&]/g, ''); }
+  function fresh() {
+    try { if (sessionStorage.getItem('dash-fresh') || !navigator.onLine) return false; sessionStorage.setItem('dash-fresh', '1'); } catch (e) { return false; }
+    var go = function () { location.reload(); };
+    Promise.all([
+      window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('dashboard-') === 0 && k !== 'dashboard-fonts'; }).map(function (k) { return caches.delete(k); })); }) : 0,
+      useSw ? sw.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0
+    ]).then(go, go);
+    return true;
+  }
+  window.__dashFail = function (msg) {
+    if (failed || window.__dashOK) return; failed = true;
+    if (fresh()) return;
+    var v = document.getElementById('view'); if (!v) return;
+    v.innerHTML = '<p class="empty" style="padding:24px">Something went wrong while opening.<br><button type="button" class="txt strong" id="dash-retry">Reload</button><br><small>' + clean(msg) + '</small></p>';
+    document.getElementById('dash-retry').onclick = function () { try { sessionStorage.removeItem('dash-fresh'); } catch (e) {} if (!fresh()) location.reload(); };
+  };
+  window.addEventListener('error', function (e) { if (!window.__dashOK) window.__dashFail((e.message || 'A file did not load') + (e.lineno ? ' (' + e.lineno + ')' : '')); });
+  if (!useSw) return;
+  var had = !!sw.controller, pending = false, touched = false, last = Date.now();
+  addEventListener('pointerdown', function () { touched = true; }, true);
+  addEventListener('keydown', function () { touched = true; }, true);
+  function apply(now) { if (pending && (now || !touched) && !(window.dashboard && window.dashboard.busy())) { pending = false; location.reload(); } }
+  sw.addEventListener('controllerchange', function () { if (!had) { had = true; return; } pending = true; apply(false); });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') return;
+      apply(true);
+      if (Date.now() - last > 60000) { last = Date.now(); reg.update().catch(function () {}); }
+    });
+  }).catch(function () {});
+})();
 </script>
 <script src="app.js"></script>
+<script>if (!window.__dashOK) window.__dashFail('The app did not start'); else try { sessionStorage.removeItem('dash-fresh'); } catch (e) {}</script>
 </body>
 </html>

@@ -1164,7 +1164,7 @@ $('#sheet-wrap .dim').addEventListener('click', closeSheet);
 window.addEventListener('hashchange', () => { if (sheet) { sheet = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); } render(true); $('#main').scrollTop = 0; });
 
 /* expose a tiny API for debugging from the console */
-window.dashboard = { get data() { return toFile(D); }, sync };
+window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!sheet || !!(document.activeElement && document.activeElement.matches('input:not([type=checkbox]),textarea,select')) };
 
 setTheme();
 render(true);
@@ -1175,5 +1175,5 @@ setInterval(() => { if (document.visibilityState === 'visible') gRefresh(); }, 5
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { gRefresh(); renderIfIdle(); } });
 if (cfg.gClient) loadGis().catch(() => {});
 gRefresh();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__dashOK = true;
 })();
