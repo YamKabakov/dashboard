@@ -520,7 +520,8 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 .gy-rcards .gy-r .txt.strong{padding:4px 0 4px 8px}
 .gy-rt:hover .nm,.gy-h:hover .nm{text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
 .gy-ht .nm,.gy-rt .nm{font-size:15px}
-.gy-rnew{display:flex;align-items:center;justify-content:center;gap:8px;border-style:dashed!important;color:var(--mute);font-size:15px;min-height:96px}
+.gy-rnew{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:15px;min-height:72px}
+.gy-sadd{font-size:13.5px;padding:0}
 .gy-rnew span{font-size:20px;line-height:1}
 .gy-rnew:hover{color:var(--ink);background:var(--hov)}
 .gy-hl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px}
@@ -588,7 +589,6 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
   .gy-hl{grid-template-columns:minmax(0,1fr)}
   .gy-rcards{grid-template-columns:minmax(0,1fr);gap:10px}
   .gy-rcards .gy-rt .ps{min-height:0;-webkit-line-clamp:1;display:block;white-space:nowrap}
-  .gy-rnew{min-height:52px}
   .gy-head .hright .txt{font-size:13.5px}
   .gy-cols-h,.gy-set{grid-template-columns:28px minmax(0,1fr) 68px 56px 36px;gap:6px}
   #tabs a{width:44px}
