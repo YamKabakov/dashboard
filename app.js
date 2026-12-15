@@ -1163,7 +1163,7 @@ function openMenu(b) {
   closeMenu();
   const s = b._sel; menuBtn = b;
   const m = document.createElement('div');
-  m.className = 'menu' + (s.classList.contains('gy-sel') ? ' gy-menu' : ''); m.setAttribute('role', 'listbox');
+  m.className = 'menu' + (s.classList.contains('gy-sel') ? ' gy-menu' : '') + (s.dataset.actChange === 'gy-pick-r' ? ' gy-mc' : ''); m.setAttribute('role', 'listbox');
   m.innerHTML = [...s.options].map((o, i) => `<button type="button" class="opt" role="option" data-i="${i}" aria-selected="${o.selected}"${o.disabled ? ' disabled' : ''}>${o.dataset.c ? `<i class="cdot" style="background:${esc(okColor(o.dataset.c))}"></i>` : ''}<span>${esc(o.textContent)}</span>${TICK}</button>`).join('');
   document.body.append(m); menuEl = m;
   b.setAttribute('aria-expanded', 'true');
@@ -1320,8 +1320,8 @@ function liftChart(log, rep) {
   const reps = [...new Set(log.flatMap(e => Object.keys(e.by).map(Number)))];
   const ws = log.flatMap(e => Object.values(e.by));
   let lo = Math.min(...ws), hi = Math.max(...ws);
-  const stepOf = v => v <= 20 ? 5 : v <= 60 ? 10 : v <= 150 ? 25 : 50;
-  const st = stepOf(Math.max(hi - lo, 10) / 3 * 1.0);
+  const raw = Math.max(hi - lo, 4) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
   lo = Math.floor((lo - st * 0.4) / st) * st; hi = Math.ceil((hi + st * 0.4) / st) * st; if (lo < 0) lo = 0; if (hi === lo) hi = lo + st;
   const t0 = log[0].t, t1 = log[log.length - 1].t, span = Math.max(t1 - t0, 1);
   const x = t => log.length === 1 ? L + (W - L - R) / 2 : L + (t - t0) / span * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
