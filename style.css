@@ -461,3 +461,41 @@ details.syncd>p.small{margin:0 0 12px}
 .vi .d{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .irow.vrow{display:flex;align-items:center;gap:6px}
 .irow .vmic{width:15px;height:15px;flex:none;color:var(--mute)}
+
+/* swipe a row left to delete: the button sits just past the row's right edge and slides in with it */
+.tasks,.ideas,.agenda{overflow-x:clip}
+[data-sdel]{position:relative;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s;touch-action:pan-y}
+[data-sdel].sw-drag{transition:none}
+[data-sdel].sw-gone{opacity:0}
+.swrow{display:block}
+.swdel{position:absolute;top:0;bottom:0;left:100%;width:84px;display:grid;place-items:center;background:var(--panel);color:var(--red);font-size:14px;font-weight:500;border:0;border-radius:0;padding:0;min-height:0}
+@media(hover:none){.ideas li .acts [data-act=del-idea]{display:none}}
+
+/* recording a voice idea: the New idea line turns into the recorder */
+.line-add .mic{margin-left:auto;width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--ink2)}
+.line-add .mic:hover{background:var(--hov);color:var(--ink)}
+.line-add .mic .ic{width:19px;height:19px}
+.rec{display:flex;align-items:center;gap:12px;padding:4px 2px;border-bottom:1px solid var(--line);min-height:51px}
+.pnl .rec{border-bottom:0;min-height:46px}
+.rec .rd{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none;animation:recpulse 1.2s infinite}
+@keyframes recpulse{50%{opacity:.25}}
+.rec .tm{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;width:40px;flex:none}
+.rec .wave{min-width:0}
+.rec .wave i{height:3px}
+.rec .wave i:nth-last-child(-n+5){background:var(--red)}
+.rec .cx{font-size:14px;color:var(--mute);flex:none;padding:6px 2px}
+.rec .stop{width:34px;height:34px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none}
+.rec .stop b{width:12px;height:12px;border-radius:3px;background:#fff;display:block}
+
+/* + window: the shorter tabs give the spare room to a writing area */
+.kpane .fillta{flex:1;min-height:72px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;font:inherit;font-size:15px;color:var(--ink);background:none;resize:none;outline:0}
+.kpane .fillta::placeholder{color:var(--mute)}
+.idea-rec{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0}
+.idea-rec .go{width:38px;height:38px;border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;flex:none}
+.idea-rec .go .ic{width:19px;height:19px}
+.idea-rec span{font-size:14px;color:var(--ink2)}
+
+/* an idea with more written under it */
+.ideas .ib{flex:1;min-width:0;display:flex;flex-direction:column;padding:6px 0}
+.ideas .ib .bare{min-height:0;padding:2px 0}
+.ideas .inote{font-size:13.5px;color:var(--ink2);resize:none;border:0;background:none;font-family:inherit;line-height:1.4;padding:0;width:100%;outline:0}

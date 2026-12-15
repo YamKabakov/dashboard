@@ -69,7 +69,8 @@ function merge(a, b) {
 }
 
 let D = fromFile(store.get('ws-data', null));
-const cfg = Object.assign({ owner: 'YamKabakov', repo: 'dashboard-data', path: 'data.json', token: '', actToken: '', theme: 'system' }, store.get('ws-cfg', {}));
+const cfg = Object.assign({ owner: 'YamKabakov', repo: 'dashboard-data', path: 'data.json', token: '', actToken: '', theme: 'light' }, store.get('ws-cfg', {}));
+if (!cfg.themeV) { if (cfg.theme === 'system') cfg.theme = 'light'; cfg.themeV = 2; store.set('ws-cfg', cfg); }
 const ui = Object.assign({ collapsed: { done: true }, pf: { status: '', area: '', prio: '', tag: '', sort: 'priority', q: '', group: 'status' }, boardArea: '', showDone: {} }, store.get('ws-ui', {}));
 let repoCache = store.get('ws-repo', {});
 const saveData = () => store.set('ws-data', toFile(D));
@@ -234,6 +235,7 @@ function recTick() {
   if (s >= AUDIO_MAX) { recStop(true); toast('Saved. Voice ideas stop at 5 minutes'); return; }
   paintRec();
 }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
 function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEach(t => t.stop()); } catch {} try { rec.ac && rec.ac.close(); } catch {} }
 function recCancel() { if (!rec || !rec.mr) return; const r = rec; r.mr.onstop = null; try { r.mr.stop(); } catch {} recEnd(); rec = null; renderRec(); }
 function recStop(silent) {
@@ -715,7 +717,7 @@ function taskRow(s, showProject) {
   if (showProject && (s.project === INBOX || get('projects', s.project)) && s.project !== INBOX) sub.push(esc(projName(s.project)));
   if (s.notes) sub.push('Notes');
   if (safeUrl(s.link)) sub.push('Link');
-  return `<li class="task${s.done ? ' done' : ''}" data-id="${s.id}">${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${s.due ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(isLate(s) ? relDay(s.due) : dueLabel(s.due, s.time))}</span>` : ''}</li>`;
+  return `<li class="task${s.done ? ' done' : ''}" data-id="${s.id}" data-sdel="step|${s.id}">${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${s.due ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(isLate(s) ? relDay(s.due) : dueLabel(s.due, s.time))}</span>` : ''}</li>`;
 }
 const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -791,7 +793,7 @@ function vHome() {
     <section class="pnl htodo"><div class="ph"><h2>To do</h2><span class="c">${todoN || ''}</span></div>${todo || '<p class="empty">Nothing due. Add a to-do below.</p>'}<form class="line-add" data-form="todo"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a to-do" autocomplete="off"></form></section>
     <div class="hside">
       <section class="pnl hproj"><div class="ph"><h2>Projects</h2><span class="c">${doing.length ? 'in motion' : ''}</span><a class="more" href="#projects">All</a></div>${proj.length ? proj.map(p => { const l = projLine(p); return `<a class="pj" href="#p/${p.id}">${ring(p.id, true) || '<svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg>'}<span class="tx"><span class="nm">${esc(p.name || 'Untitled')}</span><span class="nx${l.late ? ' late' : ''}">${esc(l.t)}</span></span></a>`; }).join('') : '<p class="empty">No projects yet.</p>'}</section>
-      <section class="pnl hideas"><div class="ph"><h2>Latest ideas</h2><a class="more" href="#ideas">All</a></div>${ideas.map(i => `<a class="irow${i.audio ? ' vrow' : ''}" href="#ideas">${i.audio ? icon('mic', 'ic vmic') : ''}${esc(i.text || (i.audio ? voiceName(i) : 'Untitled idea'))}</a>`).join('')}<form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form></section>
+      <section class="pnl hideas"><div class="ph"><h2>Latest ideas</h2><a class="more" href="#ideas">All</a></div>${ideas.map(i => `<a class="irow${i.audio ? ' vrow' : ''}" href="#ideas">${i.audio ? icon('mic', 'ic vmic') : ''}${esc(i.text || (i.audio ? voiceName(i) : 'Untitled idea'))}</a>`).join('')}${ideaAddLine()}</section>
     </div>
     ${up.length ? `<section class="pnl hsoon"><div class="ph"><h2>Coming up</h2><a class="more" href="#calendar">Calendar</a></div>${up.slice(0, 8).map(x => x.html).join('')}</section>` : ''}
   </div>
@@ -840,7 +842,7 @@ function vCalendar() {
 }
 function agendaRows(d) {
   const ev = occsOn(d), tasks = tasksDue(d);
-  const rows = ev.map(o => `<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">${o.allDay ? 'All day' : o.d0 < d ? 'Cont.' : fmtT(o.s)}</span><i class="ab"></i><span class="ax">${esc(o.title)}<small>${o.allDay ? (o.d0 !== o.d1 ? `${esc(fmtDay(o.d0))} to ${esc(fmtDay(o.d1))}` : '') : `until ${fmtT(o.e)}`}${o.place ? ` · ${esc(o.place)}` : ''}</small></span></button>`).join('');
+  const rows = ev.map(o => `${o.ro ? '<div class="swrow">' : `<div class="swrow" data-sdel="event|${esc(o.key)}">`}<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">${o.allDay ? 'All day' : o.d0 < d ? 'Cont.' : fmtT(o.s)}</span><i class="ab"></i><span class="ax">${esc(o.title)}<small>${o.allDay ? (o.d0 !== o.d1 ? `${esc(fmtDay(o.d0))} to ${esc(fmtDay(o.d1))}` : '') : `until ${fmtT(o.e)}`}${o.place ? ` · ${esc(o.place)}` : ''}</small></span></button></div>`).join('');
   return (rows ? `<div class="agenda">${rows}</div>` : '') + (tasks.length ? `<ul class="tasks${rows ? ' after' : ''}">${tasks.map(s => taskRow(s, true)).join('')}</ul>` : '') + (!rows && !tasks.length ? '<p class="empty">Nothing on this day.</p>' : '');
 }
 function vMonth() {
@@ -920,13 +922,14 @@ function vIdeas() {
   ${ideaAddLine()}
   <ul class="ideas">${ideas.map(ideaRow).join('') || '<li class="empty">No ideas yet. Type one above or tap the mic to say it.</li>'}</ul>`;
 }
-const ideaAddLine = () => `<form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"></form>`;
+const ideaAddLine = () => rec ? recLine() : `<form class="line-add" data-form="idea"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="New idea" autocomplete="off"><button type="button" class="mic" data-act="rec-start" aria-label="Record an idea">${icon('mic')}</button></form>`;
+const recLine = () => `<div class="rec"><span class="rd"></span><span class="tm">${rec && rec.t0 ? fmtClock((now() - rec.t0) / 1000) : '0:00'}</span><span class="wave live">${'<i></i>'.repeat(40)}</span><button type="button" class="cx" data-act="rec-cancel">Cancel</button><button type="button" class="stop" data-act="rec-stop" aria-label="Stop and save"><b></b></button></div>`;
 const voiceName = i => `Voice idea · ${relDay(ymd(new Date(i.createdAt || now())))} ${fmtT(i.createdAt || now())}`;
 function ideaRow(i) {
   const acts = `<span class="acts"><button class="txt" data-act="idea-to-project" data-id="${i.id}">Make project</button><button class="ibtn sm" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span>`;
-  if (!i.audio) return `<li data-idea="${i.id}"><input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea">${acts}</li>`;
+  if (!i.audio) return `<li data-idea="${i.id}" data-sdel="idea|${i.id}">${i.notes ? `<span class="ib"><input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea"><textarea class="bare inote ta" rows="1" data-bind="ideas|${i.id}|notes" aria-label="More about the idea">${esc(i.notes)}</textarea></span>` : `<input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea">`}${acts}</li>`;
   const on = playing === i.id && player && !player.paused;
-  return `<li class="vi" data-idea="${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><input type="text" class="bare" value="${esc(i.text)}" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea"><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span></span>${acts}</li>`;
+  return `<li class="vi" data-idea="${i.id}" data-sdel="idea|${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><input type="text" class="bare" value="${esc(i.text)}" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea"><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span></span>${acts}</li>`;
 }
 const waveHtml = (w, cls = '') => `<span class="wave ${cls}">${String(w || '3'.repeat(32)).split('').map(c => `<i style="height:${(2 + (+c || 1) * 1.55).toFixed(1)}px"></i>`).join('')}</span>`;
 /* keep play buttons and the played part of each waveform up to date without redrawing the page */
@@ -1028,11 +1031,16 @@ function renderSheet() {
       <label class="fld"><span>List</span><select name="p">${listOpts(cur)}</select></label>
       <label class="fld"><span>When</span><span class="tin${day ? ' has' : ''}"><input type="date" name="d" value="${esc(day)}"><i class="tph" aria-hidden="true">No date</i></span></label>
       <label class="fld"><span>Time</span><span class="tin"><input type="time" name="tm"><i class="tph" aria-hidden="true">${nowClock()}</i></span></label>
+      <textarea class="fillta" name="n" placeholder="Notes" aria-label="Notes"></textarea>
       <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`)}
-    ${pane('event', eventForm(null, addPreset || { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' }))}
-    ${pane('idea', `<form class="sh-form" data-form="qa-idea"><input type="text" name="t" class="big" placeholder="The idea" autocomplete="off" data-autofocus required><div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`)}
+    ${pane('event', eventForm(null, addPreset || { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' }).replace('class="sh-notes ta" rows="2"', 'class="fillta"'))}
+    ${pane('idea', `<form class="sh-form" data-form="qa-idea"><input type="text" name="t" class="big" placeholder="The idea" autocomplete="off" data-autofocus required>
+      <textarea class="fillta" name="n" placeholder="More about it" aria-label="More about the idea"></textarea>
+      <div class="idea-rec"><button type="button" class="go" data-act="rec-from-sheet" aria-label="Record an idea">${icon('mic')}</button><span>Or say it out loud</span></div>
+      <div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`)}
     ${pane('project', `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
       <label class="fld"><span>Group</span><select name="s">${opts(STATUSES.slice(0, 3), 'next')}</select></label>
+      <textarea class="fillta" name="f" placeholder="First tasks, one per line" aria-label="First tasks, one per line"></textarea>
       <div class="sh-acts"><span></span><button class="txt strong">Create</button></div></form>`)}
     </div>`;
   }
@@ -1092,7 +1100,7 @@ function vSettings() {
   return `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>
   <div class="settings">
   ${gSettings()}
-  <section class="sec"><div class="sec-h"><h2>Look</h2></div><div class="row">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="txt${cfg.theme === k ? ' on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div></section>
+  <section class="sec"><div class="sec-h"><h2>Look</h2></div><div class="row">${[['light', 'Light'], ['dark', 'Dark'], ['system', 'System']].map(([k, l]) => `<button class="txt${cfg.theme === k ? ' on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Backup</h2></div><div class="row"><button class="txt" data-act="export">Export JSON</button><label class="txt">Import JSON<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></div></section>
   <section class="sec"><div class="sec-h"><h2>Install</h2></div><p class="note"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> Chrome menu, then Install app.<br><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar. It works offline once opened.</p></section>
   <section class="sec"><div class="sec-h"><h2>Shortcuts</h2></div><p class="small muted"><b>/</b> search &nbsp; <b>a</b> add &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g c</b> calendar &nbsp; <b>g i</b> ideas &nbsp; <b>m w d</b> month, week, day &nbsp; <b>← →</b> move in calendar &nbsp; <b>Esc</b> close</p></section>
@@ -1198,7 +1206,11 @@ function deleteProject(id) {
   toast(`Deleted "${p.name || 'Untitled'}"`, () => { for (const k of kids) { k.deleted = false; k.updatedAt = now(); } patch('projects', id, { deleted: false }, { view: true }); go('#p/' + id); });
 }
 function setDone(id, done) { patch('steps', id, { done, doneAt: done ? now() : 0 }); touchProject(D.steps[id].project); }
-function setTheme() { if (cfg.theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = cfg.theme; }
+function setTheme() {
+  if (cfg.theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = cfg.theme;
+  const dark = cfg.theme === 'dark' || (cfg.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#141414' : '#ffffff';
+}
 
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a || a.tagName === 'SELECT' || a.tagName === 'INPUT' && a.type !== 'checkbox') return;
@@ -1213,7 +1225,9 @@ document.addEventListener('click', e => {
     case 'open-task': openSheet('task', id); break;
     case 'del-step': { const s = D.steps[id]; patch('steps', id, { deleted: true }); touchProject(s.project); closeSheet(); toast('Task deleted', () => patch('steps', id, { deleted: false }, { view: true })); break; }
     case 'play-idea': togglePlay(id); break;
+    case 'swipe-del': swipeDelete(a.closest('[data-sdel]')); break;
     case 'rec-start': recStart(); break;
+    case 'rec-from-sheet': recStart(); closeSheet(); if (route().v !== 'ideas' && route().v !== 'home') go('#ideas'); break;
     case 'rec-stop': recStop(); break;
     case 'rec-cancel': recCancel(); break;
     case 'del-idea': patch('ideas', id, { deleted: true }, { view: true }); toast('Idea deleted', () => patch('ideas', id, { deleted: false }, { view: true })); break;
@@ -1288,14 +1302,14 @@ document.addEventListener('submit', e => {
   if (kind === 'idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }, { view: true }); toast('Idea saved'); focusForm(kind); }
   if (kind === 'step' && v('t')) { addStep(f.dataset.id, v('t')); touchProject(f.dataset.id); changed({ view: true }); focusForm(kind); }
   if (kind === 'link' && v('u')) { const u = safeUrl(v('u')) || safeUrl('https://' + v('u')); if (!u) return toast('That link doesn\'t look right'); const p = D.projects[f.dataset.id]; patch('projects', p.id, { links: [...(p.links || []), { t: v('t'), u }] }); closeSheet(); }
-  if (kind === 'qa-task' && v('t')) { const pid = v('p') || INBOX, st = addStep(pid, v('t'), v('d')); if (v('tm')) { st.time = v('tm'); if (!st.due) st.due = today(); put('steps', st); } touchProject(pid); changed(); closeSheet(); toast(`Added to ${projName(pid)}`); }
+  if (kind === 'qa-task' && v('t')) { const pid = v('p') || INBOX, st = addStep(pid, v('t'), v('d')); if (v('n')) { st.notes = f.elements.n.value.trim(); put('steps', st); } if (v('tm')) { st.time = v('tm'); if (!st.due) st.due = today(); put('steps', st); } touchProject(pid); changed(); closeSheet(); toast(`Added to ${projName(pid)}`); }
   if (kind === 'todo' && v('t')) { addStep(INBOX, v('t')); changed({ view: true }); focusForm(kind); }
   if (kind === 'event' && v('t')) saveEvent(f);
   if (kind === 'cal-add' && v('t')) { const t = v('t'), d = f.dataset.d; f.reset(); quickAdd(d, t).then(() => focusCalAdd(d)); }
   if (kind === 'ghost') { const g = ghost, t = v('t'); if (!g) return; closeGhost(); if (t) addEvent({ title: t, date: g.d, endDate: g.d, start: g.s, end: g.e }).then(m => { toast(m); renderView(); }).catch(err => { toast(err.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not save: ' + err.message); renderView(); }); }
   if (kind === 'gcfg') { const c = v('gc'); if (c && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(c)) return toast('That does not look like a Client ID'); cfg.gClient = c; saveCfg(); if (c) loadGis().catch(() => {}); renderView(); toast(c ? 'Saved. Now tap Connect Google' : 'Removed'); }
-  if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next'; closeSheet(); createAndOpen({ name: v('t'), status: st }); }
-  if (kind === 'qa-idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }); changed(); closeSheet(); toast('Idea saved'); }
+  if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next', first = (f.elements.f?.value || '').split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); closeSheet(); const p = newProject({ name: v('t'), status: st }); first.forEach(t => addStep(p.id, t)); if (first.length) changed(); go('#p/' + p.id); }
+  if (kind === 'qa-idea' && v('t')) { put('ideas', Object.assign({ id: uid(), text: v('t'), createdAt: now() }, v('n') ? { notes: f.elements.n.value.trim() } : {})); changed(); closeSheet(); toast('Idea saved'); }
   if (kind === 'cfg') { for (const k of ['owner', 'repo', 'token', 'actToken']) cfg[k] = v(k); saveCfg(); repoCache = {}; store.set('ws-repo', {}); sync(); toast('Saved'); }
 });
 async function saveEvent(f) {
@@ -1346,8 +1360,55 @@ function calMove(dir) {
 }
 /* swipe left or right on the calendar to move */
 let swX = null, swY = 0;
-document.addEventListener('touchstart', e => { const c = e.target.closest('[data-swipe]'); if (!c || e.touches.length !== 1) { swX = null; return; } swX = e.touches[0].clientX; swY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchstart', e => { const c = e.target.closest('[data-swipe]'); if (!c || e.touches.length !== 1 || e.target.closest('[data-sdel]')) { swX = null; return; } swX = e.touches[0].clientX; swY = e.touches[0].clientY; }, { passive: true });
 document.addEventListener('touchend', e => { if (swX === null) return; const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY; swX = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) calMove(dx < 0 ? 1 : -1); }, { passive: true });
+/* swipe a row left to show a quiet Delete; tap it to delete (with Undo where the app can undo) */
+const SW_W = 84;
+let sw = null, swOpen = null;
+function swClose(row) { const r = row || swOpen; if (!r) return; r.style.transform = ''; r.classList.remove('sw-on'); setTimeout(() => { if (!r.classList.contains('sw-on')) r.querySelector(':scope > .swdel')?.remove(); }, 220); if (r === swOpen) swOpen = null; }
+function swDelBtn(row) {
+  let b = row.querySelector(':scope > .swdel');
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'swdel'; b.textContent = 'Delete'; b.dataset.act = 'swipe-del'; row.appendChild(b); }
+  return b;
+}
+document.addEventListener('touchstart', e => {
+  const row = e.target.closest('[data-sdel]');
+  if (swOpen && swOpen !== row && !e.target.closest('.swdel')) swClose();
+  if (!row || e.touches.length !== 1 || e.target.closest('.grip,.swdel,input[type=checkbox]')) { sw = null; return; }
+  sw = { row, x: e.touches[0].clientX, y: e.touches[0].clientY, base: row === swOpen ? -SW_W : 0, dx: 0, lock: '' };
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!sw) return;
+  const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+  if (!sw.lock) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'; if (sw.lock === 'x') { swDelBtn(sw.row); sw.row.classList.add('sw-drag'); if (document.activeElement && sw.row.contains(document.activeElement)) document.activeElement.blur(); } }
+  if (sw.lock !== 'x') return;
+  e.preventDefault();
+  let x = sw.base + dx; if (x > 0) x = 0; if (x < -SW_W) x = -SW_W - (-SW_W - x) * 0.25;
+  sw.dx = x; sw.row.style.transform = `translateX(${x.toFixed(1)}px)`;
+}, { passive: false });
+document.addEventListener('touchend', () => {
+  if (!sw) return;
+  const s = sw; sw = null; s.row.classList.remove('sw-drag');
+  if (s.lock !== 'x') return;
+  if (s.dx < -SW_W / 2) { if (swOpen && swOpen !== s.row) swClose(); s.row.style.transform = `translateX(${-SW_W}px)`; s.row.classList.add('sw-on'); swOpen = s.row; }
+  else swClose(s.row);
+  /* a swipe is not a tap: keep the row from opening */
+  s.row.dataset.swiped = '1'; setTimeout(() => { delete s.row.dataset.swiped; }, 350);
+}, { passive: true });
+document.addEventListener('click', e => {
+  const row = e.target.closest('[data-sdel]');
+  if (row && row.dataset.swiped && !e.target.closest('.swdel')) { e.preventDefault(); e.stopPropagation(); return; }
+  if (swOpen && !e.target.closest('.swdel')) { const inside = swOpen.contains(e.target); swClose(); if (inside) { e.preventDefault(); e.stopPropagation(); } }
+}, true);
+function swipeDelete(row) {
+  const [c, id] = row.dataset.sdel.split('|');
+  swOpen = null; row.classList.add('sw-gone');
+  setTimeout(() => {
+    if (c === 'idea') { patch('ideas', id, { deleted: true }, { view: true }); toast('Idea deleted', () => patch('ideas', id, { deleted: false }, { view: true })); }
+    else if (c === 'step') { const s = D.steps[id]; if (!s) return; patch('steps', id, { deleted: true }); touchProject(s.project); changed({ view: true }); toast('Task deleted', () => { patch('steps', id, { deleted: false }, { view: true }); touchProject(s.project); }); }
+    else if (c === 'event') deleteEvent(row.dataset.sdel.slice(6)).then(() => renderView());
+  }, 180);
+}
 const focusCalAdd = d => setTimeout(() => { const i = $(`form[data-form=cal-add][data-d="${d}"] input`); if (i) i.focus({ preventScroll: true }); }, 0);
 const focusForm = k => setTimeout(() => { const i = $(`form[data-form=${k}] input[name=t]`); if (i) i.focus(); }, 0);
 
@@ -1428,7 +1489,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'n') { e.preventDefault(); createAndOpen({}); }
 });
 $('#sheet-wrap .dim').addEventListener('click', closeSheet);
-window.addEventListener('hashchange', () => { if (sheet) { sheet = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); } render(true); $('#main').scrollTop = 0; });
+window.addEventListener('hashchange', () => { if (rec && rec.mr) recStop(); if (sheet) { sheet = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); } render(true); $('#main').scrollTop = 0; });
 
 /* expose a tiny API for debugging from the console */
 window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!sheet || !!(document.activeElement && document.activeElement.matches('input:not([type=checkbox]),textarea,select')) };
