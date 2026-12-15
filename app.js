@@ -178,6 +178,7 @@ async function sync() {
     }
     if (!done) throw new Error('Could not save after 3 tries. It will retry.');
     setSync('ok');
+    flushAudio(); sweepAudio();
   } catch (e) {
     setSync(navigator.onLine ? 'error' : 'offline', e.message === 'Failed to fetch' ? 'Could not reach GitHub.' : e.message);
   } finally {
@@ -189,6 +190,145 @@ window.addEventListener('online', () => sync());
 window.addEventListener('offline', () => setSync('offline'));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (syncTimer) sync(); });
 setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
+
+/* ---------- voice ideas: record, keep on this device, upload to the data repo ---------- */
+const AUDIO_MAX = 300;
+const REC_TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+const audioExt = t => /webm/.test(t) ? 'webm' : /ogg/.test(t) ? 'ogg' : 'm4a';
+let adb$;
+const adb = () => adb$ || (adb$ = new Promise((res, rej) => { const r = indexedDB.open('ws-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => { adb$ = null; rej(r.error); }; }));
+async function aStore(mode, fn) { const db = await adb(); return new Promise((res, rej) => { const tx = db.transaction('a', mode), q = fn(tx.objectStore('a')); tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error); }); }
+const aGet = id => aStore('readonly', s => s.get(id)).catch(() => null);
+const aPut = (id, blob) => aStore('readwrite', s => s.put(blob, id));
+const aDrop = id => aStore('readwrite', s => s.delete(id)).catch(() => {});
+const blob64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+const repoBase = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+const contentPath = p => `${repoBase()}/contents/${p.split('/').map(encodeURIComponent).join('/')}`;
+
+/* recording */
+let rec = null;
+async function recStart() {
+  if (rec) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This browser can\'t record audio');
+  rec = { starting: true };
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { rec = null; renderRec(); return toast(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings' : 'Could not start the microphone'); }
+  const type = REC_TYPES.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch { mr = new MediaRecorder(stream); }
+  rec = { mr, stream, chunks: [], t0: now(), lv: [], peak: 0 };
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser();
+    an.fftSize = 512; ac.createMediaStreamSource(stream).connect(an);
+    rec.ac = ac; rec.an = an; rec.buf = new Uint8Array(an.fftSize);
+  } catch {}
+  mr.ondataavailable = e => { if (e.data && e.data.size) rec && rec.chunks.push(e.data); };
+  mr.start(1000);
+  rec.tick = setInterval(recTick, 100);
+  renderRec();
+}
+function recTick() {
+  if (!rec || !rec.mr) return;
+  if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
+  const s = (now() - rec.t0) / 1000;
+  if (s >= AUDIO_MAX) { recStop(true); toast('Saved. Voice ideas stop at 5 minutes'); return; }
+  paintRec();
+}
+function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEach(t => t.stop()); } catch {} try { rec.ac && rec.ac.close(); } catch {} }
+function recCancel() { if (!rec || !rec.mr) return; const r = rec; r.mr.onstop = null; try { r.mr.stop(); } catch {} recEnd(); rec = null; renderRec(); }
+function recStop(silent) {
+  if (!rec || !rec.mr) return;
+  const r = rec;
+  r.mr.onstop = async () => {
+    recEnd(); rec = null;
+    const dur = Math.max(1, Math.round((now() - r.t0) / 1000)), type = (r.mr.mimeType || r.chunks[0]?.type || 'audio/mp4').split(';')[0];
+    const blob = new Blob(r.chunks, { type });
+    if (!blob.size) { renderRec(); return toast('Nothing was recorded'); }
+    const id = uid(), path = `audio/${id}.${audioExt(type)}`;
+    try { await aPut(id, blob); } catch { renderRec(); return toast('Could not save the recording on this device'); }
+    put('ideas', { id, text: '', audio: path, atype: type, dur, wave: waveOf(r.lv), createdAt: now() }, { view: true });
+    queueAudio(id);
+    if (!silent) toast('Voice idea saved');
+  };
+  try { r.mr.requestData && r.mr.requestData(); } catch {}
+  r.mr.stop();
+}
+/* 32 bars, each a digit 1 to 9, so the waveform travels with the idea in data.json */
+function waveOf(lv) {
+  const n = 32, out = [];
+  if (!lv.length) return '3'.repeat(n);
+  const top = Math.max(0.05, ...lv);
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(i * lv.length / n), b = Math.max(a + 1, Math.floor((i + 1) * lv.length / n));
+    const v = Math.max(...lv.slice(a, b)) / top;
+    out.push(Math.max(1, Math.min(9, Math.round(v * 9))));
+  }
+  return out.join('');
+}
+const fmtClock = s => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+
+/* upload queue: blobs wait on this device until GitHub has them */
+const aq = () => store.get('ws-aq', []);
+function queueAudio(id) { const q = aq(); if (!q.includes(id)) q.push(id); store.set('ws-aq', q); scheduleSync(800); flushAudio(); }
+let flushing = false;
+async function flushAudio() {
+  if (flushing || !cfg.token || !cfg.owner || !cfg.repo || !navigator.onLine) return;
+  flushing = true;
+  try {
+    for (const id of aq()) {
+      const it = D.ideas[id];
+      const done = () => store.set('ws-aq', aq().filter(x => x !== id));
+      if (!it || !it.audio) { done(); continue; }
+      const blob = await aGet(id); if (!blob) { done(); continue; }
+      const body = { message: 'Voice idea from dashboard', content: await blob64(blob) };
+      const w = await gh(contentPath(it.audio), { method: 'PUT', body: JSON.stringify(body) });
+      if (w.ok || w.status === 422) { done(); continue; }
+      break;
+    }
+  } catch {} finally { flushing = false; }
+}
+window.addEventListener('online', () => flushAudio());
+
+/* playback: this device's copy first, then the file in the data repo */
+const aUrls = {};
+async function audioUrl(it) {
+  if (aUrls[it.id]) return aUrls[it.id];
+  let blob = await aGet(it.id);
+  if (!blob) {
+    if (!cfg.token) throw new Error('Connect GitHub in Settings to play recordings from other devices');
+    const r = await fetch('https://api.github.com' + contentPath(it.audio), { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28', Authorization: 'Bearer ' + cfg.token } });
+    if (!r.ok) throw new Error(r.status === 404 ? 'That recording is not uploaded yet' : httpMsg(r));
+    blob = new Blob([await r.arrayBuffer()], { type: it.atype || 'audio/mp4' });
+    aPut(it.id, blob).catch(() => {});
+  }
+  return aUrls[it.id] = URL.createObjectURL(blob);
+}
+let player = null, playing = '';
+async function togglePlay(id) {
+  const it = D.ideas[id]; if (!it || !it.audio) return;
+  if (playing === id && player) { if (player.paused) player.play(); else player.pause(); paintPlay(); return; }
+  if (player) { player.pause(); player = null; }
+  playing = id; paintPlay();
+  try {
+    const a = new Audio(await audioUrl(it));
+    if (playing !== id) return;
+    player = a; a.onended = () => { playing = ''; player = null; paintPlay(); }; a.ontimeupdate = paintPlay; a.onpause = paintPlay;
+    await a.play();
+  } catch (e) { playing = ''; player = null; paintPlay(); toast(e.message || 'Could not play that recording'); }
+}
+/* once a deleted voice idea is a day old, remove its file from the data repo too */
+async function sweepAudio() {
+  if (!cfg.token || !navigator.onLine) return;
+  for (const it of Object.values(D.ideas)) {
+    if (!it.deleted || !it.audio || it.audioGone || now() - (it.updatedAt || 0) < DAY) continue;
+    try {
+      const r = await gh(contentPath(it.audio));
+      if (r.ok) { const j = await r.json(); const w = await gh(contentPath(it.audio), { method: 'DELETE', body: JSON.stringify({ message: 'Remove deleted voice idea', sha: j.sha }) }); if (!w.ok) continue; }
+      else if (r.status !== 404) continue;
+      patch('ideas', it.id, { audioGone: true }); aDrop(it.id);
+    } catch {}
+  }
+}
 
 /* repo activity, read live from GitHub */
 const repoLoading = {};
@@ -227,6 +367,28 @@ function refreshRepoBox(full) { const el = $('#repo-box'); if (el && el.dataset.
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'UTC'; } })();
 const hm2m = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const m2hm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+
+/* type under a day: "Coffee with Sam 3pm" or "Gym 6-7:30pm" makes an event, no time makes a to-do */
+function parseQuick(raw) {
+  const s = String(raw || '').trim();
+  const re = /(^|\s)(at\s+|@\s*)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.|a|p)?(?:\s*(?:-|–|to|until|till)\s*(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.|a|p)?)?(?=$|[\s,.!?])/i;
+  const m = s.match(re);
+  if (!m) return { title: s };
+  const [all, lead, at, h1, mi1, ap1, h2, mi2, ap2] = m;
+  if (!(ap1 || ap2 || mi1 || at)) return { title: s };
+  const ap = x => x ? x[0].toLowerCase() : '';
+  const to24 = (h, a, fallback) => { h = +h; if (h > 23) return -1; if (a === 'p') return h % 12 + 12; if (a === 'a') return h % 12; if (h >= 13 || h === 0) return h; return fallback(h); };
+  let sa = ap(ap1), ea = ap(ap2);
+  let eh = h2 != null ? to24(h2, ea, h => h < 8 ? h + 12 : h) : -1;
+  let sh = to24(h1, sa || (ea && !mi1 && h2 != null ? ea : ''), h => h < 8 ? h + 12 : h);
+  if (h2 != null && !sa && ea && sh > eh && eh >= 0) sh = to24(h1, ea === 'p' ? 'a' : 'p', h => h);
+  if (sh < 0) return { title: s };
+  const start = sh * 60 + (+mi1 || 0);
+  let end = h2 != null && eh >= 0 ? eh * 60 + (+mi2 || 0) : Math.min(start + 60, 1439);
+  end = Math.min(end, 1439); if (end <= start) end = Math.min(start + 60, 1439);
+  const title = (s.slice(0, m.index) + lead + s.slice(m.index + all.length)).replace(/\s+(at|@|from)\s*$/i, '').replace(/\s{2,}/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '');
+  return { title: title || s, start: m2hm(start), end: m2hm(end) };
+}
 const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return ymd(d); };
 const atMs = (s, hm) => { const d = parseDay(s), m = hm2m(hm); d.setHours(Math.floor(m / 60), m % 60, 0, 0); return d.getTime(); };
 const dayMs = s => parseDay(s).getTime();
@@ -1057,15 +1219,28 @@ async function saveEvent(f) {
       await gapi(`/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(o.gid)}`, { method: 'PATCH', body: JSON.stringify(gBody(x, true)) });
       closeSheet(); toast('Saved'); gRefresh(true);
     } else if (o) { patch('events', o.id, x); closeSheet(); toast('Saved'); }
-    else if (gOn() && gValid()) {
-      const cal = v('c') || ui.gDefault || 'primary';
-      await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(gBody(x)) });
-      closeSheet(); toast('Added to Google Calendar'); gRefresh(true);
-    } else {
-      put('events', Object.assign({ id: uid(), createdAt: now(), toGoogle: gOn() ? (v('c') || ui.gDefault || 'primary') : '' }, x));
-      closeSheet(); toast(gOn() ? 'Saved here, goes to Google next time it connects' : 'Event added');
-    }
+    else { const msg = await addEvent(x, v('c')); closeSheet(); toast(msg); }
   } catch (e) { toast(e.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not save: ' + e.message); if (e.expired) renderView(); }
+}
+/* a new event goes to Google Calendar when it's connected, otherwise it stays in data.json */
+async function addEvent(x, cal) {
+  x = Object.assign({ date: today(), endDate: x.date || today(), allDay: false, start: '09:00', end: '', repeat: '', place: '', notes: '' }, x);
+  if (!x.allDay && hm2m(x.end) <= hm2m(x.start)) x.end = m2hm(Math.min(hm2m(x.start) + 60, 1439));
+  if (gOn() && gValid()) {
+    cal = cal || ui.gDefault || 'primary';
+    await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(gBody(x)) });
+    gRefresh(true); return 'Added to Google Calendar';
+  }
+  put('events', Object.assign({ id: uid(), createdAt: now(), toGoogle: gOn() ? (cal || ui.gDefault || 'primary') : '' }, x));
+  return gOn() ? 'Saved here, goes to Google next time it connects' : 'Event added';
+}
+/* "Coffee 3pm" typed under a day becomes an event that day; anything without a time becomes a to-do due that day */
+async function quickAdd(day, text) {
+  const q = parseQuick(text); if (!q.title) return;
+  if (q.start) {
+    try { toast(await addEvent({ title: q.title, date: day, endDate: day, start: q.start, end: q.end })); renderView(); }
+    catch (e) { toast(e.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not save: ' + e.message); if (e.expired) renderView(); }
+  } else { addStep(INBOX, q.title, day); touchProject(INBOX); changed({ view: true }); toast(`To-do added for ${relDay(day).toLowerCase()}`); }
 }
 async function deleteEvent(key) {
   const o = findOcc(key); if (!o) return closeSheet();
