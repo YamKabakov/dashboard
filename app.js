@@ -1279,6 +1279,7 @@ const setTxt = (k, s) => k === 't' ? [s.t ? `${fmtN(num(s.t))} min` : '', s.d ? 
 function lastDone(rid) { const w = doneWorkouts().find(x => x.routine === rid); return w ? w.start : 0; }
 function nextRoutine() { const rs = routinesList(); if (!rs.length) return null; return rs.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id) || (a.order ?? 0) - (b.order ?? 0))[0]; }
 const agoDay = ms => { if (!ms) return 'Not done yet'; const d = ymd(new Date(ms)), n = -dayDiff(d); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? WDAY[parseDay(d).getDay()] : fmtDay(d); };
+const lastLow = ms => { if (!ms) return 'not done yet'; const a = agoDay(ms); return 'last done ' + (/^(Today|Yesterday)$/.test(a) ? a.toLowerCase() : a); };
 const routineLine = r => (r.items || []).map(i => exOf(i.ex).name).join(', ') || 'No exercises yet';
 const estMins = r => Math.max(20, Math.round((r.items || []).reduce((a, i) => a + (+i.sets || 3) * 2.6, 0) / 5) * 5);
 function startWorkout(rid) {
@@ -1303,7 +1304,7 @@ function gymHero() {
   const r = nextRoutine();
   if (!r) return `<div class="nowc calm"><span class="lab nx">Get started</span><span class="ti">Make your first routine</span><span class="nxt">A routine is a list of exercises you repeat, like Push, Pull and Legs.</span><button class="txt strong gy-go" data-act="gy-new-routine">New routine</button></div>`;
   const ld = lastDone(r.id);
-  return `<div class="nowc gy-hero"><span class="lab nx">Next up</span><span class="ti">${esc(r.name)}</span><button class="txt strong gy-go" data-act="gy-start" data-id="${r.id}">Start</button><span class="nxt">${plural((r.items || []).length, 'exercise')} · about ${estMins(r)} min · last done ${agoDay(ld).toLowerCase()}</span></div>`;
+  return `<div class="nowc gy-hero"><span class="lab nx">Next up</span><span class="ti">${esc(r.name)}</span><button class="txt strong gy-go" data-act="gy-start" data-id="${r.id}">Start</button><span class="nxt">${plural((r.items || []).length, 'exercise')} · about ${estMins(r)} min · ${lastLow(ld)}</span></div>`;
 }
 function routineRow(r) {
   return `<div class="gy-r" data-sdel="routine|${r.id}"><a class="gy-rt" href="#gym/r/${r.id}"><span class="nm">${esc(r.name || 'Untitled routine')}</span><span class="ps">${esc(routineLine(r))}</span></a><span class="gy-rm">${agoDay(lastDone(r.id))}</span><button class="txt strong" data-act="gy-start" data-id="${r.id}">Start</button></div>`;
@@ -1370,7 +1371,8 @@ function vGym(r) {
     ${routines}
     <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2></div>${historyBlock(hist.slice(0, 10))}</section></div>`;
   }
-  return `<div class="gym gy-a">${head}${gymHero()}<div class="gy-cols">${routines}<section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div>${historyBlock(hist.slice(0, 30))}</section></div></div>`;
+  return `<div class="gym gy-a">${head}${gymHero()}<section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2><button class="txt" data-act="gy-new-routine">+ New</button></div><div class="gy-rcards">${rs.map(routineRow).join('') || '<p class="empty">No routines yet.</p>'}</div></section>
+  <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, 30))}</div></section></div>`;
 }
 
 /* a workout, live or finished */
@@ -1385,8 +1387,7 @@ function setRow(w, ii, si) {
 }
 function exBlock(w, ii) {
   const it = w.items[ii], x = exOf(it.ex), k = x.kind, prev = lastOf(it.ex, w.start), sg = !w.end && k === 'w' ? suggest(it.ex, it.target, w.start) : null, best = bestBefore(it.ex, w.start);
-  const ago = prev ? agoDay(prev.wo.start) : '', agoW = /^(Today|Yesterday)$/.test(ago) ? ago.toLowerCase() : ago;
-  const hint = [prev ? `Last done ${agoW}` : 'First time', sg ? (sg.up ? `you hit your reps, try ${fmtN(sg.w)} ${unit()}` : `stay at ${fmtN(sg.w)} ${unit()} and add reps`) : '', !sg && best.set && k !== 't' ? `best ${setTxt(k, best.set)}` : ''].filter(Boolean).join(' · ');
+  const hint = [prev ? lastLow(prev.wo.start).replace(/^l/, 'L') : 'First time', sg ? (sg.up ? `you hit your reps, try ${fmtN(sg.w)} ${unit()}` : `stay at ${fmtN(sg.w)} ${unit()} and add reps`) : '', !sg && best.set && k !== 't' ? `best ${setTxt(k, best.set)}` : ''].filter(Boolean).join(' · ');
   return `<section class="gy-ex" data-ii="${ii}"><div class="gy-exh"><button class="gy-exn" data-act="gy-ex" data-id="${esc(it.ex)}">${esc(x.name)}</button>${it.target ? `<span class="muted small">${it.sets.length} × ${esc(it.target)}</span>` : ''}<button class="ibtn sm gy-exm" data-act="gy-ex-menu" data-id="${w.id}" data-i="${ii}" aria-label="Exercise options">${icon('more')}</button></div>
   <p class="gy-hint">${hint}</p>
   <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Previous</span><span>${k === 't' ? 'Min' : k === 'b' ? '+' + unit() : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span><span></span></div>${it.sets.map((_, si) => setRow(w, ii, si)).join('')}</div>
@@ -1416,7 +1417,7 @@ function vRoutine(id) {
   const days = r.days || [];
   return `<div class="gym gy-ro"><div class="pbar"><a class="backlink" href="#gym">${icon('back')}Gym</a><button class="ibtn" data-act="gy-r-menu" data-id="${id}" aria-label="Routine options">${icon('more')}</button></div>
   <input id="r-name" class="ptitle" type="text" value="${esc(r.name)}" placeholder="Routine name" data-bind="routines|${id}|name" aria-label="Routine name" autocomplete="off">
-  <div class="gy-stat"><span>${plural((r.items || []).length, 'exercise')}</span><span>about ${estMins(r)} min</span><span>last done ${agoDay(lastDone(id)).toLowerCase()}</span></div>
+  <div class="gy-stat"><span>${plural((r.items || []).length, 'exercise')}</span><span>about ${estMins(r)} min</span><span>${lastLow(lastDone(id))}</span></div>
   <div class="gy-days" role="group" aria-label="Days for this routine">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((l, d) => `<button class="${days.includes(d) ? 'on' : ''}" data-act="gy-day" data-id="${id}" data-d="${d}">${l}</button>`).join('')}</div>
   <div class="gy-ri-h"><span>Exercise</span><span>Sets</span><span>Reps</span><span></span></div>
   ${(r.items || []).map((i, k) => `<div class="gy-ri" data-sdel="ritem|${id}|${k}"><button class="gy-exn" data-act="gy-ex" data-id="${esc(i.ex)}">${esc(exOf(i.ex).name)}<small>${esc(exOf(i.ex).muscle)}</small></button><input class="gy-in" inputmode="numeric" value="${esc(i.sets ?? 3)}" data-gyr="${id}|${k}|sets" aria-label="Sets"><input class="gy-in" inputmode="text" value="${esc(i.reps ?? '')}" placeholder="8-10" data-gyr="${id}|${k}|reps" aria-label="Reps"><button class="ibtn sm" data-act="gy-ri-del" data-id="${id}" data-i="${k}" aria-label="Remove">✕</button></div>`).join('')}

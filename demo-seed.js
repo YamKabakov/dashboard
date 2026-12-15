@@ -15,7 +15,7 @@
   function session(key, day, hour, wk, live) {
     var r = R[key], start = day.getTime() + hour * 3600e3 + 12 * 60e3, items = [];
     r.items.forEach(function (i, ix) {
-      var base = i[3] + i[4] * wk * 2, top = +String(i[2]).split('-').pop(), lo = +String(i[2]).split('-')[0];
+      var base = i[3] + i[4] * 4 * Math.floor((wk + ix % 2) / 2), top = +String(i[2]).split('-').pop(), lo = +String(i[2]).split('-')[0];
       base = Math.round(base / 5) * 5;
       var sets = [];
       for (var s = 0; s < i[1]; s++) {
