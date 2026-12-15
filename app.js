@@ -644,6 +644,7 @@ const route = () => {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('p/')) return { v: 'project', id: h.slice(2) };
   { const m = h.match(/^gym\/([wr])\/(.+)$/); if (m) return { v: 'gym', sub: m[1], id: m[2], raw: h }; }
+  if (h === 'gym/data') return { v: 'gym', sub: 'data', raw: h };
   const v = ALIAS[h] || h;
   return { v: VIEWS.some(x => x[0] === v) || v === 'settings' ? v : 'home', raw: h };
 };
@@ -673,9 +674,9 @@ function renderSide() {
     const col = !q && ui.collapsed[k];
     return `<div class="grp"><button class="grp-h" data-act="toggle-grp" data-k="${k}" aria-expanded="${!col}">${l}<span>${list.length}</span></button>${col ? '' : list.map(p => `<a class="folder${r.v === 'project' && r.id === p.id ? ' on' : ''}" href="#p/${p.id}"><span class="name">${esc(p.name || 'Untitled')}</span>${ring(p.id, true)}</a>`).join('')}</div>`;
   }).join('') || '<div class="sync">No matches</div>';
-  const on = k => r.v === k || (k === 'projects' && r.v === 'project');
+  const on = k => r.v === k || (k === 'projects' && (r.v === 'project' || r.v === 'ideas'));
   const lw = liveWorkout(), tab = k => `<a href="#${k}" class="${on(k) ? 'on' : ''}" aria-label="${VIEWS.find(x => x[0] === k)[1]}">${icon(k)}${k === 'calendar' && late ? '<i class="dot"></i>' : k === 'gym' && lw ? '<i class="dot live"></i>' : ''}</a>`, plus = `<button type="button" class="add" data-act="quick-add" aria-label="Add">${icon('plus')}</button>`;
-  $('#tabs').innerHTML = tab('home') + tab('projects') + tab('calendar') + plus + tab('ideas') + tab('gym');
+  $('#tabs').innerHTML = tab('home') + tab('projects') + plus + tab('calendar') + tab('gym');
 }
 
 function renderView() {
@@ -815,11 +816,13 @@ function gBanner() {
 }
 
 
+/* big titles that switch between two pages, like Projects and Ideas */
+const tsw = (items, on) => `<nav class="tsw" aria-label="Pages">${items.map(([h, l]) => h === on ? `<h1>${l}</h1>` : `<a href="#${h}">${l}</a>`).join('')}</nav>`;
 function vProjects() {
   const q = (ui.pq || '').toLowerCase(), board = ui.pview === 'board';
   let ps = live('projects');
   if (q) ps = ps.filter(p => [p.name, p.area, ...projSteps(p.id).map(s => s.text)].join(' ').toLowerCase().includes(q));
-  const head = `<div class="head"><h1>Projects</h1><div class="hright"><button class="txt${board ? '' : ' on'}" data-act="pview" data-v="list">List</button><span class="muted">·</span><button class="txt${board ? ' on' : ''}" data-act="pview" data-v="board">Board</button><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div></div>
+  const head = `<div class="head">${tsw([['projects', 'Projects'], ['ideas', 'Ideas']], 'projects')}<div class="hright"><button class="txt${board ? '' : ' on'}" data-act="pview" data-v="list">List</button><span class="muted">·</span><button class="txt${board ? ' on' : ''}" data-act="pview" data-v="board">Board</button><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div></div>
   ${ui.psearch || q ? `<input type="search" class="search" placeholder="Search projects and tasks" value="${esc(ui.pq || '')}" data-pq autocomplete="off">` : ''}`;
   if (board) return head + `<div class="board">${STATUSES.map(([k, l]) => { const list = ps.filter(p => p.status === k).sort(byOrder); return `<div class="col"><div class="col-h"><h2>${l}</h2><span class="muted small">${list.length}</span></div><div class="col-b" data-col="${k}">${list.map(boardCard).join('')}</div></div>`; }).join('')}</div>`;
   const ib = projSteps(INBOX).filter(x => !x.done);
@@ -926,7 +929,7 @@ function vDay() {
 
 function vIdeas() {
   const ideas = live('ideas').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return `<div class="head"><h1>Ideas</h1></div>
+  return `<div class="head">${tsw([['projects', 'Projects'], ['ideas', 'Ideas']], 'ideas')}</div>
   ${ideaAddLine()}
   <ul class="ideas">${ideas.map(ideaRow).join('') || '<li class="empty">No ideas yet. Type one above or tap the mic to say it.</li>'}</ul>`;
 }
@@ -1257,9 +1260,6 @@ function startWorkout(rid) {
 }
 const newRoutine = () => { const r = put('routines', { id: uid(), name: '', items: [], order: Math.max(0, ...routinesList().map(x => x.order || 0)) + 10, createdAt: now() }); go('#gym/r/' + r.id); setTimeout(() => $('#r-name')?.focus(), 40); };
 
-function routineCard(r) {
-  return `<div class="gy-r" data-sdel="routine|${r.id}"><a class="gy-rt" href="#gym/r/${r.id}"><span class="nm">${esc(r.name || 'Untitled routine')}</span><span class="ps">${esc(routineLine(r))}</span></a><span class="gy-rm">${lastLow(lastDone(r.id))}</span><button class="txt strong" data-act="gy-start" data-id="${r.id}">Start</button></div>`;
-}
 function histRow(w) {
   const st = wStats(w), names = (w.items || []).map(it => exOf(it.ex).name);
   return `<a class="gy-h" href="#gym/w/${w.id}" data-sdel="workout|${w.id}"><span class="gy-hd"><b>${parseDay(wDay(w)).getDate()}</b>${WDAY[parseDay(wDay(w)).getDay()].slice(0, 3)}</span><span class="gy-ht"><span class="nm">${esc(w.name || 'Workout')}</span><span class="ps">${fmtDur(st.mins)} · ${plural(st.sets, 'set')}${names.length ? ' · ' + esc(names.join(', ')) : ''}</span></span></a>`;
@@ -1270,16 +1270,66 @@ function historyBlock(list) {
   return out || '<p class="empty">Finished workouts show up here.</p>';
 }
 
+/* the routine shown in the picker: the one picked, else the one done longest ago */
+function gyPicked() {
+  const rs = routinesList();
+  if (ui.gyPick === 'custom') return 'custom';
+  if (ui.gyPick && rs.some(r => r.id === ui.gyPick)) return ui.gyPick;
+  if (!rs.length) return 'custom';
+  return rs.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id))[0].id;
+}
+const topSet = it => doneSets(it).reduce((m, s) => (num(s.w) > num(m.w) || (num(s.w) === num(m.w) && num(s.r) > num(m.r)) ? s : m), doneSets(it)[0]);
 function vGym(r) {
   if (r.sub === 'w') return vWorkout(r.id);
   if (r.sub === 'r') return vRoutine(r.id);
-  const rs = routinesList(), hist = doneWorkouts(), cur = liveWorkout(), lim = ui.gyAll ? hist.length : 20;
+  if (r.sub === 'data') return vGymData();
+  const rs = routinesList(), cur = liveWorkout(), pick = gyPicked(), ro = pick === 'custom' ? null : get('routines', pick);
   const now_ = cur ? `<a class="nowc gy-now" href="#gym/w/${cur.id}"><span class="lab"><i></i>Now · ${esc(cur.name)}</span><span class="ti">Back to your workout</span><span class="left gy-clock" data-since="${cur.start}">${gyClock((now() - cur.start) / 1000)}</span><span class="nxt">${wStats(cur).sets} of ${wStats(cur).all} sets done</span></a>` : '';
-  const cards = rs.length ? rs.map(routineCard).join('') : `<button class="gy-rnew" data-act="gy-new-routine"><span aria-hidden="true">+</span>Make your first routine</button>`;
-  return `<div class="gym">
-  <div class="head gy-head"><h1>Gym</h1><div class="hright">${cur ? '' : '<button class="txt" data-act="gy-start-empty">Empty workout</button>'}</div></div>
+  const list = ro ? (ro.items || []).map(i => { const x = exOf(i.ex), l = lastOf(i.ex), t = l && topSet(l.it); return `<div class="gy-pv"><span class="nm">${esc(x.name)}</span><span class="gy-pt">${i.sets || 3} × ${esc(i.reps || '—')}</span><span class="gy-pl">${t ? 'Last ' + esc(setTxt(x.kind, t)) : 'New'}</span></div>`; }).join('') : '';
+  const sets = ro ? (ro.items || []).reduce((n, i) => n + (+i.sets || 3), 0) : 0;
+  const card = ro
+    ? `<div class="gy-meta"><span>${plural((ro.items || []).length, 'exercise')} · ${plural(sets, 'set')}</span><span>${lastLow(lastDone(ro.id))}</span><a href="#gym/r/${ro.id}">Edit</a></div><div class="gy-pvl">${list || '<p class="empty">No exercises yet. Tap Edit to add some.</p>'}</div>`
+    : `<div class="gy-meta"><span>Start with nothing and add exercises as you go.</span></div>`;
+  const optsHtml = rs.map(x => `<option value="${x.id}"${x.id === pick ? ' selected' : ''}>${esc(x.name || 'Untitled routine')}</option>`).join('') + `<option value="custom"${pick === 'custom' ? ' selected' : ''}>Custom workout</option>`;
+  const go = cur ? `<a class="gy-startb" href="#gym/w/${cur.id}">Back to your workout</a>` : `<button class="gy-startb" data-act="gy-go"${ro && !(ro.items || []).length ? ' disabled' : ''}>Start workout</button>`;
+  return `<div class="gym gy-main">
+  <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym')}<div class="hright"><button class="txt" data-act="gy-new-routine">New routine</button></div></div>
   ${now_}
-  <section class="gy-sec"><div class="sec-h"><h2 class="lbl">Routines</h2>${rs.length ? '<button class="txt gy-sadd" data-act="gy-new-routine">+ New routine</button>' : ''}</div><div class="gy-rcards">${cards}</div></section>
+  <section class="gy-pick">
+    <select class="gy-sel" data-act-change="gy-pick-r" aria-label="Workout">${optsHtml}</select>
+    ${card}
+    ${go}
+  </section></div>`;
+}
+
+/* the Data page: how often, how long, and how lifts are moving */
+function vGymData() {
+  const hist = doneWorkouts(), td = today(), ws = weekStart(td);
+  const inRange = (a, b) => hist.filter(w => { const d = wDay(w); return d >= a && d < b; });
+  const thisWk = inRange(ws, addDays(ws, 7));
+  const mStart = td.slice(0, 8) + '01', thisMo = inRange(mStart, addDays(td, 1));
+  const mins = l => l.reduce((n, w) => n + wStats(w).mins, 0);
+  const weeks = Array.from({ length: 12 }, (_, i) => { const a = addDays(ws, -7 * (11 - i)); return { a, n: inRange(a, addDays(a, 7)).length }; });
+  let streak = 0; for (let i = thisWk.length ? 0 : 1; ; i++) { const a = addDays(ws, -7 * i); if (inRange(a, addDays(a, 7)).length) streak++; else break; if (i > 200) break; }
+  const max = Math.max(3, ...weeks.map(w => w.n));
+  const bars = weeks.map((w, i) => `<span class="gy-wb${i === 11 ? ' td' : ''}"><i class="${w.n ? '' : 'z'}" style="height:${w.n ? Math.round(w.n / max * 84) : 3}px"></i><em>${w.n || ''}</em><b>${i === 11 ? 'This' : parseDay(w.a).getDate()}</b></span>`).join('');
+  const days = Array.from({ length: 7 }, (_, i) => { const d = addDays(ws, i), on = thisWk.some(w => wDay(w) === d); return `<span class="gy-dd${on ? ' on' : ''}${d === td ? ' td' : ''}"><b></b>${WDAY[parseDay(d).getDay()].slice(0, 1)}</span>`; }).join('');
+  /* each routine over the last 30 days */
+  const since30 = addDays(td, -29);
+  const rrows = routinesList().map(r => { const n = hist.filter(w => w.routine === r.id && wDay(w) >= since30).length; return `<div class="gy-dr"><span class="nm">${esc(r.name || 'Untitled')}</span><span class="muted">${lastLow(lastDone(r.id))}</span><b>${n}×</b></div>`; }).join('');
+  /* lifts: top set now against the top set about a month ago */
+  const seen = new Map(), cut = now() - 28 * 864e5;
+  for (const w of hist) for (const it of w.items || []) { const x = exOf(it.ex); if (x.kind !== 'w' || !doneSets(it).length) continue; const e = seen.get(it.ex) || { x, now: null, then: null }; if (!e.now) e.now = { t: topSet(it), at: w.start }; if (!e.then && w.start < cut) e.then = topSet(it); seen.set(it.ex, e); }
+  const lifts = [...seen.values()].filter(e => e.now.at > now() - 30 * 864e5).slice(0, 8).map(e => { const d = e.then ? num(e.now.t.w) - num(e.then.w) : null; return `<div class="gy-lf"><span class="nm">${esc(e.x.name)}</span><span>${esc(setTxt('w', e.now.t))}</span><em class="${d > 0 ? 'up' : ''}">${d === null ? 'New' : d > 0 ? '+' + fmtN(d) + ' ' + unit() : d < 0 ? fmtN(d) + ' ' + unit() : 'Same'}</em></div>`; }).join('');
+  const lim = ui.gyAll ? hist.length : 12;
+  return `<div class="gym gy-data">
+  <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym/data')}</div>
+  <div class="gy-nums4"><span><b>${thisWk.length}</b>workouts this week</span><span><b>${thisMo.length}</b>this month</span><span><b>${fmtDur(mins(thisWk)) || '0 min'}</b>trained this week</span><span><b>${streak}</b>${streak === 1 ? 'week' : 'weeks'} in a row</span></div>
+  <div class="gy-dg">
+    <section class="pnl gy-dp gy-pw"><div class="ph"><h2 class="lbl">Workouts per week</h2></div><div class="gy-wbars">${bars}</div><div class="gy-days7">${days}</div></section>
+    <section class="pnl gy-dp gy-pl2"><div class="ph"><h2 class="lbl">Lifts</h2><span class="muted small">vs a month ago</span></div>${lifts || '<p class="empty">Lifts show up after your first workout.</p>'}</section>
+    <section class="pnl gy-dp gy-pr2"><div class="ph"><h2 class="lbl">Routines</h2><span class="muted small">last 30 days</span></div>${rrows || '<p class="empty">No routines yet.</p>'}</section>
+  </div>
   <section class="gy-sec"><div class="sec-h"><h2 class="lbl">History</h2><span class="muted small">${hist.length ? plural(hist.length, 'workout') : ''}</span></div><div class="gy-hl">${historyBlock(hist.slice(0, lim))}</div>${hist.length > lim ? `<button class="txt gy-more" data-act="gy-all">Show all ${hist.length}</button>` : ''}</section>
   </div>`;
 }
@@ -1383,7 +1433,7 @@ function finishWorkout(id) {
   const w = D.workouts[id]; if (!w) return;
   w.items = (w.items || []).map(it => ({ ...it, sets: it.sets.filter(s => s.done) })).filter(it => it.sets.length);
   if (!w.items.length) { patch('workouts', id, { deleted: true }); go('#gym'); toast('Nothing was ticked, so the workout was not saved'); return; }
-  w.end = now(); put('workouts', w); go('#gym'); const st = wStats(w); toast(`Saved: ${fmtDur(st.mins)}, ${plural(st.sets, 'set')}`);
+  w.end = now(); ui.gyPick = ''; saveUi(); put('workouts', w); go('#gym'); const st = wStats(w); toast(`Saved: ${fmtDur(st.mins)}, ${plural(st.sets, 'set')}`);
 }
 function moveItem(list, i, d) { const j = i + d; if (j < 0 || j >= list.length) return false; [list[i], list[j]] = [list[j], list[i]]; return true; }
 function gymClick(a) {
@@ -1391,6 +1441,7 @@ function gymClick(a) {
   switch (a.dataset.act) {
     case 'gy-start': closeSheet(); startWorkout(id); return true;
     case 'gy-start-empty': startWorkout(''); return true;
+    case 'gy-go': { const p = gyPicked(); startWorkout(p === 'custom' ? '' : p); return true; }
     case 'gy-new-routine': newRoutine(); return true;
     case 'gy-all': ui.gyAll = true; saveUi(); renderView(); return true;
     case 'gy-done': gyDone(a); return true;
@@ -1510,6 +1561,7 @@ document.addEventListener('change', e => {
   const act = t.dataset.actChange;
   if (act === 'ev-allday') { t.closest('form').classList.toggle('allday', t.checked); return; }
   if (act === 'g-cal') { ui.gHide = Object.assign({}, ui.gHide, { [t.dataset.c]: !t.checked }); saveUi(); return; }
+  if (act === 'gy-pick-r') { ui.gyPick = t.value; saveUi(); renderView(); return; }
   if (act === 'g-default') { ui.gDefault = t.value; saveUi(); return; }
   if (act === 'move') { const p = D.projects[t.dataset.id]; const col = live('projects').filter(x => x.status === t.value); patch('projects', p.id, { status: t.value, order: Math.max(0, ...col.map(x => x.order || 0)) + 10 }, { view: true }); toast(`Moved to ${ST[t.value]}`); }
   if (act === 'import') importFile(t.files[0]);
