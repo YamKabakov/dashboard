@@ -1206,6 +1206,7 @@ document.addEventListener('keydown', e => {
   if (b && b._sel && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); openMenu(b); }
 }, true);
 addEventListener('resize', () => closeMenu());
+matchMedia('(max-width: 820px)').addEventListener('change', () => { const r = route(); if (r.v === 'gym' && r.sub === 'data') renderView(); });
 document.addEventListener('scroll', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
 new MutationObserver(() => { if ($('select:not(.nsel)')) enhanceSelects(); }).observe(document.body, { childList: true, subtree: true });
 
