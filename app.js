@@ -802,7 +802,7 @@ function vHome() {
     <section class="pnl htodo"><div class="ph"><h2>To do</h2><span class="c">${todoN || ''}</span></div>${todo || '<p class="empty">Nothing due. Add a to-do below.</p>'}<form class="line-add" data-form="todo"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a to-do" autocomplete="off"></form></section>
     <div class="hside">
       <section class="pnl hproj"><div class="ph"><h2>Projects</h2><span class="c">${doing.length ? 'in motion' : ''}</span><a class="more" href="#projects">All</a></div>${proj.length ? proj.map(p => { const l = projLine(p); return `<a class="pj" href="#p/${p.id}">${ring(p.id, true) || '<svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg>'}<span class="tx"><span class="nm">${esc(p.name || 'Untitled')}</span><span class="nx${l.late ? ' late' : ''}">${esc(l.t)}</span></span></a>`; }).join('') : '<p class="empty">No projects yet.</p>'}</section>
-      <section class="pnl hideas"><div class="ph"><h2>Latest ideas</h2><a class="more" href="#ideas">All</a></div>${ideas.map(i => `<a class="irow${i.audio ? ' vrow' : ''}" href="#ideas">${i.audio ? icon('mic', 'ic vmic') : ''}${esc(i.text || (i.audio ? voiceName(i) : 'Untitled idea'))}</a>`).join('')}${ideaAddLine()}</section>
+      <section class="pnl hideas"><div class="ph"><h2>Latest ideas</h2><a class="more" href="#ideas">All</a></div>${ideas.map(i => `<a class="irow${i.audio ? ' vrow' : ''}" href="#ideas">${i.audio ? icon('mic', 'ic vmic') : ''}<span class="it">${esc(i.text || (i.audio ? voiceName(i) : 'Untitled idea'))}</span></a>`).join('')}${ideaAddLine()}</section>
     </div>
     ${up.length ? `<section class="pnl hsoon"><div class="ph"><h2>Coming up</h2><a class="more" href="#calendar">Calendar</a></div>${up.slice(0, 8).map(x => x.html).join('')}</section>` : ''}
   </div>
@@ -938,9 +938,9 @@ const recLine = () => `<div class="rec"><span class="rd"></span><span class="tm"
 const voiceName = i => `Voice idea · ${relDay(ymd(new Date(i.createdAt || now())))} ${fmtT(i.createdAt || now())}`;
 function ideaRow(i) {
   const acts = `<span class="acts"><button class="txt" data-act="idea-to-project" data-id="${i.id}">Make project</button><button class="ibtn sm" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span>`;
-  if (!i.audio) return `<li data-idea="${i.id}" data-sdel="idea|${i.id}">${i.notes ? `<span class="ib"><input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea"><textarea class="bare inote ta" rows="1" data-bind="ideas|${i.id}|notes" aria-label="More about the idea">${esc(i.notes)}</textarea></span>` : `<input type="text" class="bare" value="${esc(i.text)}" data-bind="ideas|${i.id}|text" aria-label="Idea">`}${acts}</li>`;
+  if (!i.audio) return `<li data-idea="${i.id}" data-sdel="idea|${i.id}">${i.notes ? `<span class="ib"><textarea class="bare ta one" rows="1" data-bind="ideas|${i.id}|text" aria-label="Idea">${esc(i.text)}</textarea><textarea class="bare inote ta" rows="1" data-bind="ideas|${i.id}|notes" aria-label="More about the idea">${esc(i.notes)}</textarea></span>` : `<textarea class="bare ta one" rows="1" data-bind="ideas|${i.id}|text" aria-label="Idea">${esc(i.text)}</textarea>`}${acts}</li>`;
   const on = playing === i.id && player && !player.paused;
-  return `<li class="vi" data-idea="${i.id}" data-sdel="idea|${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><input type="text" class="bare" value="${esc(i.text)}" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea"><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span></span>${acts}</li>`;
+  return `<li class="vi" data-idea="${i.id}" data-sdel="idea|${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><textarea class="bare ta one" rows="1" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea">${esc(i.text)}</textarea><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span></span>${acts}</li>`;
 }
 const waveHtml = (w, cls = '') => `<span class="wave ${cls}">${String(w || '3'.repeat(32)).split('').map(c => `<i style="height:${(2 + (+c || 1) * 1.55).toFixed(1)}px"></i>`).join('')}</span>`;
 /* keep play buttons and the played part of each waveform up to date without redrawing the page */
@@ -1218,7 +1218,8 @@ document.addEventListener('keydown', e => {
   const b = e.target.closest ? e.target.closest('button.sel') : null;
   if (b && b._sel && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); openMenu(b); }
 }, true);
-addEventListener('resize', () => closeMenu());
+let growW = innerWidth;
+addEventListener('resize', () => { closeMenu(); if (innerWidth !== growW) { growW = innerWidth; $$('textarea.ta').forEach(grow); } });
 matchMedia('(max-width: 820px)').addEventListener('change', () => { const r = route(); if (r.v === 'gym' && r.sub === 'data') renderView(); });
 document.addEventListener('scroll', e => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
 new MutationObserver(() => { if ($('select:not(.nsel)')) enhanceSelects(); }).observe(document.body, { childList: true, subtree: true });
@@ -1632,6 +1633,7 @@ document.addEventListener('change', e => {
 function bindWrite(t) {
   const [c, id, f] = t.dataset.bind.split('|'), x = D[c][id]; if (!x) return;
   let v = t.value;
+  if (t.matches('textarea.one') && /[\r\n]/.test(v)) { const pos = t.selectionStart; v = v.replace(/\s*[\r\n]+\s*/g, ' '); t.value = v; t.setSelectionRange(pos, pos); grow(t); }
   if (f === 'repo' || f === 'link') v = v.trim();
   if (c === 'steps' && f === 'project') touchProject(x.project);
   x[f] = v; x.updatedAt = now(); if (c === 'steps') touchProject(x.project);
@@ -1829,6 +1831,7 @@ document.addEventListener('keydown', e => {
   const t = e.target && e.target.matches ? e.target : document.body;
   if (e.key === 'Escape' && ghost) { e.preventDefault(); closeGhost(); return; }
   if (e.key === 'Escape') { if (sheet) { e.preventDefault(); closeSheet(); return; } if (t.matches('input,textarea,select')) { t.blur(); return; } }
+  if (e.key === 'Enter' && t.matches('textarea.one') && !e.isComposing) { e.preventDefault(); t.blur(); return; }
   if (e.key === 'Enter' && t.matches('input.gy-in')) { e.preventDefault(); const all = $$('input.gy-in', view), n = all[all.indexOf(t) + 1]; if (n && (!t.dataset.gy || n.closest('.gy-set') === t.closest('.gy-set'))) n.focus(); else t.blur(); return; }
   if (t.matches('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) {
     if (t.id === 'q' && e.key === 'Enter') { const a = $('#folders a.folder'); if (a) { go(a.getAttribute('href')); t.value = ''; t.blur(); renderSide(); } }

@@ -254,9 +254,10 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 details.note summary{cursor:pointer}
 /* ideas */
 .ideas{list-style:none;margin:0;padding:0}
-.ideas li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.ideas li{display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--line)}
 .ideas .bare{border:0;min-height:44px;font-size:15px}
-.ideas .acts{display:flex;align-items:center;gap:4px;flex:none}
+.ideas textarea.bare{display:block;resize:none;overflow:hidden;line-height:1.4;padding:11px 0;background:none;overflow-wrap:anywhere}
+.ideas .acts{display:flex;align-items:center;gap:4px;flex:none;margin-top:5px}
 
 /* sheet */
 #sheet-wrap{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
@@ -347,7 +348,8 @@ button.nowc:hover{box-shadow:inset 0 0 0 1px var(--faint)}
 .pj .tx{display:flex;flex-direction:column;flex:1;min-width:0}
 .pj .nm{font-size:14px;font-weight:600}
 .pj .nx{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.irow{display:block;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow{display:block;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--ink);text-decoration:none}
+.irow .it{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:1}
 .irow:hover{color:var(--ink2)}
 .urow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .urow:last-child{border-bottom:0}
@@ -447,7 +449,8 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 .kpane>.sh-form>.sh-acts{margin-top:auto}
 
 /* voice ideas */
-.ideas li.vi{gap:12px;padding:8px 0}
+.ideas li.vi{gap:12px;padding:8px 0;align-items:center}
+.ideas li.vi .acts{margin-top:0}
 .vi .play{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
 .vi .play .ic{width:14px;height:14px;margin-left:1px}
 .vi .play.busy{opacity:.5}
@@ -500,6 +503,7 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 /* an idea with more written under it */
 .ideas .ib{flex:1;min-width:0;display:flex;flex-direction:column;padding:6px 0}
 .ideas .ib .bare{min-height:0;padding:2px 0}
+.ideas .ib textarea.one{padding:5px 0 2px}
 .ideas .inote{font-size:13.5px;color:var(--ink2);resize:none;border:0;background:none;font-family:inherit;line-height:1.4;padding:0;width:100%;outline:0}
 
 /* gym */
