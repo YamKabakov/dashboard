@@ -500,7 +500,7 @@ function gNorm(e, c) {
   if (allDay) { d0 = e.start.date; d1 = addDays(e.end?.date || addDays(d0, 1), -1); if (d1 < d0) d1 = d0; s = dayMs(d0); en = dayMs(addDays(d1, 1)); }
   else { s = Date.parse(e.start.dateTime); en = Date.parse(e.end?.dateTime || e.start.dateTime); if (!(en > s)) en = s + 1; d0 = ymd(new Date(s)); d1 = ymd(new Date(en - 1)); }
   const color = (e.colorId && G.colors?.[e.colorId]?.background) || c.color;
-  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write, rec: !!e.recurringEventId };
+  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write || e.eventType === 'fromGmail', gm: e.eventType === 'fromGmail', rec: !!e.recurringEventId };
 }
 function gRange() {
   const a = calAnchor(), f = parseDay(a); f.setDate(1); f.setMonth(f.getMonth() - 1);
@@ -664,7 +664,7 @@ function renderView() {
   const cv = r.v === 'calendar' ? ui.calView || 'month' : '';
   if (cv === 'week' || cv === 'day') {
     const key = cv + '|' + calAnchor();
-    if (key !== lastCalScroll) { lastCalScroll = key; const tgt = $('.nowl', view) || $('.wkb .blk, .dtl .blk', view); if (tgt && tgt.scrollIntoView) { const rc = tgt.getBoundingClientRect(); if (rc.bottom > innerHeight - 90 || rc.top < 0) tgt.scrollIntoView({ block: 'center' }); } }
+    if (key !== lastCalScroll) { lastCalScroll = key; $('#main').scrollTop = 0; scrollTo(0, 0); }
   } else lastCalScroll = '';
 }
 var lastCalScroll = '';
@@ -699,7 +699,7 @@ function taskRow(s, showProject, o = {}) {
   if (s.notes) sub.push('Notes');
   if (safeUrl(s.link)) sub.push('Link');
   const tm = o.cur ? 'doing' : s.due ? (isLate(s) ? lateTxt(s) : dueLabel(s.due, s.time)) : '';
-  return `<li class="task${s.done ? ' done' : ''}${o.cur ? ' cur' : ''}${o.now ? ' now' : ''}" data-id="${s.id}" data-sdel="step|${s.id}"${p ? ` style="--c:${esc(pColor(p))}"` : ''}>${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}">${o.now ? '<small class="nl"><i></i>DOING</small>' : ''}<span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${tm ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(tm)}</span>` : ''}</li>`;
+  return `<li class="task${s.done ? ' done' : ''}${o.cur ? ' cur' : ''}" data-id="${s.id}" data-sdel="step|${s.id}"${p ? ` style="--c:${esc(pColor(p))}"` : ''}>${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${tm ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(tm)}</span>` : ''}</li>`;
 }
 const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -929,13 +929,13 @@ function vProject({ id }) {
   if (!p) return `<div class="empty">This project doesn't exist or was deleted. <a href="#projects">Back to Flow</a></div>`;
   const steps = projSteps(id), open = steps.filter(s => !s.done), done = steps.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const links = (p.links || []).map(l => { const u = safeUrl(l.u); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${icon(linkIcon(u), 'li')}${esc(l.t || hostOf(u))}</a>` : ''; }).join('');
-  const inbox = id === INBOX, c = inbox ? '' : pColor(p), isNow = !inbox && p.status === 'doing', show = ui.showDone[id];
+  const inbox = id === INBOX, c = inbox ? '' : pColor(p), show = ui.showDone[id];
   return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Flow</a>${inbox ? '' : `<button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button>`}</div>
   ${inbox ? '<h1 class="ptitle">Inbox</h1><p class="psub">To-dos that are not part of a project.</p>' : `<div class="pt"><i style="background:${esc(c)}"></i><input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off"></div>
   ${links ? `<div class="links">${links}</div>` : ''}
   <div class="mini" role="group" aria-label="Stage">${[['someday', ''], ['next', 'next'], ['doing', 'now'], ['done', 'done']].map(([k, d]) => `<button class="${p.status === k ? 'on' : ''}" data-act="p-move" data-id="${id}" data-v="${k}"${p.status === k ? ' aria-pressed="true"' : ''}>${stDot(d)}${FL[k]}</button>`).join('')}</div>`}
   <div class="lbl2">TO DO<span>${open.length || ''}</span></div>
-  <ul class="tasks" data-steps="${id}" style="--c:${esc(c || 'var(--ink)')}">${open.map((s, i) => taskRow(s, false, { now: isNow && i === 0 })).join('')}</ul>
+  <ul class="tasks" data-steps="${id}" style="--c:${esc(c || 'var(--ink)')}">${open.map(s => taskRow(s)).join('')}</ul>
   <form class="line-add" data-form="step" data-id="${id}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a task" autocomplete="off"></form>
   ${done.length ? `<button class="lbl2 fold" data-act="toggle-done" data-id="${id}">DONE<span>${done.length} · ${show ? 'hide' : 'show'}</span></button>${show ? `<ul class="tasks">${done.map(s => taskRow(s)).join('')}</ul>` : ''}` : ''}`;
 }
@@ -1036,7 +1036,7 @@ function eventForm(o, preset) {
     <label class="fld"><span>Where</span><input type="text" name="w" value="${esc(f.place)}" placeholder="Optional" autocomplete="off"${dis}></label>
     ${isNew && cals.length ? `<label class="fld"><span>Calendar</span><select name="c">${opts(cals.map(c => [c.id, c.name, c.color]), (cals.find(c => c.id === ui.gDefault) || cals.find(c => c.primary) || cals[0]).id)}</select></label>` : ''}
     <textarea class="sh-notes ta" rows="2" name="n" placeholder="Notes" aria-label="Notes"${dis}>${esc(f.notes)}</textarea>
-    ${o && o.src === 'g' ? `<p class="small muted">${esc(calName || 'Google Calendar')}${o.rec ? ' · repeats, changes apply to this day only' : ''}${ro ? ' · read only' : ''}</p>` : ''}
+    ${o && o.src === 'g' ? `<p class="small muted">${esc(calName || 'Google Calendar')}${o.rec ? ' · repeats, changes apply to this day only' : ''}${o.gm ? ' · added from Gmail, edit it in Google Calendar' : ro ? ' · read only' : ''}</p>` : ''}
     ${loc && loc.toGoogle ? '<p class="small muted">Goes to Google Calendar next time it connects.</p>' : ''}
     ${o && o.src === 'l' && o.rep ? '<p class="small muted">Repeats. Changes apply to every day it repeats.</p>' : ''}
     <div class="sh-acts">${o && !ro ? `<button type="button" class="txt danger" data-act="del-event" data-k="${esc(o.key)}">Delete</button>` : '<span></span>'}${ro ? '' : `<button class="txt strong">${isNew ? 'Add event' : 'Save'}</button>`}</div></form>`;
@@ -1095,7 +1095,7 @@ function syncBody() {
     <p class="small ${sync$.state === 'error' ? 'late' : 'muted'}" id="set-msg"${sync$.msg && s.tone !== 'ok' ? '' : ' hidden'}>${esc(sync$.msg)}</p>
     <div class="sacts"><button type="button" class="strong" data-act="sync-now">Sync now</button><button type="button" class="danger" data-act="mac-off">Disconnect</button></div>`;
 }
-function gBody() {
+function gSetBody() {
   const g = stG();
   if (!g.on) return steps(G_STEPS());
   return `${G.err ? `<p class="small late">${esc(G.err)}</p>` : ''}
@@ -1105,21 +1105,23 @@ function gBody() {
 }
 function setSheet(kind) {
   if (kind === 'set-sync') { const s = stSync(); return `<div class="grab"></div><h3>Mac sync</h3>${s.on ? '' : '<p class="small muted ssub">One-time setup on your Mac. Nothing goes to the cloud.</p>'}${syncBody()}`; }
-  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">One-time setup. Your calendar stays between this device and Google.</p>'}${gBody()}`; }
+  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">One-time setup. Your calendar stays between this device and Google.</p>'}${gSetBody()}`; }
   return '';
 }
 
 /* one list: every setting is a row, Mac sync and Google open a sheet */
 function vSettings() {
   const s = stSync(), g = stG();
-  return `${setHead()}<div class="settings"><div class="srows">
+  return `${setHead()}<div class="settings"><div class="scard"><div class="sk">CONNECTED</div>
     <button type="button" class="srow" data-act="set-open" data-k="set-sync"><span class="sl">Mac sync</span><span class="sv2">${sdot(s.tone, 1)}<span class="js-sst">${esc(s.line)}</span></span>${chv()}</button>
     <button type="button" class="srow" data-act="set-open" data-k="set-g"><span class="sl">Google Calendar</span><span class="sv2">${sdot(g.tone)}${esc(g.line)}</span>${chv()}</button>
+  </div><div class="lbl2">THE APP</div><div class="srows">
     <div class="srow"><span class="sl">Open to</span>${openChoice()}</div>
     <div class="srow"><span class="sl">Week starts</span>${wkChoice()}</div>
     <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
     <div class="srow"><span class="sl">Look</span>${themeChoice()}</div>
-    <div class="srow"><span class="sl">Backup</span>${backupBtns()}</div>
+  </div><div class="lbl2">YOUR DATA</div><div class="srows">
+    <div class="srow"><span class="sl">Backup file</span>${backupBtns()}</div>
   </div>${installLine()}${keysLine()}</div>`;
 }
 /* ---------- custom dropdowns: the native select stays hidden and keeps the value ---------- */
