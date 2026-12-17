@@ -121,52 +121,6 @@ section.grp>p{margin:0 0 18px;color:var(--ink2);font-size:15px}
 .lock .pr{position:absolute;inset:-4px;width:76px;height:76px;transform:rotate(-90deg)}
 .lock .pr circle{fill:none;stroke-width:3}
 .ringt{font:700 7.4px Inter,sans-serif;letter-spacing:.09em;fill:var(--bg)}
-/* Flow style (matches the app redesign) */
-:root{--bg:#fff;--panel:#f5f5f3;--ink:#121212;--ink2:#565656;--mute:#9b9b9b;--line:#ececec;--hov:#f5f5f3;--faint:#e4e4e1;--page:#e9e9e6;--soft:#f0f0ed}
-body{font-size:15px}
-.pick{background:var(--soft);color:var(--ink)}
-.pick b{opacity:1;color:var(--mute);letter-spacing:.06em;font-size:12px}
-.pick .nums span{background:#fff}
-.cap .n{border-radius:11px}
-.ph{border-radius:44px}
-.sb{height:44px;align-items:flex-end;padding:0 26px 6px 32px;font-size:15px}
-.sb i{width:auto;height:auto;background:none;border-radius:0;display:inline-flex;gap:5px;align-items:center}
-.sb i b{display:inline-block;width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative;opacity:.9}
-.sb i b::after{content:"";position:absolute;inset:1.5px;right:5px;background:currentColor;border-radius:1.5px}
-.sb i u{display:inline-block;width:17px;height:11px;background:linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px,currentColor 5px 8px,transparent 8px 10px,currentColor 10px 13px,transparent 13px 15px,currentColor 15px);clip-path:polygon(0 100%,100% 0,100% 100%)}
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding:9px 4px 22px;color:#b3b3b3}
-.tabs a{display:grid;justify-items:center;gap:3px;font-size:10.5px;font-weight:600}
-.tabs a.on{color:var(--ink)}
-.tabs .add{width:46px;height:46px;border-radius:15px;background:var(--ink);color:#fff;display:grid;place-items:center;justify-self:center;margin-top:-4px}
-.tabs .ic{width:22px;height:22px}
-.tsw{gap:14px;margin:2px 0 12px}
-.tsw b,.tsw span{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
-.tsw span{color:#cfcfcc}
-.wt{font-size:28px;font-weight:800;letter-spacing:-.03em}
-.pbar .bk{font-weight:500}
-.rowh{align-items:center;margin:0 0 2px}
-.rowh>b:not([style]),.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.rowh>b:not([style]){display:flex;align-items:center;gap:7px}
-.rowh>span{font-size:12.5px}
-.hr{margin:18px 0 12px}
-/* top card, soft gray */
-.nx{border-radius:24px;background:var(--soft);padding:18px 18px 16px;margin:0 0 6px}
-.nx .k{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.06em;color:#8d8d8a}
-.nx .k b{color:#d9483b;letter-spacing:0}
-.nx h3{font-size:30px;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px;line-height:1.1}
-.nx .w{font-size:14px;color:#6a6a66;font-weight:500}
-.nx .btn{margin-top:16px}
-.nx .aft{margin-top:14px;border-top:1px solid rgba(0,0,0,.09);padding-top:11px;font-size:13.5px;color:#6a6a66}
-.nx .aft b{color:#262626;font-weight:600}
-.swl{margin-top:12px}
-.miss1{margin:0 0 10px}
-/* Flow dot language for the switch list */
-.sw button{padding:12px 2px;grid-template-columns:16px minmax(0,1fr) auto;gap:12px}
-.sw button i{order:-1;width:16px;height:16px;border:1.8px solid #c4c4c4;background:none}
-.sw button b{font-weight:500;font-size:15.5px}
-.sw button.on i{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px #fff}
-.sw button.on i::after{display:none}
-.sw button.on b{font-weight:600}
 footer{max-width:1240px;margin:0 auto;padding:12px 20px 60px;color:var(--mute);font-size:13px}
 header.top .pick p{color:inherit}
 .aim{font-size:12.5px;color:var(--ink2);margin:2px 0 6px}
@@ -292,6 +246,52 @@ header.top .pick p{color:inherit}
 .hist div:last-child{border-bottom:0}
 .hist span{color:var(--mute);font-size:13px}
 .hist em{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--red)}
+/* Flow style (matches the app redesign) */
+:root{--bg:#fff;--panel:#f5f5f3;--ink:#121212;--ink2:#565656;--mute:#9b9b9b;--line:#ececec;--hov:#f5f5f3;--faint:#e4e4e1;--page:#e9e9e6;--soft:#f0f0ed}
+body{font-size:15px}
+.pick{background:var(--soft);color:var(--ink)}
+.pick b{opacity:1;color:var(--mute);letter-spacing:.06em;font-size:12px}
+.pick .nums span{background:#fff}
+.cap .n{border-radius:11px}
+.ph{border-radius:44px}
+.sb{height:44px;align-items:flex-end;padding:0 26px 6px 32px;font-size:15px}
+.sb i{width:auto;height:auto;background:none;border-radius:0;display:inline-flex;gap:5px;align-items:center}
+.sb i b{display:inline-block;width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative;opacity:.9}
+.sb i b::after{content:"";position:absolute;inset:1.5px;right:5px;background:currentColor;border-radius:1.5px}
+.sb i u{display:inline-block;width:17px;height:11px;background:linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px,currentColor 5px 8px,transparent 8px 10px,currentColor 10px 13px,transparent 13px 15px,currentColor 15px);clip-path:polygon(0 100%,100% 0,100% 100%)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;padding:9px 4px 22px;color:#b3b3b3}
+.tabs a{display:grid;justify-items:center;gap:3px;font-size:10.5px;font-weight:600}
+.tabs a.on{color:var(--ink)}
+.tabs .add{width:46px;height:46px;border-radius:15px;background:var(--ink);color:#fff;display:grid;place-items:center;justify-self:center;margin-top:-4px}
+.tabs .ic{width:22px;height:22px}
+.tsw{gap:14px;margin:2px 0 12px}
+.tsw b,.tsw span{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.tsw span{color:#cfcfcc}
+.wt{font-size:28px;font-weight:800;letter-spacing:-.03em}
+.pbar .bk{font-weight:500}
+.rowh{align-items:center;margin:0 0 2px}
+.rowh>b:not([style]),.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.rowh>b:not([style]){display:flex;align-items:center;gap:7px}
+.rowh>span{font-size:12.5px}
+.hr{margin:18px 0 12px}
+/* top card, soft gray */
+.nx{border-radius:24px;background:var(--soft);padding:18px 18px 16px;margin:0 0 6px}
+.nx .k{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.06em;color:#8d8d8a}
+.nx .k b{color:var(--ink2);letter-spacing:0;font-weight:600}
+.nx h3{font-size:30px;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px;line-height:1.1}
+.nx .w{font-size:14px;color:#6a6a66;font-weight:500}
+.nx .btn{margin-top:16px}
+.nx .aft{margin-top:14px;border-top:1px solid rgba(0,0,0,.09);padding-top:11px;font-size:13.5px;color:#6a6a66}
+.nx .aft b{color:#262626;font-weight:600}
+.swl{margin-top:12px}
+.miss1{margin:0 0 10px}
+/* Flow dot language for the switch list */
+.sw button{padding:10px 2px;grid-template-columns:16px minmax(0,1fr) auto;gap:12px}
+.sw button i{order:-1;width:16px;height:16px;border:1.8px solid #c4c4c4;background:none}
+.sw button b{font-weight:500;font-size:15.5px}
+.sw button.on i{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px #fff}
+.sw button.on i::after{display:none}
+.sw button.on b{font-weight:600}
 </style>
 </head>
 <body>
@@ -352,8 +352,7 @@ ${tsw('gym')}
 <div class="nx"><div class="k"><span>TODAY · THU DEC 17</span></div><h3 id="t2">Pull</h3><button class="btn" id="b2">Start Pull</button></div>
 <p class="lbl" style="margin:16px 0 0">Switch to</p>
 <div class="sw" id="sw2">${SW.map((r, i) => `<button class="${i ? '' : 'on'}" data-n="${r[0]}" data-l="${r[2]}"><i></i><b>${r[0]}</b><span>${r[1]}</span></button>`).join('')}</div>
-<div class="hr" style="margin:8px 0 12px"></div>
-<div class="rowh"><b>This week</b><span><b>2</b> of 4 planned</span></div>
+<div class="hr" style="margin:4px 0 0"></div>
 ${week(['k', 'silver', 'rest', 'missP', 'tdP', 'rest', 'L'], 'td2')}`);
 
 /* 3 plan */
