@@ -386,7 +386,7 @@ body{font-size:15px}
 .rc.nw button+button{border-left:1.5px solid #e2e2de}
 .rc.nw .ic{width:24px;height:24px;margin-bottom:8px}
 .rc.nw b{font-size:19px;font-weight:800;letter-spacing:-.02em}
-.rc.nw span{font-size:12.5px;color:#6a6a66;font-weight:500}
+.rc.nw span{font-size:12.5px;color:#6a6a66;font-weight:500;white-space:nowrap}
 .mini .sil{fill:#e2e2de}
 .mini .mm{fill:var(--ink);stroke:var(--soft);stroke-width:1.6}
 .dt2{display:flex;gap:6px;justify-content:center;margin:12px 0 12px}
@@ -470,7 +470,7 @@ const sheet1 = `<div class="ov" id="ov1"><div class="shx"><div class="grab"></di
 const rcard = (n, i) => `<div class="rc"><div class="rh"><h3>${n}${i ? '' : '<i class="dt" title="Planned today"></i>'}</h3><p>${RT[n].length} exercises</p></div><button class="rx" data-n="${n}">${RT[n].slice(0, 3).map(e => `<span>${e[0]}</span>`).join('')}<span class="more">+${RT[n].length - 3} more${ic('chev')}</span></button>${mini(MINI[n])}</div>`;
 const s1 = () => phone(`
 <div class="tbar">${tsw('gym')}<div class="hic"><button aria-label="Plan week">${ic('calendar')}</button></div></div>
-<div class="car" id="carD">${RN.map(rcard).join('')}<div class="rc nw"><button>${ic('bolt')}<b>Custom</b><span>Pick as you go</span></button><button>${ic('listplus')}<b>New routine</b><span>Save one you repeat</span></button></div></div>
+<div class="car" id="carD">${RN.map(rcard).join('')}<div class="rc nw"><button>${ic('bolt')}<b>Custom</b><span>Pick as you go</span></button><button>${ic('listplus')}<b>New routine</b><span>Build one to reuse</span></button></div></div>
 <div class="dt2" id="dtD">${[0, 1, 2, 3, 4].map(i => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
 <button class="btn" id="bD">Start Legs</button>
 <div class="hr"></div>
