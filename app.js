@@ -152,7 +152,7 @@ function setSync(state, msg = '') {
   if (state === 'ok') store.set('ws-last', sync$.at);
   const text = SYNC_TEXT()[state];
   for (const el of [$('#sync-side'), $('#sync-top')]) { el.className = 'sync ' + state; el.textContent = text; el.title = msg || text; }
-  const s = $('#set-status'); if (s) s.textContent = state === 'local' && !cfg.mac ? 'Not set up' : text;
+  const st = stSync(); for (const e of $$('.js-sst')) e.textContent = st.line; for (const e of $$('.js-sdot')) e.className = 'sdot js-sdot ' + st.tone;
   const n = $('#set-msg'); if (n) { n.textContent = state === 'error' || state === 'offline' ? msg : ''; n.hidden = !n.textContent; n.className = 'small ' + (state === 'error' ? 'late' : 'muted'); }
 }
 for (const el of [$('#sync-side'), $('#sync-top')]) el.addEventListener('click', () => { if (!cfg.mac) location.hash = '#settings'; else { store.set('ws-sent', ''); sync(); } });
@@ -656,6 +656,7 @@ function renderView() {
   document.title = title + ' · Dashboard';
   view.innerHTML = fn(r);
   closeMenu(); enhanceSelects(view);
+  if (sheet && String(sheet.kind).startsWith('set-')) renderSheet();
   $$('textarea.ta', view).forEach(grow);
   const cv = r.v === 'calendar' ? ui.calView || 'month' : '';
   if (cv === 'week' || cv === 'day') {
@@ -951,6 +952,7 @@ function closeSheet() { if (!sheet) return; sheet = null; addPreset = null; $('#
 function renderSheet() {
   if (!sheet) return;
   const el = $('#sheet'), { kind, id } = sheet;
+  if (kind.startsWith('set-')) { el.innerHTML = setSheet(kind); enhanceSelects(el); return; }
   if (kind === 'task') {
     const s = get('steps', id); if (!s) return closeSheet();
     const u = safeUrl(s.link);
@@ -1043,51 +1045,73 @@ function listOpts(sel) {
   const ps = live('projects').filter(p => p.status !== 'done' || p.id === sel).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
   return opts([[INBOX, 'Inbox'], ...ps.map(p => [p.id, p.name || 'Untitled'])], sel || INBOX);
 }
-function gSettings() {
-  const on = gOn(), cals = G.cache.cals;
-  return `<section class="sec"><div class="sec-h"><h2>Google Calendar</h2><span class="small muted">${on ? (gValid() ? 'Connected' : 'Connected, needs a tap to update') : 'Not connected'}</span></div>
-    <form class="form" data-form="gcfg"><label>Client ID<input type="text" name="gc" value="${esc(cfg.gClient || '')}" placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
-    <div class="row"><button class="txt strong">Save</button>${cfg.gClient ? `<button type="button" class="txt" data-act="g-auth" data-first="1">${on ? 'Reconnect' : 'Connect Google'}</button>` : ''}${on ? '<button type="button" class="txt danger" data-act="g-off">Disconnect</button>' : ''}</div></form>
-    ${on && cals.length ? `<div class="cals"><p class="small muted">Calendars to show</p>${cals.filter(c => c.selected).map(c => `<label class="calrow"><input type="checkbox" class="ck" data-act-change="g-cal" data-c="${esc(c.id)}"${(ui.gHide || {})[c.id] ? '' : ' checked'}><i style="background:${esc(c.color)}"></i>${esc(c.name)}</label>`).join('')}
-      <label class="fld"><span>New events</span><select data-act-change="g-default">${opts(cals.filter(c => c.write && c.selected).map(c => [c.id, c.name, c.color]), ui.gDefault || (cals.find(c => c.primary) || {}).id)}</select></label></div>` : ''}
-    ${G.err ? `<p class="small late">${esc(G.err)}</p>` : ''}
-    <details class="note"><summary><b>One-time setup for the Client ID</b></summary><ol>
-      <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> with your Google account and create a project, any name.</li>
-      <li>Turn on the <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> for it.</li>
-      <li>Under Google Auth Platform, set up the consent screen: External, app name Dashboard, your email. Under Audience, add your own Gmail as a test user.</li>
-      <li>Under Clients, create a client: Web application. Authorized JavaScript origin: <b>${esc(location.origin)}</b>.</li>
-      <li>Copy the Client ID, paste it above, Save, then Connect Google.</li></ol>
-      <p>Your calendar never goes through anyone else. The sign-in stays on this device and lasts about an hour, then the app asks for one tap.</p></details></section>`;
+/* ---------- settings, phone first ---------- */
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const SYNC_CMD = 'git clone https://github.com/YamKabakov/dashboard.git ~/dashboard && node ~/dashboard/sync/server.js setup';
+function stSync() {
+  const on = !!(cfg.mac && cfg.code), s = sync$.state;
+  return { on, tone: !on ? 'off' : s === 'ok' ? 'ok' : s === 'error' ? 'err' : s === 'offline' ? 'warn' : 'mid', line: on ? SYNC_TEXT()[s] : 'Not set up' };
 }
-function syncSettings() {
-  const on = !!(cfg.mac && cfg.code), bad = sync$.state === 'error' || sync$.state === 'offline';
-  const msg = on && bad ? sync$.msg : '';
-  return `<details class="sec syncd"${!on || sync$.state === 'error' ? ' open' : ''}><summary><h2>Sync with your Mac</h2><span class="small muted" id="set-status">${esc(syncLabel())}</span></summary>
-    ${on ? `<p class="small muted">Your phone and computer meet on <b>${esc(macName())}</b> whenever they're on the same Wi-Fi. Nothing goes to the cloud.</p>
-    <p class="small ${sync$.state === 'error' ? 'late' : 'muted'}" id="set-msg"${msg ? '' : ' hidden'}>${esc(msg)}</p>
-    <div class="row"><button type="button" class="txt strong" data-act="sync-now">Sync now</button><button type="button" class="txt danger" data-act="mac-off">Disconnect</button></div>`
-    : `<p class="small muted">Your phone and computer sync through a small program on your Mac, over your own Wi-Fi. Nothing goes to the cloud.</p>
-    <form class="form" data-form="mac"><label>Sync link from your Mac<input type="text" name="l" placeholder="https://your-mac.local:8787/#ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
-    <div class="row"><button class="txt strong">Connect</button></div></form>
-    <details class="note"><summary><b>Set up your Mac once</b></summary><ol>
-      <li>In Terminal: <code>git clone https://github.com/YamKabakov/dashboard.git ~/dashboard</code>, then <code>node ~/dashboard/sync/server.js setup</code></li>
-      <li>On iPhone, install the certificate it shows: AirDrop it, Settings › Profile Downloaded › Install, then turn it on in Settings › General › About › Certificate Trust Settings.</li>
-      <li>Paste the link it copies here, on each device.</li></ol></details>`}
-  </details>`;
+function stG() {
+  const on = gOn(), cals = (G.cache.cals || []).filter(c => c.selected), n = cals.filter(c => !(ui.gHide || {})[c.id]).length;
+  return { on, cals, tone: !on ? 'off' : G.err ? 'err' : gValid() ? 'ok' : 'warn', line: !on ? (cfg.gClient ? 'Ready to connect' : 'Not set up') : G.err ? 'Needs a look' : `${n} calendar${n === 1 ? '' : 's'}` };
 }
-function vSettings() {
-  return `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>
-  <div class="settings">
-  ${gSettings()}
-  ${gymSettings()}
-  <section class="sec"><div class="sec-h"><h2>Look</h2></div><div class="row">${[['light', 'Light'], ['dark', 'Dark'], ['system', 'System']].map(([k, l]) => `<button class="txt${cfg.theme === k ? ' on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div></section>
-  <section class="sec"><div class="sec-h"><h2>Backup</h2></div><div class="row"><button class="txt" data-act="export">Export JSON</button><label class="txt">Import JSON<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></div></section>
-  <section class="sec"><div class="sec-h"><h2>Install</h2></div><p class="note"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> Chrome menu, then Install app.<br><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar. It works offline once opened.</p></section>
-  <section class="sec"><div class="sec-h"><h2>Shortcuts</h2></div><p class="small muted"><b>/</b> search &nbsp; <b>a</b> add &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g c</b> calendar &nbsp; <b>g i</b> ideas &nbsp; <b>g y</b> gym &nbsp; <b>m w d</b> month, week, day &nbsp; <b>← →</b> move in calendar &nbsp; <b>Esc</b> close</p></section>
-  ${syncSettings()}
-  </div>`;
+const sdot = (t, live) => `<i class="sdot${live ? ' js-sdot' : ''} ${t}" aria-hidden="true"></i>`;
+const chv = () => icon('back', 'ic chv');
+const choice = (act, key, list, cur) => `<span class="choice" role="group">${list.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" data-act="${act}" data-${key}="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</span>`;
+const unitChoice = () => choice('gy-unit', 'u', [['lb', 'lb'], ['kg', 'kg']], unit());
+const themeChoice = () => choice('theme', 't', [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']], cfg.theme);
+const copyBox = t => `<span class="cmd"><code>${esc(t)}</code><button type="button" class="cpy" data-act="copy" data-copy="${esc(t)}">Copy</button></span>`;
+const backupBtns = () => `<span class="sacts"><button type="button" data-act="export">Export</button><label>Import<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></span>`;
+const installLine = () => installed() ? '' : `<p class="shint">${icon('plus', 'ic')}<span>Install: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.</span></p>`;
+const keysLine = () => `<p class="skeys"><b>/</b> search <b>a</b> add <b>n</b> new project <b>g</b> then <b>h p c i y</b> to jump <b>m w d</b> calendar view <b>Esc</b> close</p>`;
+const setHead = () => `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>`;
+
+const SYNC_STEPS = () => [
+  ['On your Mac, in Terminal', copyBox(SYNC_CMD)],
+  ['Trust your Mac', 'AirDrop the certificate it shows to this phone and install it. Then turn it on in General › About › Certificate Trust Settings.'],
+  ['Paste the sync link', `<form class="pastef" data-form="mac"><input type="text" name="l" placeholder="Sync link from your Mac" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go" aria-label="Sync link"><button type="button" data-act="paste-link">Paste</button></form>`]];
+const G_STEPS = () => [
+  ['Make a Google Cloud project', `Then turn on the <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Calendar API</a> for it. <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Open Google Cloud</a>`],
+  ['Set up the consent screen', 'External, and add your Gmail as a test user.'],
+  ['Create a Web client', `With this origin ${copyBox(location.origin)}`],
+  cfg.gClient ? ['Connect', `<span class="sacts"><button type="button" class="strong" data-act="g-auth" data-first="1">Connect Google</button><button type="button" data-act="g-forget">Change Client ID</button></span>`]
+    : ['Paste the Client ID', `<form class="pastef" data-form="gcfg"><input type="text" name="gc" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Client ID"><button>Save</button></form>`]];
+const steps = list => `<ol class="steps">${list.map(([h, b]) => `<li><b>${h}</b><div>${b}</div></li>`).join('')}</ol>`;
+
+function syncBody() {
+  const s = stSync();
+  if (!s.on) return steps(SYNC_STEPS());
+  return `<p class="sbig">${sdot(s.tone, 1)}<span class="js-sst">${esc(s.line)}</span></p>
+    <p class="small muted">With ${esc(macName())}, whenever you're both on the same Wi-Fi.</p>
+    <p class="small ${sync$.state === 'error' ? 'late' : 'muted'}" id="set-msg"${sync$.msg && s.tone !== 'ok' ? '' : ' hidden'}>${esc(sync$.msg)}</p>
+    <div class="sacts"><button type="button" class="strong" data-act="sync-now">Sync now</button><button type="button" class="danger" data-act="mac-off">Disconnect</button></div>`;
+}
+function gBody() {
+  const g = stG();
+  if (!g.on) return steps(G_STEPS());
+  return `${G.err ? `<p class="small late">${esc(G.err)}</p>` : ''}
+    <div class="scals">${g.cals.map(c => `<label class="calrow"><input type="checkbox" class="ck" data-act-change="g-cal" data-c="${esc(c.id)}"${(ui.gHide || {})[c.id] ? '' : ' checked'}><i style="background:${esc(c.color)}"></i>${esc(c.name)}</label>`).join('')}</div>
+    <label class="fld"><span>New events</span><select data-act-change="g-default">${opts(g.cals.filter(c => c.write).map(c => [c.id, c.name, c.color]), ui.gDefault || (g.cals.find(c => c.primary) || {}).id)}</select></label>
+    <div class="sacts">${gValid() ? '' : '<button type="button" class="strong" data-act="g-auth">Reconnect</button>'}<button type="button" class="danger" data-act="g-off">Disconnect</button></div>`;
+}
+function setSheet(kind) {
+  if (kind === 'set-sync') { const s = stSync(); return `<div class="grab"></div><h3>Mac sync</h3>${s.on ? '' : '<p class="small muted ssub">Once, on your Mac. Nothing goes to the cloud.</p>'}${syncBody()}`; }
+  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">Once. Your calendar stays between this device and Google.</p>'}${gBody()}`; }
+  return '';
 }
 
+/* one list: every setting is a row, Mac sync and Google open a sheet */
+function vSettings() {
+  const s = stSync(), g = stG();
+  return `${setHead()}<div class="settings"><div class="srows">
+    <button type="button" class="srow" data-act="set-open" data-k="set-sync"><span class="sl">Mac sync</span><span class="sv2">${sdot(s.tone, 1)}<span class="js-sst">${esc(s.line)}</span></span>${chv()}</button>
+    <button type="button" class="srow" data-act="set-open" data-k="set-g"><span class="sl">Google Calendar</span><span class="sv2">${sdot(g.tone)}${esc(g.line)}</span>${chv()}</button>
+    <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
+    <div class="srow"><span class="sl">Look</span>${themeChoice()}</div>
+    <div class="srow"><span class="sl">Backup</span>${backupBtns()}</div>
+  </div>${installLine()}${keysLine()}</div>`;
+}
 /* ---------- custom dropdowns: the native select stays hidden and keeps the value ---------- */
 const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
 const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
@@ -1486,9 +1510,6 @@ function gymClick(a) {
   }
   return false;
 }
-function gymSettings() {
-  return `<section class="sec"><div class="sec-h"><h2>Gym</h2></div><div class="row"><span class="muted small gy-sl">Units</span>${[['lb', 'Pounds'], ['kg', 'Kilograms']].map(([k, l]) => `<button class="txt${unit() === k ? ' on' : ''}" data-act="gy-unit" data-u="${k}">${l}</button>`).join('')}</div></section>`;
-}
 
 /* ---------- events ---------- */
 const go = h => { location.hash = h; };
@@ -1554,6 +1575,10 @@ document.addEventListener('click', e => {
     case 'g-auth': gAuth(!!a.dataset.first || !store.get('ws-gon', false)); break;
     case 'g-off': gDisconnect(); break;
     case 'clear-time': patch('steps', id, { time: '' }); renderSheet(); break;
+    case 'set-open': openSheet(a.dataset.k); break;
+    case 'copy': navigator.clipboard?.writeText(a.dataset.copy).then(() => { a.textContent = 'Copied'; setTimeout(() => { a.textContent = 'Copy'; }, 1500); }, () => toast('Long-press the text to copy it')); break;
+    case 'paste-link': { const f = a.closest('form'); navigator.clipboard?.readText ? navigator.clipboard.readText().then(t => { f.elements.l.value = t.trim(); f.requestSubmit(); }, () => { f.elements.l.focus(); toast('Long-press the box and tap Paste'); }) : f.elements.l.focus(); break; }
+    case 'g-forget': cfg.gClient = ''; saveCfg(); if (sheet) renderSheet(); renderView(); break;
     case 'theme': cfg.theme = a.dataset.t; saveCfg(); setTheme(); renderView(); break;
     case 'sync-now': store.set('ws-sent', ''); sync(); break;
     case 'mac-off': cfg.mac = ''; cfg.code = ''; cfg.rev = ''; saveCfg(); store.set('ws-sent', ''); setSync('local'); renderView(); toast('Disconnected. Everything stays saved on this device'); break;

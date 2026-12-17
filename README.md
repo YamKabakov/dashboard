@@ -20,7 +20,7 @@ git clone https://github.com/YamKabakov/dashboard.git ~/dashboard
 node ~/dashboard/sync/server.js setup
 ```
 
-Setup makes a certificate for the Mac's `.local` name (the app is https, so the Mac has to be too), asks for the Mac password once to trust it, starts syncing in the background at every login, and copies a sync link like `https://name.local:8787/#ABCD-EFGH-JKLM`. On iPhone, AirDrop `~/dashboard-sync/Dashboard-Sync.crt`, install it, and turn it on under Settings > General > About > Certificate Trust Settings. Then paste the link in the app under Settings > Sync with your Mac, on each device.
+Setup makes a certificate for the Mac's `.local` name (the app is https, so the Mac has to be too), asks for the Mac password once to trust it, starts syncing in the background at every login, and copies a sync link like `https://name.local:8787/#ABCD-EFGH-JKLM`. On iPhone, AirDrop `~/dashboard-sync/Dashboard-Sync.crt`, install it, and turn it on under Settings > General > About > Certificate Trust Settings. Then paste the link in the app under Settings > Mac sync, on each device (the Paste button there reads it from the clipboard).
 
 - Data lives in `~/dashboard-sync`: `data.json`, `audio/`, and a daily copy in `backups/` (last 14 days)
 - Every request needs the code in the link, and the traffic is encrypted. The certificate's signing key is deleted right after setup, so it can't sign anything else
