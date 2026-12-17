@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow, three ways</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.45 Inter,system-ui,sans-serif;background:#e9e9e6;color:#141414;-webkit-font-smoothing:antialiased;padding:28px 0 60px}
+.dir{margin:0 auto 56px;max-width:2150px;padding:0 24px}
+.dir>h1{font-size:30px;letter-spacing:-.02em;font-weight:800}
+.dir>p{color:#555;font-size:16px;max-width:760px;margin:6px 0 18px}
+.row{display:flex;gap:26px;overflow-x:auto;padding:6px 2px 14px}
+.cap{font-size:13px;color:#666;font-weight:600;margin:0 0 8px 6px}
+.phone{width:390px;height:844px;flex:none;border-radius:46px;overflow:hidden;position:relative;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 18px 40px rgba(0,0,0,.10);display:flex;flex-direction:column}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px 38px;font-weight:600;font-size:15px}
+.sb i{display:inline-flex;gap:5px;align-items:center}
+.sb i b{display:inline-block;width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative;opacity:.9}
+.sb i b::after{content:"";position:absolute;inset:1.5px;right:5px;background:currentColor;border-radius:1.5px}
+.sb i u{display:inline-block;width:17px;height:11px;background:linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px,currentColor 5px 8px,transparent 8px 10px,currentColor 10px 13px,transparent 13px 15px,currentColor 15px);clip-path:polygon(0 100%,100% 0,100% 100%)}
+.scr{flex:1;overflow:hidden;position:relative}
+.hb{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#141414}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tnum{font-variant-numeric:tabular-nums}
+.phone .st,.phone .ck,.phone .gr,.phone .mic,.phone .k,.phone .n,.phone .bulb{flex:0 0 auto!important}
+
+/* =========================================================
+   1 FLOW: everything moves left to right, Idea > Next > Now > Done
+   ========================================================= */
+.d1{--ink:#121212;--ink2:#565656;--mute:#9b9b9b;--line:#ececec;--soft:#f5f5f3;--red:#d23b2a;background:#fff;color:var(--ink)}
+.d1 .scr{padding:6px 20px 0}
+.d1 .tabs{height:83px;flex:none;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:10px;position:relative}
+.d1 .tabs a{display:grid;justify-items:center;gap:4px;color:#b3b3b3;font-size:10.5px;font-weight:600}
+.d1 .tabs a.on{color:var(--ink)}
+.d1 .tabs .plus{width:46px;height:46px;border-radius:15px;background:var(--ink);color:#fff;display:grid;place-items:center;justify-self:center;margin-top:-4px}
+/* the dot language: one mark for where anything stands */
+.st{width:16px;height:16px;border-radius:50%;flex:none;border:1.8px solid currentColor;position:relative;display:inline-block}
+.st.next{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.st.now{background:currentColor;box-shadow:0 0 0 3px #fff inset}
+.st.done{background:currentColor}
+.st.done::after{content:"";position:absolute;left:4.3px;top:1.6px;width:4px;height:7px;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.d1 .top{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 12px}
+.d1 h2.big{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.d1 .top small{color:var(--mute);font-size:14px;font-weight:500}
+/* stage track */
+.track{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin:0 -4px 14px}
+.track::before{content:"";position:absolute;left:12.5%;right:12.5%;top:13px;height:2px;background:var(--line)}
+.track a{position:relative;display:grid;justify-items:center;gap:5px;color:var(--mute);font-size:12px;font-weight:600}
+.track a .st{width:28px;height:28px;background-color:#fff;border-width:2px;color:#cfcfcf}
+.track a .st.now{box-shadow:0 0 0 5px #fff inset}
+.track a .st.done::after{left:9px;top:5px;width:6px;height:11px;border-width:0 2.2px 2.2px 0}
+.track a.on{color:var(--ink)}
+.track a.on .st{color:var(--ink)}
+.track a b{font-size:11px;color:var(--mute);font-weight:600;margin-left:3px}
+.track a.on b{color:var(--ink)}
+.track .arrow{position:absolute;top:6px;color:#cfcfcf;font-size:12px}
+/* now slots */
+.slot{border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px;margin-bottom:10px;position:relative;overflow:hidden}
+.slot::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.slot .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16.5px;letter-spacing:-.01em}
+.slot .h em{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--mute);font-weight:600}
+.slot .doing{display:flex;align-items:center;gap:9px;margin:9px 0 9px;font-size:14.5px}
+.slot .doing .st{color:var(--c)}
+.slot .doing span{flex:1}
+.slot .doing time{font-size:12.5px;color:var(--red);font-weight:600}
+.segs{display:flex;gap:3px}
+.segs i{flex:1;height:5px;border-radius:2px;background:#eee}
+.segs i.f{background:var(--c)}
+.segs i.w{background:repeating-linear-gradient(90deg,var(--c) 0 3px,#eee 3px 6px)}
+.slot.empty{border-style:dashed;display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;padding:16px}
+.slot.empty::before{display:none}
+.slot.empty b{color:var(--ink);font-weight:600}
+.d1 .lbl{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--mute);margin:16px 0 4px;letter-spacing:.01em}
+.d1 .lbl span{font-weight:500}
+.wait{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.wait .st{color:var(--c)}
+.wait span{flex:1;font-weight:500}
+.wait small{color:var(--mute);font-size:12.5px}
+.wait .up{width:30px;height:30px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--ink2)}
+.wait .up svg{width:16px;height:16px}
+/* ideas */
+.cap1{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:16px;padding:0 6px 0 14px;height:52px;margin-bottom:6px}
+.cap1 span{flex:1;color:var(--mute);font-size:15px}
+.cap1 .mic{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.cap1 .mic svg{width:19px;height:19px}
+.idea{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.idea .st{color:#c4c4c4;margin-top:2px}
+.idea .b{flex:1}
+.idea .b p{font-size:15px;font-weight:500}
+.idea .b small{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
+.idea .go{font-size:12.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:3px;white-space:nowrap;margin-top:2px}
+.idea .go svg{width:14px;height:14px}
+.vwave{display:flex;align-items:center;gap:2px;height:16px;margin-top:5px}
+.vwave i{width:2.5px;border-radius:2px;background:#c9c9c9}
+.review{margin-top:14px;background:#fbf7ec;border-radius:16px;padding:13px 14px;display:flex;gap:12px;align-items:center}
+.review .n{font-size:26px;font-weight:800;letter-spacing:-.02em;color:#a3740a}
+.review p{flex:1;font-size:13.5px;color:#6b5a2e;line-height:1.35}
+.review p b{display:block;color:#3e3214;font-size:14.5px}
+.review .k{display:flex;gap:6px}
+.review .k span{width:34px;height:34px;border-radius:11px;background:#fff;display:grid;place-items:center;color:#6b5a2e;font-weight:700}
+/* project page */
+.pp-h{display:flex;align-items:center;justify-content:space-between;color:var(--ink2);margin:2px 0 10px}
+.pp-h a{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:500}
+.pp-title{display:flex;align-items:center;gap:10px;font-size:28px;font-weight:800;letter-spacing:-.03em}
+.pp-title i{width:12px;height:12px;border-radius:4px;background:var(--c)}
+.mini{display:flex;align-items:center;gap:0;margin:12px 0 16px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mini a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;font-size:13px;font-weight:600;color:var(--mute);border-right:1px solid var(--line)}
+.mini a:last-child{border:0}
+.mini a .st{width:12px;height:12px;border-width:1.6px}
+.mini a .st.now{box-shadow:0 0 0 2px #fff inset}
+.mini a.on{background:var(--ink);color:#fff}
+.mini a.on .st.now{box-shadow:0 0 0 2px var(--ink) inset}
+.doingcard{background:var(--soft);border-radius:18px;padding:14px 15px;margin-bottom:8px}
+.doingcard small{font-size:12px;font-weight:700;color:var(--c);display:flex;align-items:center;gap:6px}
+.doingcard small i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+.doingcard p{font-size:18px;font-weight:700;letter-spacing:-.01em;margin-top:5px}
+.doingcard .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;margin-top:8px}
+.tk{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tk .st{color:#c4c4c4}
+.tk span{flex:1}
+.tk time{font-size:12.5px;color:var(--mute);font-weight:500}
+.tk time.late{color:var(--red);font-weight:600}
+.tk.dn span{color:var(--mute);text-decoration:line-through;text-decoration-color:#ccc}
+.tk.dn .st{color:#c9c9c9}
+.addl{display:flex;align-items:center;gap:12px;padding:12px 0;color:var(--mute);font-size:15px;border-bottom:1px solid var(--line)}
+.addl b{width:16px;text-align:center;font-weight:500;font-size:18px;line-height:1}
+/* home */
+.d1 .hero{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 0 12px}
+.d1 .hero .dn{font-size:13px;font-weight:700;color:var(--red);letter-spacing:.06em}
+.d1 .hero h2{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.d1 .hero .stk{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--soft);padding:7px 10px;border-radius:11px}
+.nextc{border-radius:20px;background:var(--ink);color:#fff;padding:15px 16px 14px;position:relative}
+.nextc .k{font-size:12px;font-weight:600;color:#a9a9a9;display:flex;justify-content:space-between}
+.nextc .k b{color:#ff8b7d}
+.nextc p{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:3px 0 10px}
+.dayline{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#2b2b2b;position:relative}
+.dayline i{position:absolute;top:0;bottom:0;border-radius:3px}
+.dayline u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;border-radius:1px}
+.dlab{display:flex;justify-content:space-between;font-size:10.5px;color:#8a8a8a;margin-top:5px;font-weight:600}
+.inmo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.inmo a{border:1px solid var(--line);border-radius:15px;padding:10px 10px 9px;display:grid;gap:5px;position:relative;overflow:hidden}
+.inmo a b{font-size:13.5px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.inmo a b i{width:8px;height:8px;border-radius:3px;background:var(--c)}
+.inmo a span{font-size:12px;color:var(--ink2);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px}
+.d1 .seg2{display:flex;gap:16px;align-items:baseline}
+.d1 .seg2 b{font-size:12.5px;font-weight:700;color:var(--ink)}
+.d1 .seg2 span{font-size:12.5px;color:var(--mute);font-weight:600}
+.tk .pj{font-size:12px;color:var(--mute);display:block;margin-top:1px}
+.tk .pj i{display:inline-block;width:6px;height:6px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:1px}
+/* calendar */
+.wkstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 -4px 12px}
+.wkstrip a{display:grid;justify-items:center;gap:3px;padding:7px 0 8px;border-radius:14px;font-size:11px;font-weight:600;color:var(--mute)}
+.wkstrip a b{font-size:17px;color:var(--ink);font-weight:700}
+.wkstrip a.on{background:var(--ink);color:#bbb}
+.wkstrip a.on b{color:#fff}
+.wkstrip a .ds{display:flex;gap:2px;height:5px}
+.wkstrip a .ds u{width:5px;height:5px;border-radius:50%;background:var(--c,#bbb)}
+.tl{position:relative;margin-left:44px;border-left:1px solid var(--line)}
+.tl .h{position:absolute;left:-44px;font-size:11px;color:var(--mute);font-weight:600;width:36px;text-align:right;transform:translateY(-7px)}
+.tl .hl{position:absolute;left:0;right:0;border-top:1px solid #f3f3f3}
+.tl .ev{position:absolute;left:6px;right:0;border-radius:12px;padding:7px 10px;background:color-mix(in srgb,var(--c) 13%,#fff);border-left:3px solid var(--c);font-size:13.5px;font-weight:600;overflow:hidden}
+.tl .ev small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.tl .ev.dn{opacity:.5}
+.tl .tkb{position:absolute;left:6px;right:0;border:1.5px dashed #d6d6d6;border-radius:12px;padding:6px 10px;font-size:13.5px;font-weight:500;display:flex;gap:8px;align-items:center;color:var(--ink2)}
+.tl .nowl{position:absolute;left:-5px;right:0;height:2px;background:var(--red)}
+.tl .nowl::before{content:"";position:absolute;left:0;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.d1 .cal-h{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.d1 .cal-h .vs{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.d1 .cal-h .vs a{padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.d1 .cal-h .vs a.on{background:var(--ink);color:#fff}
+
+/* =========================================================
+   2 FOCUS: one thing at a time, every project owns a color
+   ========================================================= */
+.d2{--ink:#16130f;--ink2:#5d574f;--mute:#a19a90;--line:#ece7df;--soft:#f6f2ec;--bg:#fbf8f4;--red:#e0442f;background:var(--bg);color:var(--ink)}
+.d2 .scr{padding:4px 18px 0}
+.d2 .tabs{height:83px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding:10px 10px 0;background:var(--bg);border-top:1px solid var(--line)}
+.d2 .tabs a{display:grid;place-items:center;height:42px;color:#bdb5aa;position:relative}
+.d2 .tabs a.on{color:var(--ink)}
+.d2 .tabs a.on::after{content:"";position:absolute;bottom:-3px;width:18px;height:3px;border-radius:2px;background:var(--ink)}
+.d2 .tabs .plus{background:var(--ink);color:#fff;border-radius:14px;width:48px;justify-self:center}
+.d2 .hd{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.d2 .hd h2{font-size:15px;font-weight:700;color:var(--ink2)}
+.d2 .hd h2 b{color:var(--ink)}
+.d2 .hd .av{width:34px;height:34px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--ink2)}
+.focus{border-radius:28px;background:var(--c);color:#fff;padding:18px 18px 16px;position:relative;overflow:hidden}
+.focus::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.08)}
+.focus .pr{font-size:13px;font-weight:700;opacity:.85;display:flex;align-items:center;gap:7px}
+.focus .pr i{width:8px;height:8px;border-radius:50%;background:#fff}
+.focus h3{font-size:27px;line-height:1.1;font-weight:800;letter-spacing:-.025em;margin:10px 0 16px;max-width:290px}
+.focus .row2{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.focus .go{height:46px;padding:0 18px;border-radius:15px;background:#fff;color:var(--c);display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.focus .go svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.focus .sk{height:46px;width:46px;border-radius:15px;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.focus .meta{margin-left:auto;text-align:right;font-size:12px;font-weight:600;opacity:.85;line-height:1.3}
+.focus .meta b{display:block;font-size:20px;opacity:1;letter-spacing:-.02em}
+.dbar{margin:14px 0 4px}
+.dbar .bar{position:relative;height:38px;border-radius:12px;background:var(--soft);overflow:hidden}
+.dbar .bar i{position:absolute;top:5px;bottom:5px;border-radius:8px;background:var(--c);opacity:.9}
+.dbar .bar i.past{opacity:.28}
+.dbar .bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.dbar .bar u::before{content:"";position:absolute;top:-1px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.dbar .ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);font-weight:600;margin-top:4px}
+.d2 .sh{display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 6px}
+.d2 .sh h4{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.d2 .sh span{font-size:12.5px;color:var(--mute);font-weight:600}
+.q{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.q .sw{width:36px;height:36px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.q .sw.t{background:#fff;border:1.5px solid var(--line);color:var(--ink2)}
+.q .tx{flex:1}
+.q .tx p{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.q .tx small{font-size:12.5px;color:var(--mute);font-weight:500}
+.q .tx small.late{color:var(--red);font-weight:600}
+.q .ck{width:24px;height:24px;border-radius:8px;border:2px solid #d9d1c5}
+/* carousel */
+.car{display:flex;gap:10px;margin:0 -18px;padding:0 18px;overflow:hidden}
+.pc{flex:none;width:300px;height:330px;border-radius:28px;background:var(--c);color:#fff;padding:18px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.pc .top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;opacity:.9}
+.pc .top span{display:flex;gap:6px;align-items:center}
+.pc h3{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-top:12px}
+.pc .doing{margin-top:auto;background:rgba(255,255,255,.16);border-radius:18px;padding:12px 14px}
+.pc .doing small{font-size:11.5px;font-weight:700;opacity:.8;letter-spacing:.04em}
+.pc .doing p{font-size:16.5px;font-weight:700;margin-top:2px;line-height:1.25}
+.pc .dots{display:flex;gap:4px;margin-top:12px}
+.pc .dots i{width:9px;height:9px;border-radius:3px;background:rgba(255,255,255,.3)}
+.pc .dots i.f{background:#fff}
+.pc .heat{display:flex;gap:3px;align-items:flex-end;height:22px}
+.pc .heat i{width:5px;border-radius:2px;background:rgba(255,255,255,.55)}
+.pc.peek{opacity:1}
+.pager{display:flex;gap:5px;justify-content:center;margin:12px 0 4px}
+.pager i{width:6px;height:6px;border-radius:50%;background:#d7cfc3}
+.pager i.on{width:18px;border-radius:3px;background:var(--ink)}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.shelf a{display:grid;justify-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);text-align:center;line-height:1.2}
+.shelf a span{width:100%;aspect-ratio:1;border-radius:20px;background:color-mix(in srgb,var(--c) 16%,#fff);color:var(--c);display:grid;place-items:center;font-size:22px;font-weight:800;border:1.5px solid color-mix(in srgb,var(--c) 30%,#fff)}
+.shelf a.add span{background:transparent;border:1.5px dashed #d6cec2;color:#b5ad9f;font-weight:400}
+.stale{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.stale b{color:var(--ink)}
+.stale .dust{width:34px;height:34px;border-radius:11px;background:var(--soft);display:grid;place-items:center;font-size:15px;filter:grayscale(1)}
+/* ideas as cards */
+.capt{background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:14px 14px 10px;margin-bottom:12px}
+.capt p{font-size:20px;font-weight:700;color:#cfc7bb;letter-spacing:-.02em}
+.capt .bt{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.capt .bt span{font-size:12.5px;color:var(--mute);font-weight:600}
+.capt .rec{height:40px;padding:0 14px;border-radius:13px;background:var(--red);color:#fff;display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px}
+.capt .rec svg{width:17px;height:17px}
+.igrid{columns:2;column-gap:10px}
+.ic2{break-inside:avoid;background:#fff;border-radius:20px;padding:13px 13px 11px;margin-bottom:10px;border:1px solid var(--line)}
+.ic2 p{font-size:15px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.ic2 small{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:11.5px;font-weight:600;margin-top:9px}
+.ic2 small b{color:var(--ink2);display:flex;align-items:center;gap:3px}
+.ic2.voice{background:var(--ink);color:#fff;border:0}
+.ic2.voice .vw{display:flex;align-items:center;gap:2px;height:28px;margin:8px 0 2px}
+.ic2.voice .vw i{width:3px;border-radius:2px;background:#6c655c}
+.ic2.voice .vw i.p{background:#fff}
+.ic2.voice small b{color:#fff}
+.ic2.ripe{background:#fff6dd;border-color:#f3e3b2}
+.ic2.ripe small{color:#a3740a}
+/* project page */
+.pph{margin:-4px -18px 0;padding:8px 18px 18px;background:var(--c);color:#fff;border-radius:0 0 30px 30px}
+.pph .nav{display:flex;justify-content:space-between;align-items:center;opacity:.9}
+.pph h3{font-size:32px;font-weight:800;letter-spacing:-.03em;margin:12px 0 2px}
+.pph .sub{font-size:13px;font-weight:600;opacity:.85}
+.pph .doing{background:#fff;color:var(--ink);border-radius:20px;padding:13px 14px;margin-top:14px;display:flex;align-items:center;gap:12px}
+.pph .doing .pl{width:42px;height:42px;border-radius:14px;background:var(--c);display:grid;place-items:center;color:#fff;flex:none}
+.pph .doing .pl svg{width:18px;height:18px;fill:#fff;stroke:none}
+.pph .doing small{font-size:11.5px;font-weight:800;color:var(--c);letter-spacing:.05em}
+.pph .doing p{font-size:16.5px;font-weight:700;line-height:1.2}
+.d2 .tq{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15.5px;font-weight:500}
+.d2 .tq .ck{width:24px;height:24px;border-radius:8px;border:2px solid #d9d1c5;flex:none}
+.d2 .tq span{flex:1}
+.d2 .tq .gr{color:#cfc7bb;font-size:13px;letter-spacing:-1px}
+.d2 .tq time{font-size:12.5px;font-weight:600;color:var(--mute)}
+.d2 .tq time.late{color:var(--red)}
+.donebar{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--soft)}
+.donebar .bb{flex:1;height:8px;border-radius:4px;background:#e6dfd4;overflow:hidden}
+.donebar .bb i{display:block;height:100%;background:var(--c);border-radius:4px}
+.donebar b{font-size:13px}
+.donebar span{font-size:12.5px;color:var(--mute);font-weight:600}
+/* horizon calendar */
+.hz-today{background:#fff;border-radius:24px;padding:14px;border:1px solid var(--line)}
+.hz-today .t{display:flex;justify-content:space-between;align-items:baseline}
+.hz-today .t b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.hz-today .t span{font-size:12.5px;color:var(--mute);font-weight:600}
+.hzr{display:flex;gap:10px;align-items:stretch;margin-top:9px}
+.hzr time{width:46px;font-size:12px;color:var(--mute);font-weight:700;padding-top:9px;text-align:right}
+.hzr .e{flex:1;border-radius:14px;padding:8px 12px;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--ink);font-weight:700;font-size:14.5px;border-left:4px solid var(--c)}
+.hzr .e small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.hzr .e.past{opacity:.45}
+.hzr .e.nw{background:var(--c);color:#fff}
+.hzr .e.nw small{color:rgba(255,255,255,.85)}
+.hzd{display:flex;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
+.hzd .dd{width:46px;text-align:center;line-height:1.05}
+.hzd .dd small{font-size:11px;color:var(--mute);font-weight:700;display:block}
+.hzd .dd b{font-size:19px;font-weight:800}
+.hzd .ch{flex:1;display:flex;flex-wrap:wrap;gap:5px}
+.hzd .ch span{font-size:13px;font-weight:600;padding:5px 9px;border-radius:9px;background:color-mix(in srgb,var(--c) 14%,#fff);display:flex;align-items:center;gap:5px}
+.hzd .ch span i{width:6px;height:6px;border-radius:2px;background:var(--c)}
+.hzd .ch span.free{background:transparent;color:var(--mute);padding-left:0}
+.hzd.far{opacity:.75}
+.hzd.far .dd b{font-size:16px}
+
+/* =========================================================
+   3 AREAS: your life split into areas, each a colored room
+   ========================================================= */
+.d3{--ink:#14161a;--ink2:#555b66;--mute:#9aa0aa;--line:#e9ebef;--soft:#f3f4f7;--red:#e5484d;background:#fff;color:var(--ink)}
+.d3 .scr{padding:4px 18px 0}
+.d3 .tabs{height:83px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:8px;background:#fff;border-top:1px solid var(--line)}
+.d3 .tabs a{display:grid;justify-items:center;gap:3px;color:#b3b8c1;font-size:10.5px;font-weight:600;padding-top:4px}
+.d3 .tabs a.on{color:var(--ink)}
+.d3 .tabs .plus{width:52px;height:44px;border-radius:16px;background:conic-gradient(from 200deg,#7c4dff,#2f6feb,#0b9aa5,#1f9d55,#e8a40a,#e8710a,#d63384,#7c4dff);color:#fff;display:grid;place-items:center;justify-self:center;padding:0;margin-top:-2px}
+.d3 .hd{display:flex;align-items:flex-end;justify-content:space-between;margin:6px 0 12px}
+.d3 .hd h2{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.d3 .hd small{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:4px}
+/* balance */
+.bal{background:var(--soft);border-radius:22px;padding:13px 14px 12px}
+.bal .t{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bottom:9px}
+.bal .t span{color:var(--mute);font-weight:600}
+.bal .cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:74px}
+.bal .cols a{display:grid;gap:5px;justify-items:center;align-self:end}
+.bal .cols a i{width:100%;border-radius:8px 8px 4px 4px;background:var(--c)}
+.bal .cols a i.lo{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,#fff) 0 3px,color-mix(in srgb,var(--c) 20%,#fff) 3px 6px)}
+.bal .cols a small{font-size:10.5px;font-weight:700;color:var(--ink2)}
+.bal .note{font-size:12.5px;color:var(--ink2);margin-top:9px;display:flex;align-items:center;gap:7px}
+.bal .note i{width:8px;height:8px;border-radius:3px;background:var(--c)}
+.d3 .sh{display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 4px}
+.d3 .sh h4{font-size:13px;font-weight:700;color:var(--mute);letter-spacing:.02em}
+.d3 .sh span{font-size:12.5px;color:var(--mute);font-weight:600}
+.agr{display:flex;gap:12px;align-items:center;padding:8px 0}
+.agr time{width:52px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.agr .b{flex:1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:color-mix(in srgb,var(--c) 11%,#fff)}
+.agr .b i{width:4px;align-self:stretch;border-radius:2px;background:var(--c)}
+.agr .b p{font-weight:600;font-size:14.5px;flex:1}
+.agr .b small{font-size:12px;color:var(--ink2)}
+.agr.nw .b{box-shadow:0 0 0 2px var(--c) inset}
+.agr.past{opacity:.45}
+.tr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tr .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--c);flex:none}
+.tr span{flex:1;font-size:15px;font-weight:500}
+.tr span small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.tr time{font-size:12.5px;color:var(--mute);font-weight:600}
+.tr time.late{color:var(--red)}
+/* area tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:22px;padding:12px 13px 11px;background:color-mix(in srgb,var(--c) 10%,#fff);border:1px solid color-mix(in srgb,var(--c) 18%,#fff);display:flex;flex-direction:column;gap:7px;min-height:150px}
+.tile .tt{display:flex;align-items:center;justify-content:space-between}
+.tile .tt b{font-size:16px;font-weight:800;letter-spacing:-.02em;display:flex;gap:7px;align-items:center}
+.tile .tt b em{font-style:normal;width:26px;height:26px;border-radius:9px;background:var(--c);display:grid;place-items:center;color:#fff}
+.tile .tt b em svg{width:15px;height:15px}
+.tile .tt span{font-size:12px;font-weight:700;color:var(--c)}
+.tile .pl{display:grid;gap:5px}
+.tile .pl a{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.tile .pl a i{flex:none;width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--c) var(--p),color-mix(in srgb,var(--c) 22%,#fff) 0)}
+.tile .pl a span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .ft{margin-top:auto;display:flex;gap:10px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.tile .ft span{display:flex;gap:4px;align-items:center}
+.tile .ft svg{width:13px;height:13px}
+.tile.wide{grid-column:span 2;min-height:0;flex-direction:row;align-items:center}
+.unsorted{display:flex;align-items:center;gap:12px;border:1.5px dashed #d3d7de;border-radius:20px;padding:11px 14px;margin-bottom:10px}
+.unsorted .n{width:36px;height:36px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800}
+.unsorted p{flex:1;font-size:14px;font-weight:600}
+.unsorted p small{display:block;color:var(--mute);font-weight:500;font-size:12.5px}
+/* area room */
+.room{margin:-4px -18px 0;padding:6px 18px 14px;background:color-mix(in srgb,var(--c) 10%,#fff)}
+.room .nav{display:flex;justify-content:space-between;align-items:center;color:var(--ink2)}
+.room h3{font-size:30px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:10px;margin:8px 0 10px}
+.room h3 em{width:34px;height:34px;border-radius:11px;background:var(--c);display:grid;place-items:center;color:#fff}
+.room .sw3{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-radius:14px;padding:3px}
+.room .sw3 a{text-align:center;padding:7px 0;border-radius:11px;font-size:13px;font-weight:700;color:var(--mute)}
+.room .sw3 a.on{background:var(--c);color:#fff}
+.prj{padding:12px 0;border-bottom:1px solid var(--line)}
+.prj .a{display:flex;align-items:center;gap:10px}
+.prj .a b{font-size:16px;font-weight:700;flex:1;letter-spacing:-.01em}
+.prj .a .ring{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--c) var(--p),var(--soft) 0);display:grid;place-items:center;font-size:9.5px;font-weight:800}
+.prj .a .ring::before{content:"";position:absolute}
+.prj .a .ring span{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.prj .nx{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);margin-top:5px}
+.prj .nx i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
+.prj .nx.late{color:var(--red)}
+.prj .nx.late i{background:var(--red)}
+.prj .lane{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--c)}
+.ideaq{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ideaq .bulb{width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);display:grid;place-items:center;flex:none}
+.ideaq .bulb svg{width:16px;height:16px}
+.ideaq p{flex:1;font-size:14.5px;font-weight:500}
+.ideaq small{font-size:12px;color:var(--mute);font-weight:600}
+/* lanes on project page */
+.lanes{display:grid;gap:10px}
+.ln{border-radius:20px;padding:11px 13px 6px;background:var(--soft)}
+.ln.doing{background:color-mix(in srgb,var(--c) 12%,#fff)}
+.ln h5{font-size:12px;font-weight:800;letter-spacing:.05em;color:var(--mute);display:flex;justify-content:space-between}
+.ln.doing h5{color:var(--c)}
+.ln .r{display:flex;align-items:center;gap:11px;padding:9px 0;font-size:15px;font-weight:500;border-bottom:1px solid rgba(0,0,0,.05)}
+.ln .r:last-child{border:0}
+.ln .r .ck{width:22px;height:22px;border-radius:50%;border:2px solid #c6cbd3;flex:none}
+.ln.doing .r .ck{border-color:var(--c);background:radial-gradient(circle,var(--c) 0 4px,transparent 5px)}
+.ln .r span{flex:1}
+.ln .r time{font-size:12px;font-weight:600;color:var(--mute)}
+.ln .r time.late{color:var(--red)}
+.ln.dn .r{color:var(--mute)}
+.ln.dn .r .ck{background:var(--c);border-color:var(--c)}
+/* month */
+.mh{display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px}
+.mh b{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.mh b span{color:var(--mute);font-weight:600}
+.mh .ar{display:flex;gap:6px}
+.mh .ar a{width:34px;height:34px;border-radius:11px;background:var(--soft);display:grid;place-items:center;color:var(--ink2)}
+.mwd{display:grid;grid-template-columns:repeat(7,1fr);font-size:11px;font-weight:700;color:var(--mute);text-align:center;margin-bottom:2px}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.mg a{height:50px;border-radius:12px;padding:4px 0 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13.5px;font-weight:600}
+.mg a.out{color:#cdd1d8}
+.mg a.td{background:var(--ink);color:#fff}
+.mg a .st3{display:flex;width:70%;height:4px;border-radius:2px;overflow:hidden;gap:1px}
+.mg a .st3 i{flex:1;background:var(--c)}
+.mg a.sel{box-shadow:0 0 0 2px var(--ink) inset}
+.leg{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px;margin:10px 0 2px;font-size:11px;font-weight:700;color:var(--ink2)}
+.leg span{display:flex;align-items:center;gap:5px}
+.leg span i{width:8px;height:8px;border-radius:3px;background:var(--c)}
+.sel-day{margin-top:6px}
+
+.phone .ad{flex:0 0 auto!important}
+.track a .st.now,.track a .st.done{background-color:currentColor}
+.pc .ul{margin-top:12px;display:grid;gap:7px}
+.pc .ul span{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;opacity:.82}
+.pc .ul span i{width:14px;height:14px;border-radius:5px;border:1.6px solid rgba(255,255,255,.7);flex:none}
+.d2 .tq.dn{color:var(--mute)}
+.d2 .tq.dn span:not(.ck){text-decoration:line-through}
+.d2 .tq.dn .ck{background:var(--c);border-color:var(--c);position:relative}
+.d2 .tq.dn .ck::after,.ln.dn .r .ck::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ln.dn .r .ck{position:relative}
+.ln.dn .r .ck::after{left:6px;top:2.5px}
+.ln.dn .r span:not(.ck){text-decoration:line-through}
+.tile .nt{font-size:12px;color:var(--ink2);font-weight:500;line-height:1.3;padding-left:21px;position:relative}
+.tile .nt::before{content:"";position:absolute;left:4px;top:5px;width:6px;height:6px;border-radius:50%;border:1.5px solid var(--c)}
+.fin{display:flex;align-items:center;gap:12px;border-radius:20px;padding:11px 14px;margin-top:10px;background:var(--soft)}
+.fin .n{width:36px;height:36px;border-radius:12px;background:#fff;color:var(--ink);display:grid;place-items:center;font-weight:800}
+.fin p{flex:1;font-size:14px;font-weight:600}
+.fin p small{display:block;color:var(--mute);font-weight:500;font-size:12.5px}
+/* ===== refined Flow versions ===== */
+.v .scr{padding:4px 18px 0}
+.hb{z-index:6}
+.v .cap-st{display:inline-flex}
+.v .pc .pt{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;opacity:.92}
+.v .pc .pt span{display:flex;align-items:center;gap:7px}
+.v .pc .st{color:#fff;width:13px;height:13px;border-width:1.7px}
+.v .pc .st.now{box-shadow:0 0 0 2.5px var(--c) inset}
+.vA .pc{width:296px;height:262px}
+.vA .pc h3{font-size:28px;margin-top:10px}
+.vA .pc .ul{margin-top:10px}
+/* focus card on flow */
+.v .focus{border-radius:26px;padding:16px 16px 15px}
+.v .focus h3{font-size:25px;margin:8px 0 14px}
+.v .focus .pr .st{color:#fff;width:13px;height:13px;border-width:1.7px}
+.v .focus .pr .st.now{box-shadow:0 0 0 2.5px var(--c) inset}
+.v .dbar{margin:12px 0 2px}
+.v .dbar .bar{height:34px}
+.v .shelf a span{position:relative;border-radius:18px}
+.v .shelf a span .st{position:absolute;top:8px;right:8px;width:12px;height:12px;border-width:1.6px;color:var(--c)}
+.v .shelf a.add span{border-color:#d9d9d9;color:#b8b8b8}
+.v .stale{margin-top:10px}
+.v .stale .dust{filter:none}
+.v .fin{margin-top:12px}
+.v .capt{padding:12px 13px 10px;border-radius:20px}
+.v .capt p{font-size:18px;color:#c2c2c2}
+.v .capt .bt{margin-top:10px}
+.v .capt .rec{height:36px;border-radius:12px;font-size:13.5px}
+.v .ic2 small b{color:var(--ink)}
+.v .ic2.voice small b{color:#fff}
+.v .ic2.voice .vw i{background:#5a5a5a}
+.v .donebar .bb{background:#e9e9e9}
+.v .pph{padding:6px 18px 16px;border-radius:0 0 28px 28px}
+.v .pph h3{margin:10px 0 2px}
+.pstep{display:flex;gap:5px;margin-top:14px}
+.pstep a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;border-radius:11px;background:rgba(255,255,255,.15);font-size:12.5px;font-weight:700;color:rgba(255,255,255,.78)}
+.pstep a .st{width:12px;height:12px;border-width:1.6px;color:currentColor}
+.pstep a .st.now{box-shadow:0 0 0 2px #fff inset}
+.pstep a.on{background:#fff;color:var(--c)}
+.pstep a:not(.on) .st.now{box-shadow:0 0 0 2px #5b8ff0 inset}
+.pstep a:not(.on) .st.done::after{border-color:var(--c)}
+.v .pph .doing{margin-top:12px}
+.v .hzr .e.tsk{background:#fff;border:1.5px dashed #d6d6d6;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink2)}
+.v .hzr .e.tsk .st{width:14px;height:14px;color:#c4c4c4}
+.v .hzd .ch span.tsk{background:#fff;border:1.5px dashed #dcdcdc;padding:4px 8px}
+.v .hzd .ch span.tsk .st{width:11px;height:11px;border-width:1.5px;color:#bbb}
+.v .hz-today{border-radius:22px}
+/* capture sheet */
+.ov{position:absolute;inset:0;background:rgba(12,12,12,.42);z-index:3}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:#fff;border-radius:30px 30px 0 0;padding:8px 18px 34px;box-shadow:0 -10px 30px rgba(0,0,0,.12)}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:#dedede;margin:0 auto 12px}
+.sheet .inp{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.25;padding:2px 2px 14px;display:flex;align-items:flex-end;gap:2px}
+.sheet .inp i{display:inline-block;width:2px;height:24px;background:#2f6feb;border-radius:1px;margin-left:1px}
+.dest{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.dest a{border:1.5px solid var(--line);border-radius:18px;padding:11px 11px 10px;display:grid;gap:3px}
+.dest a .ico{width:30px;height:30px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--ink2);margin-bottom:4px}
+.dest a .ico svg{width:17px;height:17px}
+.dest a .ico .st{width:15px;height:15px;color:var(--ink2)}
+.dest a b{font-size:14.5px;font-weight:700}
+.dest a small{font-size:11.5px;color:var(--mute);font-weight:600;line-height:1.25}
+.dest a.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.dest a.on .ico{background:var(--ink);color:#fff}
+.dest a.on .ico .st{color:#fff}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.frow .fl{font-size:14px;font-weight:600;color:var(--ink2)}
+.segc{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.segc a{padding:6px 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink2);display:flex;align-items:center}
+.segc a svg{width:15px;height:15px}
+.segc a.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.selr{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.selr i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.selr svg{width:15px;height:15px;color:var(--mute);transform:rotate(-90deg)}
+.selr.mu{color:var(--mute)}
+.addb{margin-top:12px;height:50px;border-radius:16px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15.5px}
+.addb svg{width:18px;height:18px}
+.adots{display:flex;gap:6px}
+.adots a{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.adots a svg{width:16px;height:16px}
+.adots a.on{background:var(--c);color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--c)}
+.lands{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:10px 12px;margin-bottom:2px}
+.lands .mt{display:flex;align-items:center;gap:0}
+.lands .mt .st{width:14px;height:14px;border-width:1.6px;color:#c8c8c8;background-color:var(--soft)}
+.lands .mt .st.on{color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 15%,transparent)}
+.lands .mt u{width:16px;height:2px;background:#dcdcdc}
+.lands p{font-size:13px;color:var(--ink2);font-weight:500}
+.lands p b{color:var(--ink)}
+/* B: areas */
+.afil{display:grid;grid-template-columns:1.4fr repeat(6,1fr);gap:5px;margin:-2px 0 12px}
+.afil a{height:36px;border-radius:12px;background:color-mix(in srgb,var(--c,#888) 10%,#fff);display:grid;place-items:center;color:var(--c);font-size:13px;font-weight:700}
+.afil a svg{width:16px;height:16px}
+.afil a.on{background:var(--ink);color:#fff}
+.slot .ar{display:block;font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--c);margin-bottom:1px}
+.vB .slot{padding:11px 14px 11px}
+.vB .slot .doing{margin:7px 0 8px}
+.wait small b{color:var(--c);font-weight:700}
+.alb{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.05em;color:var(--c);margin:14px 0 2px}
+.alb em{width:20px;height:20px;border-radius:7px;background:var(--c);color:#fff;display:grid;place-items:center}
+.alb em svg{width:12px;height:12px}
+.alb span{margin-left:auto;color:var(--mute);font-weight:600;letter-spacing:0}
+.v .ideaq{padding:9px 0}
+.v .ideaq p small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.v .ideaq .go{font-size:12.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:3px;white-space:nowrap}
+.v .ideaq .go svg{width:14px;height:14px}
+.bh{margin:-4px -18px 0;padding:4px 18px 14px;background:color-mix(in srgb,var(--c) 10%,#fff)}
+.bh .nav{display:flex;justify-content:space-between;align-items:center;color:var(--ink2)}
+.bh .nav span{display:flex;align-items:center;gap:4px;font-weight:600;font-size:15px;color:var(--c)}
+.bh h3{font-size:30px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:10px;margin:8px 0 12px}
+.bh h3 em{width:34px;height:34px;border-radius:11px;background:var(--c);display:grid;place-items:center;color:#fff}
+.bh .mini{margin:0;background:#fff;border-color:color-mix(in srgb,var(--c) 18%,#fff)}
+.bh .mini a{border-color:color-mix(in srgb,var(--c) 18%,#fff)}
+.bh .mini a.on{background:var(--c)}
+.bh .mini a.on .st.now{box-shadow:0 0 0 2px var(--c) inset}
+.vB .ln.dn .r .ck,.vB .ln.doing .r .ck{--c:#2f6feb}
+.vB .mg a{height:48px}
+/* C: all in */
+.ring3{width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--ink) 33.3%,#ececec 0);display:grid;place-items:center}
+.ring3 span{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+.t3{display:flex;align-items:center;gap:13px;border:1px solid var(--line);border-radius:20px;padding:13px 14px;margin-bottom:8px}
+.t3 .no{width:30px;height:30px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--ink2);flex:none}
+.t3 div{flex:1;min-width:0}
+.t3 p{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.t3 small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);font-weight:500;margin-top:1px}
+.t3 small i{width:7px;height:7px;border-radius:2px;background:var(--c)}
+.t3 small.late{color:var(--red);font-weight:600}
+.t3 .ck3{width:26px;height:26px;border-radius:50%;border:2px solid #d4d4d4;flex:none;position:relative}
+.t3.dn{background:var(--soft);border-color:transparent}
+.t3.dn p{color:var(--mute);text-decoration:line-through;text-decoration-color:#c9c9c9}
+.t3.dn .no{background:#fff;color:var(--mute)}
+.t3.dn .ck3{background:var(--ink);border-color:var(--ink)}
+.t3.dn .ck3::after{content:"";position:absolute;left:7.5px;top:3.5px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.t3.cur{border:0;background:var(--c);color:#fff;padding:15px 14px}
+.t3.cur .no{background:rgba(255,255,255,.2);color:#fff}
+.t3.cur small{color:rgba(255,255,255,.85)}
+.t3.cur small i{background:#fff}
+.t3 .go3{height:38px;padding:0 13px;border-radius:12px;background:#fff;color:var(--c);display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px;flex:none}
+.t3 .go3 svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.vC .nextc{margin-top:6px}
+.mom{border:1px solid var(--line);border-radius:20px;padding:13px 14px 12px;margin-top:12px;display:flex;gap:14px;align-items:flex-end}
+.mom .t{flex:1}
+.mom .t b{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.mom .t p{font-size:13px;color:var(--ink2);font-weight:500;line-height:1.3;margin-top:4px}
+.mom .t p em{font-style:normal;color:#1f9d55;font-weight:700;display:block}
+.mom .bars{display:flex;gap:5px;align-items:flex-end;height:70px}
+.mom .bars a{display:grid;justify-items:center;gap:4px;align-self:end;font-size:10px;font-weight:700;color:var(--mute)}
+.mom .bars a i{width:14px;border-radius:5px 5px 3px 3px;background:var(--ink)}
+.mom .bars a i.f{background:#ededed}
+.mom .bars a.td{color:var(--ink)}
+.mom .bars a.td i{background:repeating-linear-gradient(0deg,var(--ink) 0 3px,#bdbdbd 3px 5px)}
+.more3{display:flex;align-items:center;gap:10px;padding:13px 2px;border-bottom:1px solid var(--line);margin-top:4px;font-size:15px;font-weight:600}
+.more3 .st{color:#c4c4c4}
+.more3 span{flex:1}
+.more3 small{color:var(--mute);font-size:13px;font-weight:600;display:flex;align-items:center;gap:3px}
+.more3 small svg{width:14px;height:14px}
+/* pipeline */
+.pipe{position:relative;padding-left:36px}
+.pipe::before{content:"";position:absolute;left:13px;top:12px;bottom:40px;width:2px;background:#e6e6e6}
+.bd{position:relative;margin-bottom:12px}
+.bd>.mk{position:absolute;left:-36px;top:2px;width:28px;height:28px;border-width:2px;color:var(--ink);background-color:#fff}
+.bd>.mk.next{background:linear-gradient(90deg,var(--ink) 50%,#fff 50%)}
+.bd>.mk.now{background-color:var(--ink);box-shadow:0 0 0 5px #fff inset}
+.bd>.mk.done{background-color:var(--ink)}
+.bd>.mk.done::after{left:9px;top:5px;width:6px;height:11px;border-width:0 2.2px 2.2px 0}
+.bd .dn3{position:absolute;left:-30px;top:44px;color:#c9c9c9}
+.bd .dn3 svg{width:16px;height:16px}
+.bh3{display:flex;align-items:baseline;justify-content:space-between;height:32px;padding-top:3px}
+.bh3 b{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.bh3 span{font-size:12.5px;color:var(--mute);font-weight:600}
+.bh3 span.f{color:var(--ink);font-weight:700}
+.bd.now .box{border-radius:18px;background:var(--soft);padding:2px 12px}
+.pr3{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid #e9e9e6}
+.pr3:last-child{border:0}
+.pr3>i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.pr3 div{flex:1;min-width:0}
+.pr3 div b{font-size:15px;font-weight:700;display:block}
+.pr3 div small{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.pr3 div small .st{width:11px;height:11px;border-width:1.5px;color:var(--c)}
+.pr3 div small .st.now{box-shadow:0 0 0 2px var(--soft) inset}
+.pr3 div small em{font-style:normal;color:var(--red);font-weight:600}
+.pr3 .mr{width:36px;height:36px;border-radius:50%;background:conic-gradient(var(--c) var(--p),#e3e3e0 0);display:grid;place-items:center;flex:none}
+.pr3 .mr span{width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:10px;font-weight:800}
+.cr{display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px;font-weight:500}
+.cr:last-child{border:0}
+.cr>i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.cr span{flex:1}
+.cr small{color:var(--mute);font-size:12px;font-weight:500}
+.cr .up{width:28px;height:28px;border-radius:9px;background:var(--soft);display:grid;place-items:center;color:var(--ink2)}
+.cr .up svg{width:15px;height:15px}
+.cr .go{font-size:12.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:3px}
+.cr .go svg{width:14px;height:14px}
+.rvw{font-size:12.5px;font-weight:700;color:#a3740a;background:#fbf3dc;padding:4px 9px;border-radius:8px}
+.stamps{display:flex;gap:6px}
+.stamps a{flex:1;aspect-ratio:1;border-radius:11px;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);display:grid;place-items:center;font-size:12px;font-weight:800;position:relative;transform:rotate(var(--r,0deg));border:1.5px solid color-mix(in srgb,var(--c) 35%,#fff)}
+/* review */
+.rvh{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.rvh b{font-size:17px;font-weight:700}
+.rvh span{width:34px;height:34px;border-radius:11px;background:var(--soft);display:grid;place-items:center;color:var(--ink2)}
+.rvh span svg{width:18px;height:18px}
+.rvh em{font-style:normal;font-size:14px;font-weight:700;color:var(--ink2)}
+.rvp{display:flex;gap:4px}
+.rvp i{flex:1;height:5px;border-radius:3px;background:#ececec}
+.rvp i.f{background:var(--ink)}
+.rvp i.c{background:repeating-linear-gradient(90deg,var(--ink) 0 3px,#ececec 3px 6px)}
+.rvs{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);font-weight:600;margin:7px 0 18px}
+.stack{position:relative;height:430px}
+.stack .bk{position:absolute;left:22px;right:22px;top:0;height:400px;border-radius:30px;background:#f1f1ef}
+.stack .bk.b1{left:11px;right:11px;top:12px;background:#e8e8e5}
+.cardf{position:absolute;left:0;right:0;top:26px;bottom:0;border-radius:30px;background:#fff;border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.09);padding:22px 20px 18px;display:flex;flex-direction:column}
+.cardf .k{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#a3740a}
+.cardf .k .st{color:#c8a64d;width:14px;height:14px}
+.cardf h3{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.08;margin:14px 0 10px}
+.cardf p{font-size:15px;color:var(--ink2);line-height:1.45}
+.cardf .vwv{display:flex;align-items:center;gap:10px;margin-top:16px;background:var(--soft);border-radius:16px;padding:10px 12px}
+.cardf .vwv .pb{width:34px;height:34px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+.cardf .vwv .pb svg{width:14px;height:14px;fill:#fff;stroke:none;margin-left:2px}
+.cardf .vwv .w{flex:1;display:flex;align-items:center;gap:2px;height:24px}
+.cardf .vwv .w i{width:3px;border-radius:2px;background:#bdbdbd}
+.cardf .vwv small{font-size:12px;color:var(--mute);font-weight:600}
+.cardf .ft{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cardf .ft div{background:var(--soft);border-radius:14px;padding:9px 11px}
+.cardf .ft small{display:block;font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.03em}
+.cardf .ft b{font-size:14px;font-weight:700}
+.acts{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:9px;margin-top:18px}
+.acts a{height:64px;border-radius:20px;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;font-weight:700;background:var(--soft);color:var(--ink2)}
+.acts a svg{width:20px;height:20px}
+.acts a.nx{background:var(--ink);color:#fff}
+.tally{display:flex;justify-content:center;gap:18px;margin-top:14px;font-size:13px;color:var(--mute);font-weight:600}
+.tally b{color:var(--ink)}
+/* metro on project page */
+.metro{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin:14px 0 16px}
+.metro::before{content:"";position:absolute;left:12.5%;right:12.5%;top:12px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--c) 0 66.6%,#ececec 66.6%)}
+.metro a{position:relative;display:grid;justify-items:center;gap:3px}
+.metro a .st{width:26px;height:26px;border-width:2px;color:#d0d0d0;background-color:#fff}
+.metro a.dn .st,.metro a.on .st{color:var(--c)}
+.metro a.dn .st{background-color:var(--c)}
+.metro a.dn .st::after{left:8px;top:4.5px;width:6px;height:11px;border-width:0 2.2px 2.2px 0}
+.metro a.on .st{background-color:var(--c);box-shadow:0 0 0 5px #fff inset,0 0 0 5px color-mix(in srgb,var(--c) 18%,transparent)}
+.metro a b{font-size:13px;font-weight:700;margin-top:3px}
+.metro a small{font-size:11.5px;color:var(--mute);font-weight:600}
+.metro a.on b{color:var(--c)}
+.bigstep{border-radius:22px;background:color-mix(in srgb,var(--c) 9%,#fff);border:1px solid color-mix(in srgb,var(--c) 20%,#fff);padding:14px 15px}
+.bigstep small{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--c)}
+.bigstep p{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:4px 0 12px}
+.bigstep .bb{display:flex;gap:8px}
+.bigstep .bb a{height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:14px}
+.bigstep .bb a.p{flex:1;background:var(--c);color:#fff}
+.bigstep .bb a.p svg{width:15px;height:15px;fill:#fff;stroke:none}
+.bigstep .bb a.s{width:90px;background:#fff;color:var(--c);border:1.5px solid color-mix(in srgb,var(--c) 30%,#fff)}
+.bigstep .bb a.s svg{width:17px;height:17px}
+/* C calendar */
+.tl .tb3{position:absolute;left:6px;right:0;border-radius:12px;padding:7px 10px 7px 40px;border:1.5px dashed var(--c);background:color-mix(in srgb,var(--c) 6%,#fff);font-size:13.5px;font-weight:600}
+.tl .tb3 small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.tl .tb3 em{position:absolute;left:9px;top:8px;width:22px;height:22px;border-radius:7px;background:var(--c);color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center}
+.tl .fr{position:absolute;left:6px;right:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#bdbdbd;background:repeating-linear-gradient(135deg,#fafafa 0 6px,#f3f3f3 6px 12px)}
+.plan3{display:flex;align-items:center;gap:10px;border-radius:16px;background:var(--soft);padding:9px 12px;margin-bottom:12px}
+.plan3 .ns{display:flex;gap:4px}
+.plan3 .ns i{width:22px;height:22px;border-radius:7px;background:var(--c);color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center}
+.plan3 .ns i.dn{background:#d9d9d9}
+.plan3 p{flex:1;font-size:13px;font-weight:600;color:var(--ink2)}
+.plan3 p b{color:var(--ink)}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="flow" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h2.6M14.2 12h2.6"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="gym" viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4-2.5z"/></symbol>
+  <symbol id="brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5h6v2M3 12h18"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="flame" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-4 3.5-5.5 4-10 2.5 1.6 4.2 4 4.4 6.7.8-.6 1.3-1.6 1.4-2.7 1.6 1.4 3.2 3.5 3.2 6 0 3.4-2.6 6-6.5 6z"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 5v13M6 13l6 6 6-6"/></symbol>
+  <symbol id="todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></symbol>
+</svg>
+<section class="dir" id="vA"><h1>A · Flow + Focus</h1><p>Flow's stages, with Focus's big "what am I doing now" card on Home. Projects in Now are big swipeable cards, ideas are a card wall, and each project gets a colored header with its stage.</p><div class="row"><div><div class="cap">Today</div><div class="phone d1 v vA" id="a-home"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="hero"><div><div class="dn">THU · DEC 17</div><h2>Good morning</h2></div><div class="stk"><svg class="i" style="width:15px;height:15px;color:#e8710a"><use href="#flame"/></svg>6-day streak</div></div>
+<div class="focus" style="--c:#2f6feb"><div class="pr"><span class="st now"></span>NOW · DASHBOARD</div><h3>Redesign the projects page</h3><div class="row2"><span class="go"><svg class="i"><use href="#play"/></svg>Start 25 min</span><span class="sk"><svg class="i"><use href="#check"/></svg></span><span class="meta">exam in<b>19 min</b></span></div></div><div class="dbar"><div class="bar"><i class="past" style="left:.7%;width:7.6%;--c:#1f9d55"></i><i style="left:16.7%;width:16.6%;--c:#d93025"></i><i style="left:41.7%;width:8.3%;--c:#d63384"></i><i style="left:66.7%;width:16.6%;--c:#2f6feb"></i><i style="left:94%;width:6%;--c:#e8710a"></i><u style="left:14%"></u></div><div class="ax"><span>8a</span><span>10a</span><span>12p</span><span>2p</span><span>4p</span><span>6p</span><span>8p</span></div></div>
+<div class="lbl">IN MOTION <span>3 of 3</span></div><div class="inmo">
+<a style="--c:#2f6feb"><b><i></i>Dashboard</b><span>Redesign the projects page</span><div class="segs"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="w"></i><i></i><i></i></div></a>
+<a style="--c:#0b9aa5"><b><i></i>Redis clone</b><span>Implement EXPIRE</span><div class="segs"><i class="f"></i><i class="f"></i><i class="w"></i><i></i><i></i><i></i></div></a>
+<a style="--c:#e8710a"><b><i></i>nerdnapkin</b><span>Script: tiny plane windows</span><div class="segs"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="w"></i><i></i></div></a></div>
+<div class="lbl">TO DO <span class="seg2"><b>Today 4</b><span>Week 9</span></span></div><div class="tk"><span class="st"></span><span>Email Prof. Gralla about LA<em class="pj"><i style="--c:#1f9d55"></i>Internships</em></span><time class="late">1d late</time></div><div class="tk"><span class="st"></span><span>Pack for San Diego</span><time>Today</time></div><div class="tk"><span class="st"></span><span>Return library books</span><time>Today</time></div><div class="tk dn"><span class="st done" style="color:#121212"></span><span>Push day at the gym</span><time>8:05</time></div><div class="addl"><b>+</b>Add a to-do</div></div><div class="tabs"><a class="on"><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Flow · Now</div><div class="phone d1 v vA" id="a-flow"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="top"><h2 class="big">Flow</h2><svg class="i" style="color:#565656"><use href="#search"/></svg></div><div class="track"><a><span class="st "></span><span>Ideas<b>12</b></span></a><a><span class="st next"></span><span>Next<b>3</b></span></a><a class="on"><span class="st now"></span><span>Now<b>3</b></span></a><a><span class="st done"></span><span>Done<b>8</b></span></a></div><div class="car"><div class="pc" style="--c:#2f6feb"><div class="pt"><span><span class="st now"></span>NOW</span><span>7 of 12</span></div><h3>Dashboard</h3><div class="ul"><span><i></i>Wi-Fi sync on iPhone</span><span><i></i>Polish the week view</span></div><div class="doing"><small>DOING</small><p>Redesign the projects page</p><div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="pc" style="--c:#0b9aa5"><div class="pt"><span><span class="st now"></span>NOW</span><span>3 of 9</span></div><h3>Redis clone</h3><div class="ul"><span><i></i>Write EXPIRE tests</span><span><i></i>Persistence to disk</span></div><div class="doing"><small>DOING</small><p>Implement EXPIRE</p><div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
+<div class="pager"><i class="on"></i><i></i><i></i></div>
+<div class="stale"><span class="dust" style="color:#7c4dff"><span class="st next"></span></span><span><b>Vensim MCP</b> has sat in Next for 9 days. Start it or drop it?</span></div>
+<div class="lbl">UP NEXT <span>tap one to start</span></div>
+<div class="shelf"><a style="--c:#7c4dff"><span>V<span class="st next"></span></span>Vensim MCP</a><a style="--c:#d63384"><span>S<span class="st next"></span></span>Smush Lifts</a><a style="--c:#1f9d55"><span>C<span class="st next"></span></span>chat-shop</a><a class="add"><span>+</span>New</a></div>
+<div class="fin"><span class="n">8</span><p>Done<small>The last was Voice ideas, Dec 15</small></p><svg class="i" style="color:#9b9b9b;width:18px;height:18px"><use href="#right"/></svg></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Flow · Ideas</div><div class="phone d1 v vA" id="a-ideas"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="top"><h2 class="big">Flow</h2><svg class="i" style="color:#565656"><use href="#search"/></svg></div><div class="track"><a class="on"><span class="st "></span><span>Ideas<b>12</b></span></a><a><span class="st next"></span><span>Next<b>3</b></span></a><a><span class="st now"></span><span>Now<b>3</b></span></a><a><span class="st done"></span><span>Done<b>8</b></span></a></div><div class="capt"><p>What's the idea?</p><div class="bt"><span>Hold to talk</span><span class="rec"><svg class="i"><use href="#mic"/></svg>Record</span></div></div>
+<div class="igrid"><div class="ic2"><p>Podcast about building in public</p><small>2d<b>Next<svg class="i" style="width:13px;height:13px"><use href="#right"/></svg></b></small></div><div class="ic2 voice"><p>Compound interest stickman</p><div class="vw"><i style="height:8px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:9px"></i><i style="height:18px"></i><i style="height:24px"></i><i style="height:11px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:20px"></i><i style="height:13px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:6px"></i></div><small>0:42<b><svg class="i" style="width:12px;height:12px;fill:#fff;stroke:none"><use href="#play"/></svg>Play</b></small></div><div class="ic2"><p>Flashcards from lecture slides</p><small>5d · 2 notes<b>Next<svg class="i" style="width:13px;height:13px"><use href="#right"/></svg></b></small></div><div class="ic2 ripe"><p>Weekly review every Sunday</p><small>5 weeks old · keep it?</small></div><div class="ic2"><p>Polometrics: live game stats on the pool deck</p><small>2w<b>Next<svg class="i" style="width:13px;height:13px"><use href="#right"/></svg></b></small></div><div class="ic2"><p>Sell water polo drills as a PDF</p><small>3w<b>Next<svg class="i" style="width:13px;height:13px"><use href="#right"/></svg></b></small></div><div class="ic2"><p>RAG study assistant</p><small>3w<b>Next<svg class="i" style="width:13px;height:13px"><use href="#right"/></svg></b></small></div><div class="ic2"><p>Gym check-in widget for the lock screen</p><small>4w<b>Next<svg class="i" style="width:13px;height:13px"><use href="#right"/></svg></b></small></div><div class="ic2"><p>Portfolio site redo</p><small>4w<b>Next<svg class="i" style="width:13px;height:13px"><use href="#right"/></svg></b></small></div></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">A project</div><div class="phone d1 v vA" id="a-proj" style="--c:#2f6feb"><div class="sb" style="background:#2f6feb;color:#fff">9:41<i><u></u><b></b></i></div><div class="scr"><div class="pph"><div class="nav"><span style="display:flex;align-items:center;gap:4px;font-weight:600"><svg class="i"><use href="#back"/></svg>Flow</span><svg class="i"><use href="#more"/></svg></div><h3>Dashboard</h3><div class="sub">7 of 12 done · moved today</div>
+<div class="pstep"><a><span class="st"></span>Idea</a><a><span class="st next"></span>Next</a><a class="on"><span class="st now"></span>Now</a><a><span class="st done"></span>Done</a></div>
+<div class="doing"><span class="pl"><svg class="i"><use href="#play"/></svg></span><div><small>DOING</small><p>Redesign the projects page</p></div></div></div>
+<div class="lbl">UP NEXT <span>hold to reorder</span></div><div class="tk"><span class="st"></span><span>Wi-Fi sync on iPhone</span><time class="late">1d late</time></div><div class="tk"><span class="st"></span><span>Polish the week view</span><time>Fri</time></div><div class="tk"><span class="st"></span><span>Release v26</span><time>Sun</time></div><div class="tk"><span class="st"></span><span>Write the README</span><time></time></div><div class="addl"><b>+</b>Add a task</div>
+<div class="donebar"><b>7 done</b><span class="bb"><i style="width:58%"></i></span><span>Show</span></div><div class="tk dn"><span class="st done" style="color:#121212"></span><span>Logo stamps on Data</span><time>Tue</time></div><div class="tk dn"><span class="st done" style="color:#121212"></span><span>Voice ideas</span><time>Dec 15</time></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Calendar</div><div class="phone d1 v vA" id="a-cal"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="cal-h"><h2 class="big">Calendar</h2><div class="vs"><a class="on">List</a><a>Week</a><a>Month</a></div></div>
+<div class="hz-today"><div class="t"><b>Today</b><span>5 things · free after 6</span></div>
+<div class="hzr"><time>8:05</time><div class="e past" style="--c:#1f9d55">Push day<small>done</small></div></div>
+<div class="hzr"><time>10:00</time><div class="e nw" style="--c:#d93025">EMSE 6020 final<small>in 19 min · Tompkins 201</small></div></div>
+<div class="hzr"><time>1:00</time><div class="e" style="--c:#d63384">Lunch with Smush<small>1 hour</small></div></div>
+<div class="hzr"><time>4:00</time><div class="e" style="--c:#2f6feb">Water polo practice<small>2 hours · Smith Center</small></div></div>
+<div class="hzr"><time>by 7</time><div class="e tsk"><span class="st"></span>Pack for San Diego</div></div>
+<div class="hzr"><time>8:15</time><div class="e" style="--c:#e8710a">Flight to San Diego<small>DCA → SAN</small></div></div></div>
+<div class="hzd"><div class="dd"><small>FRI</small><b>18</b></div><div class="ch"><span style="--c:#7c4dff"><i></i>Study group 2:00</span><span class="tsk"><span class="st"></span>Polish week view</span></div></div>
+<div class="hzd"><div class="dd"><small>SAT</small><b>19</b></div><div class="ch"><span style="--c:#e8710a"><i></i>San Diego</span></div></div>
+<div class="hzd far"><div class="dd"><small>SUN</small><b>20</b></div><div class="ch"><span class="tsk"><span class="st"></span>Release v26</span><span class="free">open day</span></div></div>
+<div class="hzd far"><div class="dd"><small>MON</small><b>21</b></div><div class="ch"><span style="--c:#6b7280"><i></i>Dentist 11:00</span></div></div>
+<div class="hzd far"><div class="dd"><small>TUE</small><b>22</b></div><div class="ch"><span class="free">open day</span></div></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a class="on"><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Tap + : where does it go?</div><div class="phone d1 v vA" id="a-add"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="hero"><div><div class="dn">THU · DEC 17</div><h2>Good morning</h2></div><div class="stk"><svg class="i" style="width:15px;height:15px;color:#e8710a"><use href="#flame"/></svg>6-day streak</div></div><div class="focus" style="--c:#2f6feb"><div class="pr"><span class="st now"></span>NOW · DASHBOARD</div><h3>Redesign the projects page</h3><div class="row2"><span class="go"><svg class="i"><use href="#play"/></svg>Start 25 min</span></div></div><div class="dbar"><div class="bar"><i class="past" style="left:.7%;width:7.6%;--c:#1f9d55"></i><i style="left:16.7%;width:16.6%;--c:#d93025"></i><i style="left:41.7%;width:8.3%;--c:#d63384"></i><i style="left:66.7%;width:16.6%;--c:#2f6feb"></i><i style="left:94%;width:6%;--c:#e8710a"></i><u style="left:14%"></u></div><div class="ax"><span>8a</span><span>10a</span><span>12p</span><span>2p</span><span>4p</span><span>6p</span><span>8p</span></div></div><div class="lbl">IN MOTION <span>3 of 3</span></div><div class="inmo">
+<a style="--c:#2f6feb"><b><i></i>Dashboard</b><span>Redesign the projects page</span><div class="segs"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="w"></i><i></i><i></i></div></a>
+<a style="--c:#0b9aa5"><b><i></i>Redis clone</b><span>Implement EXPIRE</span><div class="segs"><i class="f"></i><i class="f"></i><i class="w"></i><i></i><i></i><i></i></div></a>
+<a style="--c:#e8710a"><b><i></i>nerdnapkin</b><span>Script: tiny plane windows</span><div class="segs"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="w"></i><i></i></div></a></div></div><div class="tabs"><a class="on"><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="ov"></div><div class="sheet"><div class="grab"></div><div class="inp">Call the dentist about a cleaning<i></i></div><div class="dest"><a class="on"><span class="ico"><svg class="i"><use href="#todo"/></svg></span><b>To-do</b><small>Shows on Today</small></a><a><span class="ico"><svg class="i"><use href="#bulb"/></svg></span><b>Idea</b><small>Waits in Flow</small></a><a><span class="ico"><svg class="i"><use href="#cal"/></svg></span><b>Event</b><small>Goes on Calendar</small></a></div>
+<div class="frow"><span class="fl">When</span><div class="segc"><a class="on">Today</a><a>Tomorrow</a><a>Fri 18</a><a><svg class="i"><use href="#cal"/></svg></a></div></div>
+<div class="frow"><span class="fl">Project</span><span class="selr mu">None<svg class="i"><use href="#back"/></svg></span></div>
+<div class="addb"><svg class="i"><use href="#plus"/></svg>Add to-do</div></div><div class="hb"></div></div></div></div></section><section class="dir" id="vB"><h1>B · Flow + Areas</h1><p>Flow's stages, with every project and idea living in a colored life area. Home shows how your week moved across areas, and you can filter Flow by area.</p><div class="row"><div><div class="cap">Today</div><div class="phone d1 v vB" id="b-home"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="hero"><div><div class="dn">THU · DEC 17</div><h2>Good morning</h2></div><div class="stk"><svg class="i" style="width:15px;height:15px;color:#e8710a"><use href="#flame"/></svg>6-day streak</div></div><div class="bal"><div class="t">Moved forward this week<span>23</span></div>
+<div class="cols"><a style="--c:#7c4dff"><i style="height:52px"></i><small>School</small></a><a style="--c:#2f6feb"><i style="height:44px"></i><small>Build</small></a><a style="--c:#e8710a"><i style="height:26px"></i><small>Content</small></a><a style="--c:#1f9d55"><i class="lo" style="height:8px"></i><small>Career</small></a><a style="--c:#e5484d"><i style="height:30px"></i><small>Health</small></a><a style="--c:#d63384"><i style="height:16px"></i><small>Personal</small></a></div>
+<div class="note" style="--c:#1f9d55"><i></i>Career moved once this week. 2 things wait there.</div></div>
+<div class="lbl">SCHEDULE <span>Calendar</span></div>
+<div class="agr past" style="--c:#e5484d"><time>8:05</time><div class="b"><i></i><p>Push day</p><small>done</small></div></div>
+<div class="agr nw" style="--c:#7c4dff"><time>10:00</time><div class="b"><i></i><p>EMSE 6020 final</p><small>in 19 min</small></div></div>
+<div class="agr" style="--c:#d63384"><time>1:00</time><div class="b"><i></i><p>Lunch with Smush</p><small>1h</small></div></div>
+<div class="agr" style="--c:#e5484d"><time>4:00</time><div class="b"><i></i><p>Water polo practice</p><small>2h</small></div></div>
+<div class="lbl">TO DO <span>3 today</span></div>
+<div class="tr" style="--c:#1f9d55"><span class="ck"></span><span>Email Prof. Gralla about LA<small>Career</small></span><time class="late">1d late</time></div>
+<div class="tr" style="--c:#d63384"><span class="ck"></span><span>Pack for San Diego<small>Personal</small></span><time>Today</time></div>
+<div class="tr" style="--c:#2f6feb"><span class="ck"></span><span>Redesign the projects page<small>Build · Dashboard</small></span><time>Today</time></div></div><div class="tabs"><a class="on"><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Flow · Now</div><div class="phone d1 v vB" id="b-flow"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="top"><h2 class="big">Flow</h2><svg class="i" style="color:#565656"><use href="#search"/></svg></div><div class="track"><a><span class="st "></span><span>Ideas<b>12</b></span></a><a><span class="st next"></span><span>Next<b>3</b></span></a><a class="on"><span class="st now"></span><span>Now<b>3</b></span></a><a><span class="st done"></span><span>Done<b>8</b></span></a></div><div class="afil"><a class="on">All</a><a style="--c:#7c4dff"><svg class="i"><use href="#cap"/></svg></a><a style="--c:#2f6feb"><svg class="i"><use href="#code"/></svg></a><a style="--c:#e8710a"><svg class="i"><use href="#film"/></svg></a><a style="--c:#1f9d55"><svg class="i"><use href="#brief"/></svg></a><a style="--c:#e5484d"><svg class="i"><use href="#gym"/></svg></a><a style="--c:#d63384"><svg class="i"><use href="#heart"/></svg></a></div><div class="slot" style="--c:#2f6feb"><span class="ar">BUILD</span><div class="h">Dashboard<em class="tnum">7 of 12</em></div><div class="doing"><span class="st now"></span><span>Redesign the projects page</span></div><div class="segs"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="w"></i><i></i><i></i><i></i><i></i></div></div><div class="slot" style="--c:#2f6feb"><span class="ar">BUILD</span><div class="h">Redis clone<em class="tnum">3 of 9</em></div><div class="doing"><span class="st now"></span><span>Implement EXPIRE</span><time>2d late</time></div><div class="segs"><i class="f"></i><i class="f"></i><i class="f"></i><i class="w"></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="slot" style="--c:#e8710a"><span class="ar">CONTENT</span><div class="h">nerdnapkin videos<em class="tnum">5 of 8</em></div><div class="doing"><span class="st now"></span><span>Script: why plane windows are tiny</span></div><div class="segs"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="w"></i><i></i><i></i></div></div>
+<div class="lbl">UP NEXT <span>tap ↑ to start</span></div>
+<div class="wait" style="--c:#2f6feb"><span class="st next"></span><span>Vensim MCP</span><small><b>Build</b> · 2 tasks</small><a class="up"><svg class="i"><use href="#up"/></svg></a></div>
+<div class="wait" style="--c:#d63384"><span class="st next"></span><span>Smush Lifts</span><small><b>Personal</b> · 5 tasks</small><a class="up"><svg class="i"><use href="#up"/></svg></a></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Flow · Ideas</div><div class="phone d1 v vB" id="b-ideas"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="top"><h2 class="big">Flow</h2><svg class="i" style="color:#565656"><use href="#search"/></svg></div><div class="track"><a class="on"><span class="st "></span><span>Ideas<b>12</b></span></a><a><span class="st next"></span><span>Next<b>3</b></span></a><a><span class="st now"></span><span>Now<b>3</b></span></a><a><span class="st done"></span><span>Done<b>8</b></span></a></div><div class="cap1"><span>Catch an idea…</span><span class="mic"><svg class="i"><use href="#mic"/></svg></span></div><div class="alb" style="--c:#2f6feb"><em><svg class="i"><use href="#code"/></svg></em>BUILD<span>3</span></div><div class="ideaq" style="--c:#2f6feb"><span class="bulb"><svg class="i"><use href="#bulb"/></svg></span><p>Flashcards from lecture slides<small>5 days ago · 2 notes</small></p><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="ideaq" style="--c:#2f6feb"><span class="bulb"><svg class="i"><use href="#bulb"/></svg></span><p>Polometrics: live game stats<small>2 weeks ago</small></p><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="ideaq" style="--c:#2f6feb"><span class="bulb"><svg class="i"><use href="#bulb"/></svg></span><p>Gym check-in widget<small>4 weeks ago</small></p><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="alb" style="--c:#e8710a"><em><svg class="i"><use href="#film"/></svg></em>CONTENT<span>2</span></div><div class="ideaq" style="--c:#e8710a"><span class="bulb"><svg class="i"><use href="#bulb"/></svg></span><p>Podcast about building in public<small>2 days ago</small></p><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="ideaq" style="--c:#e8710a"><span class="bulb"><svg class="i"><use href="#bulb"/></svg></span><p>Stickman video: compound interest<small>Voice · 0:42 · last week</small></p><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="alb" style="--c:#1f9d55"><em><svg class="i"><use href="#brief"/></svg></em>CAREER<span>1</span></div><div class="ideaq" style="--c:#1f9d55"><span class="bulb"><svg class="i"><use href="#bulb"/></svg></span><p>Sell water polo drills as a PDF<small>3 weeks ago</small></p><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="alb" style="--c:#7c4dff"><em><svg class="i"><use href="#cap"/></svg></em>SCHOOL<span>1</span></div><div class="ideaq" style="--c:#7c4dff"><span class="bulb"><svg class="i"><use href="#bulb"/></svg></span><p>RAG study assistant for EMSE<small>3 weeks ago</small></p><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">A project</div><div class="phone d1 v vB" id="b-proj" style="--c:#2f6feb"><div class="sb" style="background:color-mix(in srgb,#2f6feb 10%,#fff)">9:41<i><u></u><b></b></i></div><div class="scr"><div class="bh"><div class="nav"><span><svg class="i"><use href="#back"/></svg>Build</span><svg class="i"><use href="#more"/></svg></div><h3><em><svg class="i" style="width:19px;height:19px"><use href="#code"/></svg></em>Dashboard</h3>
+<div class="mini"><a><span class="st"></span>Idea</a><a><span class="st next"></span>Next</a><a class="on"><span class="st now"></span>Now</a><a><span class="st done"></span>Done</a></div></div>
+<div style="display:flex;gap:4px;margin:12px 0 12px"><i style="flex:7;height:6px;border-radius:3px;background:#2f6feb"></i><i style="flex:1;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,#2f6feb 0 3px,#dfe3ea 3px 6px)"></i><i style="flex:4;height:6px;border-radius:3px;background:#ececec"></i></div>
+<div class="lanes">
+<div class="ln doing"><h5>DOING<span>1</span></h5><div class="r"><span class="ck"></span><span>Redesign the projects page</span><time>Sat</time></div></div>
+<div class="ln"><h5>TO DO<span>4</span></h5>
+<div class="r"><span class="ck"></span><span>Wi-Fi sync on iPhone</span><time class="late">1d late</time></div>
+<div class="r"><span class="ck"></span><span>Polish the week view</span><time>Fri</time></div>
+<div class="r"><span class="ck"></span><span>Release v26</span><time>Sun</time></div>
+<div class="r"><span class="ck"></span><span>Write the README</span><time></time></div>
+<div class="r" style="color:#9b9b9b"><span class="ad" style="width:22px;text-align:center;font-size:19px">+</span><span>Add a task</span></div></div>
+<div class="ln dn"><h5>DONE<span>7</span></h5><div class="r"><span class="ck"></span><span>Logo stamps on Data</span><time>Tue</time></div><div class="r"><span class="ck"></span><span>Voice ideas</span><time>Dec 15</time></div><div class="r"><span class="ck"></span><span>Month view</span><time>Dec 14</time></div></div></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Calendar</div><div class="phone d1 v vB" id="b-cal"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr">
+  <div class="mh"><b>December <span>2026</span></b><div class="ar"><a><svg class="i" style="width:17px;height:17px"><use href="#back"/></svg></a><a><svg class="i" style="width:17px;height:17px;transform:scaleX(-1)"><use href="#back"/></svg></a></div></div>
+  <div class="mwd"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+  <div class="mg">
+    <a class="out">29</a><a class="out">30</a><a>1<span class="st3"><i style="--c:#7c4dff"></i></span></a><a>2<span class="st3"><i style="--c:#2f6feb"></i><i style="--c:#e5484d"></i></span></a><a>3<span class="st3"><i style="--c:#7c4dff"></i></span></a><a>4<span class="st3"><i style="--c:#e5484d"></i></span></a><a>5</a>
+    <a>6</a><a>7<span class="st3"><i style="--c:#7c4dff"></i><i style="--c:#e5484d"></i></span></a><a>8<span class="st3"><i style="--c:#1f9d55"></i></span></a><a>9<span class="st3"><i style="--c:#7c4dff"></i><i style="--c:#2f6feb"></i></span></a><a>10<span class="st3"><i style="--c:#7c4dff"></i></span></a><a>11<span class="st3"><i style="--c:#e5484d"></i><i style="--c:#d63384"></i></span></a><a>12</a>
+    <a>13<span class="st3"><i style="--c:#e8710a"></i></span></a><a>14<span class="st3"><i style="--c:#2f6feb"></i><i style="--c:#e5484d"></i></span></a><a>15<span class="st3"><i style="--c:#7c4dff"></i></span></a><a>16<span class="st3"><i style="--c:#2f6feb"></i></span></a><a class="td sel">17<span class="st3"><i style="--c:#7c4dff"></i><i style="--c:#d63384"></i><i style="--c:#e5484d"></i></span></a><a>18<span class="st3"><i style="--c:#7c4dff"></i></span></a><a>19<span class="st3"><i style="--c:#d63384"></i></span></a>
+    <a>20<span class="st3"><i style="--c:#2f6feb"></i></span></a><a>21<span class="st3"><i style="--c:#d63384"></i></span></a><a>22</a><a>23</a><a>24<span class="st3"><i style="--c:#d63384"></i></span></a><a>25<span class="st3"><i style="--c:#d63384"></i></span></a><a>26</a>
+    <a>27</a><a>28</a><a>29</a><a>30</a><a>31<span class="st3"><i style="--c:#d63384"></i></span></a><a class="out">1</a><a class="out">2</a>
+  </div>
+  <div class="leg"><span style="--c:#7c4dff"><i></i>School</span><span style="--c:#2f6feb"><i></i>Build</span><span style="--c:#e8710a"><i></i>Content</span><span style="--c:#1f9d55"><i></i>Career</span><span style="--c:#e5484d"><i></i>Health</span><span style="--c:#d63384"><i></i>Personal</span></div>
+  <div class="lbl">THURSDAY 17 <span>4 events · 1 to-do</span></div>
+  <div class="agr past" style="--c:#e5484d"><time>8:05</time><div class="b"><i></i><p>Push day</p><small>done</small></div></div>
+  <div class="agr nw" style="--c:#7c4dff"><time>10:00</time><div class="b"><i></i><p>EMSE 6020 final</p><small>2h</small></div></div>
+  <div class="agr" style="--c:#d63384"><time>1:00</time><div class="b"><i></i><p>Lunch with Smush</p><small>1h</small></div></div>
+  <div class="agr" style="--c:#e5484d"><time>4:00</time><div class="b"><i></i><p>Water polo practice</p><small>2h</small></div></div>
+  <div class="tr" style="--c:#d63384;padding:8px 0"><span class="ck"></span><span>Pack for San Diego<small>Personal</small></span><time>by 7</time></div>
+<div class="agr" style="--c:#d63384"><time>8:15</time><div class="b"><i></i><p>Flight to San Diego</p><small>5h 40m</small></div></div>
+</div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a class="on"><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Tap + : where does it go?</div><div class="phone d1 v vB" id="b-add"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="hero"><div><div class="dn">THU · DEC 17</div><h2>Good morning</h2></div><div class="stk"><svg class="i" style="width:15px;height:15px;color:#e8710a"><use href="#flame"/></svg>6-day streak</div></div><div class="bal"><div class="t">Moved forward this week<span>23</span></div><div class="cols"><a style="--c:#7c4dff"><i style="height:52px"></i><small>School</small></a><a style="--c:#2f6feb"><i style="height:44px"></i><small>Build</small></a><a style="--c:#e8710a"><i style="height:26px"></i><small>Content</small></a><a style="--c:#1f9d55"><i class="lo" style="height:8px"></i><small>Career</small></a><a style="--c:#e5484d"><i style="height:30px"></i><small>Health</small></a><a style="--c:#d63384"><i style="height:16px"></i><small>Personal</small></a></div></div></div><div class="tabs"><a class="on"><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="ov"></div><div class="sheet"><div class="grab"></div><div class="inp">Stickman video: why we yawn<i></i></div><div class="dest"><a><span class="ico"><svg class="i"><use href="#todo"/></svg></span><b>To-do</b><small>Shows on Today</small></a><a class="on"><span class="ico"><svg class="i"><use href="#bulb"/></svg></span><b>Idea</b><small>Waits in Flow</small></a><a><span class="ico"><svg class="i"><use href="#cal"/></svg></span><b>Event</b><small>Goes on Calendar</small></a></div>
+<div class="frow"><span class="fl">Area</span><div class="adots"><a style="--c:#7c4dff"><svg class="i"><use href="#cap"/></svg></a><a style="--c:#2f6feb"><svg class="i"><use href="#code"/></svg></a><a style="--c:#e8710a" class="on"><svg class="i"><use href="#film"/></svg></a><a style="--c:#1f9d55"><svg class="i"><use href="#brief"/></svg></a><a style="--c:#e5484d"><svg class="i"><use href="#gym"/></svg></a><a style="--c:#d63384"><svg class="i"><use href="#heart"/></svg></a></div></div>
+<div class="frow"><span class="fl">Project</span><span class="selr" style="--c:#e8710a"><i></i>nerdnapkin videos<svg class="i"><use href="#back"/></svg></span></div>
+<div class="addb"><svg class="i"><use href="#plus"/></svg>Add idea</div></div><div class="hb"></div></div></div></div></section><section class="dir" id="vC"><h1>C · Flow, all in</h1><p>Pushes the stages further. Home is Today's 3, Flow shows the whole pipeline on one screen, old ideas get a swipe review, and your 3 are placed into your free time on the calendar.</p><div class="row"><div><div class="cap">Today</div><div class="phone d1 v vC" id="c-home"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="hero"><div><div class="dn">THU · DEC 17</div><h2>Today's 3</h2></div><div class="ring3"><span>1/3</span></div></div>
+<div class="t3 dn"><span class="no">1</span><div><p>Push day at the gym</p><small>Done at 9:00</small></div><span class="ck3"></span></div>
+<div class="t3 cur" style="--c:#2f6feb"><span class="no">2</span><div><p>Redesign the projects page</p><small><i></i>Dashboard</small></div><span class="go3"><svg class="i"><use href="#play"/></svg>25 min</span></div>
+<div class="t3"><span class="no">3</span><div><p>Email Prof. Gralla about LA</p><small class="late">1 day late</small></div><span class="ck3"></span></div><div class="nextc"><div class="k"><span>NEXT · 10:00 to 12:00</span><b>in 19 min</b></div><p>EMSE 6020 final</p>
+<div class="dayline"><i style="left:4%;width:6%;background:#1f9d55;opacity:.5"></i><i style="left:25%;width:12.5%;background:#d93025"></i><i style="left:43%;width:6.3%;background:#d63384"></i><i style="left:62%;width:12.5%;background:#2f6feb"></i><i style="left:89%;width:8%;background:#e8710a"></i><u style="left:22.6%"></u></div>
+<div class="dlab"><span>7 AM</span><span>Lunch 1:00</span><span>Practice 4:00</span><span>Flight 8:15</span></div></div>
+<div class="mom"><div class="t"><b>14</b><p>things moved forward this week<em>Your best week this month</em></p></div><div class="bars"><a><i style="height:34px"></i>M</a><a><i style="height:46px"></i>T</a><a><i style="height:22px"></i>W</a><a class="td"><i style="height:30px"></i>T</a><a><i class="f" style="height:8px"></i>F</a><a><i class="f" style="height:8px"></i>S</a><a><i class="f" style="height:8px"></i>S</a></div></div>
+<div class="more3"><span class="st"></span><span>6 more to-dos</span><small>Show<svg class="i"><use href="#right"/></svg></small></div></div><div class="tabs"><a class="on"><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Flow: the whole pipeline</div><div class="phone d1 v vC" id="c-flow"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="top"><h2 class="big">Flow</h2><svg class="i" style="color:#565656"><use href="#search"/></svg></div><div class="pipe">
+<div class="bd"><span class="mk st"></span><div class="bh3"><b>Ideas</b><span class="rvw">7 to review</span></div><div class="cr" style="--c:#bbb"><i></i><span>Podcast about building in public</span><small>2d</small><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="cr" style="--c:#bbb"><i></i><span>Flashcards from lecture slides</span><small>5d</small><span class="go">Next<svg class="i"><use href="#right"/></svg></span></div><div class="cr" style="color:#9b9b9b"><span style="padding-left:21px">10 more ideas</span><svg class="i" style="width:15px;height:15px"><use href="#right"/></svg></div></div>
+<div class="bd"><span class="mk st next"></span><div class="bh3"><b>Next</b><span>3 waiting</span></div><div class="cr" style="--c:#7c4dff"><i></i><span>Vensim MCP</span><small>9 days</small><a class="up"><svg class="i"><use href="#up"/></svg></a></div><div class="cr" style="--c:#d63384"><i></i><span>Smush Lifts</span><small>5 tasks</small><a class="up"><svg class="i"><use href="#up"/></svg></a></div><div class="cr" style="--c:#1f9d55"><i></i><span>chat-shop</span><small>no tasks</small><a class="up"><svg class="i"><use href="#up"/></svg></a></div></div>
+<div class="bd now"><span class="mk st now"></span><div class="bh3"><b>Now</b><span class="f">3 of 3 · full</span></div><div class="box"><div class="pr3" style="--c:#2f6feb"><i></i><div><b>Dashboard</b><small><span class="st now"></span>Redesign the projects page</small></div><span class="mr" style="--p:58%"><span>7/12</span></span></div><div class="pr3" style="--c:#0b9aa5"><i></i><div><b>Redis clone</b><small><span class="st now"></span>Implement EXPIRE<em>· 2d late</em></small></div><span class="mr" style="--p:33%"><span>3/9</span></span></div><div class="pr3" style="--c:#e8710a"><i></i><div><b>nerdnapkin videos</b><small><span class="st now"></span>Script: tiny plane windows</small></div><span class="mr" style="--p:62%"><span>5/8</span></span></div></div></div>
+<div class="bd"><span class="mk st done"></span><div class="bh3"><b>Done</b><span>8 this year</span></div><div class="stamps"><a style="--c:#2f6feb;--r:-4deg">VI</a><a style="--c:#7c4dff;--r:3deg">W2</a><a style="--c:#e8710a;--r:-2deg">E1</a><a style="--c:#1f9d55;--r:4deg">CV</a><a style="--c:#0b9aa5;--r:-3deg">GE</a><a style="--c:#d63384;--r:2deg">DG</a><a style="--c:#d93025;--r:-4deg">LS</a><a style="--c:#2f6feb;--r:3deg">MV</a></div></div>
+</div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Weekly review: one idea at a time</div><div class="phone d1 v vC" id="c-review"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="rvh"><span><svg class="i"><use href="#x"/></svg></span><b>Review ideas</b><em>3 of 7</em></div>
+<div class="rvp"><i class="f"></i><i class="f"></i><i class="c"></i><i></i><i></i><i></i><i></i></div>
+<div class="rvs"><span>Older than a month</span><span>1 moved · 1 dropped</span></div>
+<div class="stack"><div class="bk"></div><div class="bk b1"></div><div class="cardf"><div class="k"><span class="st"></span>IDEA · 5 WEEKS OLD</div><h3>Weekly review every Sunday</h3><p>20 minutes on Sunday night to clear Ideas and pick next week's Now.</p>
+<div class="vwv"><span class="pb"><svg class="i"><use href="#play"/></svg></span><span class="w"><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:10px"></i><i style="height:22px"></i><i style="height:7px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:6px"></i><i style="height:19px"></i><i style="height:11px"></i><i style="height:8px"></i><i style="height:15px"></i><i style="height:6px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:9px"></i></span><small>0:31</small></div>
+<div class="ft"><div><small>LAST OPENED</small><b>Nov 12</b></div><div><small>FITS WITH</small><b>Today's 3</b></div></div></div></div>
+<div class="acts"><a><svg class="i"><use href="#x"/></svg>Drop</a><a><svg class="i"><use href="#clock"/></svg>Later</a><a class="nx"><svg class="i"><use href="#right"/></svg>Move to Next</a></div>
+<div class="tally"><span>Swipe left to drop, right to move</span></div></div><div class="hb"></div></div></div>
+<div><div class="cap">A project</div><div class="phone d1 v vC" id="c-proj" style="--c:#2f6feb"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="pp-h"><a><svg class="i"><use href="#back"/></svg>Flow</a><svg class="i"><use href="#more"/></svg></div>
+<div class="pp-title"><i></i>Dashboard</div>
+<div class="metro"><a class="dn"><span class="st done"></span><b>Idea</b><small>Nov 30</small></a><a class="dn"><span class="st done"></span><b>Next</b><small>Dec 3</small></a><a class="on"><span class="st now"></span><b>Now</b><small>since Dec 10</small></a><a><span class="st"></span><b>Done</b><small>7 of 12</small></a></div>
+<div class="bigstep"><small>NEXT STEP</small><p>Redesign the projects page</p><div class="bb"><a class="p"><svg class="i"><use href="#play"/></svg>Start 25 min</a><a class="s"><svg class="i"><use href="#check"/></svg>Done</a></div></div>
+<div class="lbl">TO DO <span>4</span></div><div class="tk"><span class="st"></span><span>Wi-Fi sync on iPhone</span><time class="late">1d late</time></div><div class="tk"><span class="st"></span><span>Polish the week view</span><time>Fri</time></div><div class="tk"><span class="st"></span><span>Release v26</span><time>Sun</time></div><div class="tk"><span class="st"></span><span>Write the README</span><time></time></div><div class="addl"><b>+</b>Add a task</div>
+<div class="lbl">DONE <span>7 · show</span></div><div class="tk dn"><span class="st done" style="color:#121212"></span><span>Logo stamps on Data</span><time>Tue</time></div><div class="tk dn"><span class="st done" style="color:#121212"></span><span>Voice ideas</span><time>Dec 15</time></div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a class="on"><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Calendar: your 3 placed in the day</div><div class="phone d1 v vC" id="c-cal"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="cal-h"><h2 class="big">December</h2><div class="vs"><a>Month</a><a class="on">Week</a><a>Day</a></div></div>
+<div class="wkstrip"><a><span>S</span><b>13</b><span class="ds"><u></u></span></a><a><span>M</span><b>14</b><span class="ds"><u style="--c:#2f6feb"></u><u></u></span></a><a><span>T</span><b>15</b><span class="ds"><u style="--c:#d93025"></u></span></a><a><span>W</span><b>16</b><span class="ds"><u style="--c:#2f6feb"></u></span></a><a class="on"><span>T</span><b>17</b><span class="ds"><u style="--c:#d93025"></u><u style="--c:#d63384"></u><u style="--c:#2f6feb"></u></span></a><a><span>F</span><b>18</b><span class="ds"><u style="--c:#7c4dff"></u></span></a><a><span>S</span><b>19</b><span class="ds"><u style="--c:#e8710a"></u></span></a></div>
+<div class="plan3"><span class="ns"><i class="dn">1</i><i style="--c:#2f6feb">2</i><i style="--c:#1f9d55">3</i></span><p><b>Today's 3</b> are placed in your free time</p></div>
+<div class="tl" style="height:560px"><span class="h" style="top:0px">8 AM</span><span class="hl" style="top:0px"></span><span class="h" style="top:52px">9</span><span class="hl" style="top:52px"></span><span class="h" style="top:104px">10</span><span class="hl" style="top:104px"></span><span class="h" style="top:156px">11</span><span class="hl" style="top:156px"></span><span class="h" style="top:208px">12 PM</span><span class="hl" style="top:208px"></span><span class="h" style="top:260px">1</span><span class="hl" style="top:260px"></span><span class="h" style="top:312px">2</span><span class="hl" style="top:312px"></span><span class="h" style="top:364px">3</span><span class="hl" style="top:364px"></span><span class="h" style="top:416px">4</span><span class="hl" style="top:416px"></span><span class="h" style="top:468px">5</span><span class="hl" style="top:468px"></span><span class="h" style="top:520px">6</span><span class="hl" style="top:520px"></span>
+<div class="ev dn" style="top:3px;height:46px;--c:#1f9d55">Push day<small>8:05 to 9:00 · done</small></div>
+<span class="nowl" style="top:87px"></span>
+<div class="ev" style="top:106px;height:100px;--c:#d93025">EMSE 6020 final<small>10:00 to 12:00 · Tompkins 201</small></div>
+<div class="tb3" style="top:210px;height:48px;--c:#2f6feb"><em>2</em>Redesign the projects page<small>12:00 to 1:00</small></div>
+<div class="ev" style="top:262px;height:48px;--c:#d63384">Lunch with Smush<small>1:00 to 2:00</small></div>
+<div class="tb3" style="top:314px;height:48px;--c:#1f9d55"><em>3</em>Email Prof. Gralla about LA<small>2:00 to 2:30</small></div>
+<div class="fr" style="top:366px;height:46px">free · 1 hour</div>
+<div class="ev" style="top:418px;height:100px;--c:#2f6feb">Water polo practice<small>4:00 to 6:00 · Smith Center</small></div>
+</div></div><div class="tabs"><a><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a class="on"><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="hb"></div></div></div>
+<div><div class="cap">Tap + : where does it go?</div><div class="phone d1 v vC" id="c-add"><div class="sb">9:41<i><u></u><b></b></i></div><div class="scr"><div class="hero"><div><div class="dn">THU · DEC 17</div><h2>Today's 3</h2></div><div class="ring3"><span>1/3</span></div></div>
+<div class="t3 dn"><span class="no">1</span><div><p>Push day at the gym</p><small>Done at 9:00</small></div><span class="ck3"></span></div>
+<div class="t3 cur" style="--c:#2f6feb"><span class="no">2</span><div><p>Redesign the projects page</p><small><i></i>Dashboard</small></div><span class="go3"><svg class="i"><use href="#play"/></svg>25 min</span></div></div><div class="tabs"><a class="on"><svg class="i"><use href="#home"/></svg>Today</a><a><svg class="i"><use href="#flow"/></svg>Flow</a><span class="plus"><svg class="i"><use href="#plus"/></svg></span><a><svg class="i"><use href="#cal"/></svg>Calendar</a><a><svg class="i"><use href="#gym"/></svg>Gym</a></div><div class="ov"></div><div class="sheet"><div class="grab"></div><div class="inp">Sell water polo drills as a PDF<i></i></div><div class="dest"><a><span class="ico"><svg class="i"><use href="#todo"/></svg></span><b>To-do</b><small>Shows on Today</small></a><a class="on"><span class="ico"><svg class="i"><use href="#bulb"/></svg></span><b>Idea</b><small>Waits in Flow</small></a><a><span class="ico"><svg class="i"><use href="#cal"/></svg></span><b>Event</b><small>Goes on Calendar</small></a></div>
+<div class="lands"><span class="mt"><span class="st on"></span><u></u><span class="st next"></span><u></u><span class="st now"></span><u></u><span class="st done"></span></span><p><b>Starts in Ideas.</b> Move it on when it's ready.</p></div>
+<div class="frow" style="margin-top:12px"><span class="fl">Voice note</span><span class="selr" style="color:#d23b2a"><svg class="i" style="width:16px;height:16px;transform:none;color:#d23b2a"><use href="#mic"/></svg>Hold to record</span></div>
+<div class="addb"><svg class="i"><use href="#plus"/></svg>Add idea</div></div><div class="hb"></div></div></div></div></section>
+</body>
+</html>
