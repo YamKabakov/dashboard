@@ -925,3 +925,8 @@ button.lbl2:hover span{color:var(--ink)}
   .hero h1,.ftop h1{font-size:32px!important}
   .ch h1{font-size:28px!important}
 }
+/* + window fits the chosen kind, so no empty gap above the Add button */
+.kpane:not(.on){display:none}
+/* date and time fields: no browser icons */
+#sheet input[type=date]::-webkit-calendar-picker-indicator,#sheet input[type=time]::-webkit-calendar-picker-indicator{opacity:0;position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
+#sheet input[type=date],#sheet input[type=time]{position:relative}
