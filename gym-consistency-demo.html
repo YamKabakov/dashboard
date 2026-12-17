@@ -104,6 +104,7 @@ section.grp>p{margin:0 0 18px;color:var(--ink2);font-size:15px}
 .ck svg{width:13px;height:13px;stroke:currentColor;stroke-width:3;fill:none}
 footer{max-width:1240px;margin:0 auto;padding:12px 20px 60px;color:var(--mute);font-size:13px}
 
+header.top .pick p{color:inherit}
 /* shared pieces */
 .card{background:var(--panel);border-radius:16px;padding:14px}
 .cardh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -277,8 +278,9 @@ const cell = (d, v, id = '') => {
     : v === 'miss' ? '<span class="slot miss">P</span>'
     : v === 'td' ? `<button class="slot td tapme" id="${id}" aria-label="Stamp today">L</button>`
     : v === 'tdx' ? '<span class="slot td">L</span>'
+    : v === 'tdP' ? '<span class="slot td">P</span>'
     : `<span class="slot">${v}</span>`;
-  return `<div class="day${v === 'td' || v === 'tdx' ? ' td' : ''}">${inner}<span>${DAYS[d]}</span></div>`;
+  return `<div class="day${v === 'td' || v === 'tdx' || v === 'tdP' ? ' td' : ''}">${inner}<span>${DAYS[d]}</span></div>`;
 };
 const week = (vals, id) => `<div class="days">${vals.map((v, i) => cell(i, v, id)).join('')}</div>`;
 const runHtml = n => [...Array(7)].map((_, i) => `<i class="${i < n ? 'on' : 'now'}">${45 + i}</i>`).join('');
@@ -300,9 +302,9 @@ ${tsw('gym')}
 <div class="go"><span>Start Legs</span><span class="lt">Short day<br>25 min</span></div></div>
 <div class="card" style="margin-top:10px;padding-bottom:12px"><div class="cardh"><b>Week 51</b><span><span class="k">3</span> of 4</span></div>${week(['k', 'k', 'rest', 'r', 'tdx', 'rest', 'rest'])}<div class="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
 <div class="list">
-<div class="li"><b>Upper</b><span>Done Sunday</span></div>
-<div class="li"><b>Push</b><span>Done Monday</span></div>
-<div class="li"><b>Pull</b><span>Done Wednesday</span></div>
+<div class="li"><b>Upper</b><span>Next Sunday, Dec 20</span></div>
+<div class="li"><b>Push</b><span>Next Monday, Dec 21</span></div>
+<div class="li"><b>Pull</b><span>Next Wednesday, Dec 23</span></div>
 </div>`);
 
 /* 3 week runs */
@@ -313,7 +315,7 @@ ${week(['k', 'k', 'rest', 'r', 'td', 'rest', 'rest'], 'td3')}
 <div class="seg" id="w3s"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
 <div class="hint" id="w3h">One more workout seals the week.</div></div>
 <div style="margin-top:16px"><div class="big"><b id="r3">6</b><span>weeks in a row</span></div>
-<div class="run" id="run3">${runHtml(6)}</div></div>
+<div class="run" id="run3">${runHtml(6)}</div><div class="bx"><span>Week 45</span><span>this week</span></div></div>
 <div class="trio"><div><b>9</b>best run</div><div><b>48</b>weeks sealed</div><div><b>3.9</b>a week, avg</div></div>
 <div class="note">A run counts weeks, not days, so rest days are safe. Tap Thursday.</div>`);
 
@@ -323,7 +325,7 @@ ${tsw('gym')}
 <div class="today"><div class="t1">Today, Thursday</div><h3>Pull, then Legs Saturday</h3><p>You missed Pull yesterday. Do it today and the week can still seal. Missing once is fine, twice in a row ends the run.</p>
 <div class="go"><span id="cb4" class="tapme" style="cursor:pointer">Start Pull</span><span class="lt">Short day<br>25 min</span></div></div>
 <div class="card" style="margin-top:10px" id="w4"><div class="cardh"><b>Week 51</b><span id="w4c"><span class="k">2</span> of 4</span></div>
-<div class="days" id="d4">${['k', 'k', 'rest', 'miss', 'tdx', 'rest', 'rest'].map((v, i) => cell(i, v)).join('')}</div>
+<div class="days" id="d4">${['k', 'k', 'rest', 'miss', 'tdP', 'rest', 'L'].map((v, i) => cell(i, v)).join('')}</div>
 <div class="seg"><i class="on"></i><i class="on"></i><i id="s4c"></i><i></i></div>
 <div class="hint" id="h4">Comeback days get their own mark.</div></div>`);
 
@@ -351,7 +353,7 @@ const s6 = () => phone(`
 <div class="days" id="d6">${['k', 'k', 'rest', 'r', 'tdx', 'rest', 'rest'].map((v, i) => cell(i, v)).join('')}</div>
 <div class="seg" id="s6"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
 <div class="hint" id="h6">Next: Upper on Sunday.</div></div>
-<div style="margin-top:12px"><div class="run" id="run6">${runHtml(6)}</div></div>
+<div style="margin-top:12px"><div class="cardh"><b id="r6">6 weeks in a row</b><span>weeks 45 to 51</span></div><div class="run" id="run6">${runHtml(6)}</div></div>
 <button class="btn tapme" id="f6" style="margin-top:14px">Stamp it</button>`, { tabs: false });
 
 /* 7 milestones */
@@ -384,7 +386,7 @@ ${tsw('data')}
 <div class="mhd"><b>December</b><span>+2 vs November so far</span></div>
 <p class="sm mut" style="margin:0 0 10px">10 workouts · 2 weeks sealed · 2 records</p>
 ${h}
-<div class="lg"><span><i></i>Workout</span><span><i class="r"></i>Record</span><span><i class="m"></i>Missed plan</span><span><i class="s"></i>Week sealed</span></div>`); };
+<div class="lg"><span><i></i>Workout</span><span><i class="r"></i>Record</span><span><i class="m"></i>Missed plan</span><span><i class="s"></i>Sealed</span></div>`); };
 
 /* 10 consistency pays off */
 const s10 = () => { const n = 16, sealed = [1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1]; let v = 940, pts = []; sealed.forEach((s, i) => { v += s ? 6 + (i % 3) : -1 + (i % 2); pts.push(v); }); const W2 = 324, H = 150, x = i => 8 + i * (W2 - 16) / (n - 1), y = val => H - 22 - (val - 930) / (pts[n - 1] - 930 + 10) * (H - 40); const cols = sealed.map((s, i) => s ? `<rect x="${x(i) - 9}" y="6" width="18" height="${H - 28}" rx="4" fill="var(--panel)"/>` : '').join(''); const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join(' '); return phone(`
@@ -403,7 +405,7 @@ const GROUPS = [
     [3, 'Week runs', 'Hit your goal and the week is sealed. Sealed weeks in a row make a run. Tap Thursday.', s3],
     [4, 'Never miss twice', 'Missing one planned day is fine. The app plans the comeback, and only two misses in a row end a run. Tap Start Pull.', s4]]],
   ['The good moments', 'Records still feel great, they just are not the whole game.', [
-    [5, 'Record on the set', 'Each exercise shows the number to beat. A new record gets a small red stamp on the set, and the day turns red. Tick set 3.', s5],
+    [5, 'Record on the set', 'Each exercise shows the number to beat. A new record gets a small red stamp on the set, and that day turns into a red stamp. Tick set 3.', s5],
     [6, 'Finish screen', 'Finishing is about your week: the stamp lands on today, the week seals, the run grows. Tap Stamp it.', s6],
     [7, 'Milestones', 'Stamps for showing up: total workouts, weeks in a row, weeks sealed, plus records.', s7]]],
   ['Seeing consistency', 'Data that shows how often you show up and what it does for you.', [
@@ -445,7 +447,7 @@ $('#f6').addEventListener('click', e => {
   $('#s6').innerHTML = '<i class="on"></i>'.repeat(4); $('#w6c').innerHTML = '<span class="k">4</span> of 4';
   $('#w6').style.boxShadow = 'inset 0 0 0 1.8px var(--ink)';
   $('#h6').innerHTML = '<b>Week 51 sealed, 7 weeks in a row.</b> Next: Upper on Sunday.';
-  $('#run6').innerHTML = runHtml(7);
+  $('#run6').innerHTML = runHtml(7); $('#r6').textContent = '7 weeks in a row';
 });
 }
 </script>
