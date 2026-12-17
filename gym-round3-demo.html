@@ -355,8 +355,8 @@ body{font-size:15px}
 .exl2 div{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-top:1px solid rgba(0,0,0,.07);font-size:14px;font-weight:500}
 .exl2 div:first-child{border-top:0}
 .exl2 span{color:#6a6a66;font-variant-numeric:tabular-nums;font-size:13.5px}
-.tool{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;margin:10px 0 0;border:1px solid rgba(0,0,0,.09);border-radius:14px;height:46px}
-.tool button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;height:100%;white-space:nowrap}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin:10px 0 0;border:1px solid rgba(0,0,0,.09);border-radius:14px;height:46px}
+.tool button{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:600;height:100%;white-space:nowrap}
 .tool>i{width:1px;height:20px;background:rgba(0,0,0,.09)}
 .tool .ic{width:16px;height:16px}
 .cbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px -18px -16px;border-top:1px solid rgba(0,0,0,.09)}
@@ -367,12 +367,14 @@ body{font-size:15px}
 .pkd .day.pk .stp,.pkd .day.pk .slot{outline:2px solid var(--ink);outline-offset:2px;border-radius:50%}
 .car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scroll-padding:0 18px;scrollbar-width:none}
 .car::-webkit-scrollbar{display:none}
-.rc{flex:none;width:256px;scroll-snap-align:start;border-radius:24px;background:var(--soft);padding:16px 14px 14px 18px;display:grid;grid-template-columns:minmax(0,1fr) 86px;align-content:start;min-height:142px}
+.rc{flex:none;width:262px;scroll-snap-align:start;border-radius:24px;background:var(--soft);padding:14px 10px 12px 18px;display:grid;grid-template-columns:minmax(0,1fr) 112px;align-content:center;min-height:124px}
 .rc h3{font-size:26px;font-weight:800;letter-spacing:-.025em;margin:2px 0 0;line-height:1.1}
 .rc p{margin:4px 0 0;font-size:13.5px;color:#6a6a66;font-weight:500}
 .rc .td3{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .rc .td3 i{width:7px;height:7px;border-radius:50%;background:var(--red)}
-.rc .mini{grid-column:2;grid-row:1/5;width:86px;align-self:center}
+.rc .mini{grid-column:2;grid-row:1/5;width:112px;align-self:center}
+.rc h3 .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:7px;vertical-align:middle;position:relative;top:-3px}
+#bd9{width:84%;margin:0 auto}
 .rc.nw{background:none;box-shadow:inset 0 0 0 1.5px #d4d4d0;grid-template-columns:1fr}
 .rc.nw .ic{width:26px;height:26px;margin-bottom:10px}
 .mini .sil{fill:#e2e2de}
@@ -660,7 +662,7 @@ const mini = lv => `<svg class="mini" viewBox="0 0 290 258" aria-hidden="true"><
 const RCS = [['Legs', '6 exercises · 17 sets', 'Start Legs'], ['Push', '5 exercises · 15 sets', 'Start Push'], ['Pull', '5 exercises · 15 sets', 'Start Pull'], ['Upper', '7 exercises · 19 sets', 'Start Upper']];
 const sD = () => phone(`
 <div class="tbar">${tsw('gym')}<div class="hic"><button aria-label="Plan week">${ic('calendar')}</button></div></div>
-<div class="car" id="carD">${RCS.map((r, i) => `<div class="rc">${i ? '' : '<span class="td3"><i></i>Today</span>'}<h3>${r[0]}</h3><p>${r[1]}</p>${mini(MINI[r[0]])}</div>`).join('')}<div class="rc nw">${ic('bolt')}<h3 style="font-size:21px">Custom</h3><p>Pick exercises as you go</p></div><div class="rc nw">${ic('listplus')}<h3 style="font-size:21px">New routine</h3><p>Save a workout you repeat</p></div></div>
+<div class="car" id="carD">${RCS.map((r, i) => `<div class="rc"><h3>${r[0]}${i ? '' : '<i class="dt" title="Planned today"></i>'}</h3><p>${r[1]}</p>${mini(MINI[r[0]])}</div>`).join('')}<div class="rc nw">${ic('bolt')}<h3 style="font-size:21px">Custom</h3><p>Pick exercises as you go</p></div><div class="rc nw">${ic('listplus')}<h3 style="font-size:21px">New routine</h3><p>Save a workout you repeat</p></div></div>
 <div class="dt2" id="dtD">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
 <button class="btn" id="bD">Start Legs</button>
 ${weekBlock(WEEK0, 4)}`);
@@ -669,7 +671,7 @@ const GROUPS = [
     ['A', 'Actions in the header', 'Plan week and + sit next to the title, so the card holds only the workout. + opens Custom workout and New routine. Tap +.', sA],
     ['B', 'List in the card', 'The whole routine shows in the card, so there is nothing to open. Switch sits by the name, and the other three share one strip.', sB],
     ['C', 'Week first', 'The week leads, and the card shows the day you tap. Switch, Plan and New sit along the bottom of the card. Tap Saturday.', sC],
-    ['D', 'Swipe to switch', 'Each routine is a card with the muscles it works. Swipe to switch, and Custom and New routine wait at the end. Swipe the cards.', sD]]],
+    ['D', 'Swipe to switch', 'Each routine is a card with the muscles it works, and the red dot marks today\'s plan. Swipe to switch. Custom and New routine wait at the end. Swipe the cards.', sD]]],
   ['The Gym page', 'Open it, see today, start. Everything else stays small.', [
     [1, 'Today (current)', 'The version you have now, for comparison. Just the workout and Start. Tap “6 exercises” to see the list. Switch, a custom workout, planning the week and a new routine sit right under it.', s1],
     [2, 'Missed a day', 'Never miss twice, as one small line instead of a card. The missed workout moves to today, and you can still pick anything else. Tap a workout.', s2],
