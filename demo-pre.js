@@ -3,6 +3,7 @@
   var q = new URLSearchParams(location.search); if (!q.get('demo')) return;
   var on = q.get('on') === '1', mem = {}, T = Date.now(), MAC = 'https://yams-macbook.local:8787';
   mem['ws-cfg'] = JSON.stringify(on ? { theme: 'light', themeV: 3, unit: 'lb', mac: MAC, code: 'ABCD-EFGH-JKLM', gClient: '123-abc.apps.googleusercontent.com' } : { theme: 'light', themeV: 3, unit: 'lb' });
+  if (q.get('wk')) { var c = JSON.parse(mem['ws-cfg']); c.wk0 = +q.get('wk'); c.openTo = q.get('open') || 'home'; mem['ws-cfg'] = JSON.stringify(c); }
   if (on) {
     mem['ws-gon'] = 'true'; mem['ws-last'] = String(T - 120000);
     mem['ws-gtok'] = JSON.stringify({ t: 'x', exp: T + 864e5 });
