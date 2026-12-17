@@ -990,6 +990,7 @@ button.lbl2:hover span{color:var(--ink)}
 .g-slot{width:36px;height:36px;border-radius:50%;border:1.5px dashed var(--ring);display:grid;place-items:center;font-size:11px;font-weight:650;color:var(--mute);box-sizing:border-box}
 .g-slot.td{border:1.6px solid var(--ink);color:var(--ink)}
 .g-slot.miss{border-color:var(--red2);color:var(--red2)}
+.g-slot.moved{color:var(--mute);opacity:.6;text-decoration:line-through}
 .g-slot.rest{border:0}
 .g-slot.rest::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--faint)}
 

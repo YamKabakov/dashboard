@@ -1490,17 +1490,17 @@ function gyStats() {
   const sealFrom = weekStart(planSince(p)), goal = planGoal(p), best = {}, last = {}, per = {}, weekN = {}, sealed = {};
   let n = 0;
   for (const w of ws.slice().reverse()) {
-    let recs = 0, beat = 0, had = 0; const rx = [];
+    let recs = 0, beat = 0, had = 0, skip = 0; const rx = [];
     for (const it of w.items || []) {
       const k = exOf(it.ex).kind; if (k === 't') continue;
-      const t = topOf(k, it); if (!t) continue; const sc = gyScore(k, t);
+      const t = topOf(k, it); if (!t) { skip++; continue; } const sc = gyScore(k, t);
       if (best[it.ex] && sc > best[it.ex] + 1e-9) { recs++; rx.push({ ex: it.ex, s: t }); }
       if (last[it.ex]) { had++; if (sc > last[it.ex] + 1e-9) beat++; }
       best[it.ex] = Math.max(best[it.ex] || 0, sc); last[it.ex] = sc;
     }
     const wk = weekStart(wDay(w)); weekN[wk] = (weekN[wk] || 0) + 1; n++;
     const seal = w.stamp ? !!w.sealed : goal > 0 && wk >= sealFrom && weekN[wk] === goal;
-    const tier = TIER_RANK[w.stamp] != null ? w.stamp : gyHash(w.id) % 50 === 0 ? 'holo' : seal ? 'gold' : had && beat === had ? 'silver' : recs ? 'red' : 'ink';
+    const tier = TIER_RANK[w.stamp] != null ? w.stamp : gyHash(w.id) % 50 === 0 ? 'holo' : seal ? 'gold' : had && beat === had && !skip ? 'silver' : recs ? 'red' : 'ink';
     if (seal) sealed[wk] = w;
     per[w.id] = { tier, recs, rx, seal, n, beat, had };
   }
@@ -1581,6 +1581,8 @@ function muscleSets(from, to) {
   return v;
 }
 
+/* a missed day stops counting as missed once that routine is done later the same week */
+const madeUp = (d, rid, done) => { const end = addDays(weekStart(d), 7), td = today(); return done.some(w => w.routine === rid && wDay(w) > d && wDay(w) < end && wDay(w) <= td); };
 /* this week as a row of stamps, planned days and misses */
 function weekStrip(skip) {
   const td = today(), ws = weekStart(td), p = gyPlan(), since = planSince(p), done = doneWorkouts();
@@ -1588,7 +1590,7 @@ function weekStrip(skip) {
     const d = addDays(ws, i), on = done.filter(w => wDay(w) === d && w.id !== skip), dd = parseDay(d), rid = plannedOn(d, p), ini = rid ? esc((get('routines', rid).name || '?').trim().charAt(0).toUpperCase() || '?') : '';
     const cell = on.length ? `<a href="#gym/w/${on[0].id}" aria-label="${esc(on.map(w => w.name || 'Workout').join(' + '))}, ${WDAY[dd.getDay()]}">${stamp(topTier(on), 36, TILT[dd.getDay()])}</a>`
       : d === td ? `<span class="g-slot td" data-today>${ini}</span>`
-      : d < td ? (rid && d >= since ? `<span class="g-slot miss" title="Missed">${ini}</span>` : '<span class="g-slot rest"></span>')
+      : d < td ? (rid && d >= since ? (madeUp(d, rid, done) ? `<span class="g-slot moved" title="Done later">${ini}</span>` : `<span class="g-slot miss" title="Missed">${ini}</span>`) : '<span class="g-slot rest"></span>')
       : rid ? `<span class="g-slot">${ini}</span>` : `<span class="g-slot${p.mode === 'days' ? ' rest' : ''}"></span>`;
     return `<div class="g-day${d === td ? ' td' : ''}">${cell}<span>${WDAY[dd.getDay()].slice(0, 3)} ${dd.getDate()}</span></div>`;
   }).join('')}</div>`;
@@ -1722,7 +1724,7 @@ function monthGrid(off) {
     const d = ymd(new Date(y, mo, i)), on = done.filter(w => wDay(w) === d);
     n += on.length; recs += on.reduce((t, w) => t + ((st.per[w.id] || {}).recs || 0), 0);
     if (on.length) h += `<a class="d" href="#gym/w/${on[0].id}" aria-label="${esc(on.map(w => w.name || 'Workout').join(' + '))}, ${fmtDay(d)}">${stamp(topTier(on), 34, TILT[i % 7])}</a>`;
-    else { const miss = d < td && d >= since && plannedOn(d, p); h += `<span class="d${d === td ? ' td' : d > td ? ' fut' : miss ? ' miss' : ''}">${i}</span>`; }
+    else { const rid = d < td && d >= since && plannedOn(d, p), miss = rid && !madeUp(d, rid, done); h += `<span class="d${d === td ? ' td' : d > td ? ' fut' : miss ? ' miss' : ''}">${i}</span>`; }
   }
   const seals = Object.values(st.sealed).filter(w => wDay(w).slice(0, 7) === first.slice(0, 7)).length;
   /* compare with last month up to the same day */
