@@ -648,7 +648,7 @@ $('#gplay').addEventListener('click', () => {
   clearInterval(gT); $('#gwin').innerHTML = ''; let t = 0; const ghost = m => 8420 * Math.min(1, m / 56) ** 1.05, you = m => 8420 * 1.07 * Math.min(1, m / 52) ** 1.25;
   gT = setInterval(() => {
     t += 1; const m = t, g = ghost(m), y = you(m), mx = 8420 * 1.1;
-    $('#gg').style.left = (g / mx * 100) + '%'; $('#gy').style.left = (y / mx * 100) + '%'; $('#gyl').style.width = (y / mx * 100) + '%';
+    $('#gg').style.left = (g / mx * 92) + '%'; $('#gy').style.left = (y / mx * 92) + '%'; $('#gyl').style.width = (y / mx * 92) + '%';
     $('#gv').textContent = fmt(Math.round(y / 10) * 10) + ' lb'; $('#gclk').textContent = m + ':00';
     const d = Math.round((y - g) / 10) * 10;
     $('#gm').innerHTML = y >= 8420 ? `<b>Ghost beaten.</b> You moved ${fmt(Math.round(y / 10) * 10)} lb, ${fmt(Math.round((y - 8420) / 10) * 10)} more than last Pull.` : d >= 0 ? `<b>${fmt(d)} lb ahead</b> of your ghost at ${m} min.` : `<b>${fmt(-d)} lb behind</b> your ghost at ${m} min. Keep going.`;
