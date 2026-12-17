@@ -22,6 +22,7 @@ self.addEventListener('activate', e => {
 
 const net = req => fetch(req).then(r => { if (!r.ok && r.type !== 'opaqueredirect') throw new Error('HTTP ' + r.status); return r; });
 self.addEventListener('fetch', e => {
+  if (new URL(e.request.url).pathname.endsWith('frame.html')) return;
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);

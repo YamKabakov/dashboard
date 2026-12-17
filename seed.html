@@ -1,0 +1,32 @@
+<!DOCTYPE html><meta charset="utf-8"><title>seed</title><script>
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const N=Date.now(),day=k=>{const d=new Date();d.setDate(d.getDate()+k);return ymd(d)},hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+let id=0;const I=()=>'t'+(++id);
+const P=[],S=[],ID=[],E=[];
+const proj=(name,status,color,order,tasks)=>{const p={id:I(),name,status,color,order,area:'',tags:[],links:[],notes:'',pinned:false,createdAt:N-30*864e5,updatedAt:N};P.push(p);
+ tasks.forEach((t,i)=>S.push({id:I(),project:p.id,text:t[0],done:!!t[1],due:t[2]===undefined||t[2]===null?'':day(t[2]),time:t[3]||'',notes:'',link:'',order:(i+1)*10,createdAt:N-20*864e5+i,doneAt:t[1]?N-(i+1)*864e5:0,updatedAt:N}));return p};
+proj('Dashboard','doing','#2f6feb',10,[['Logo stamps on Data',1],['Voice ideas',1],['Month view',1],['Week view',1],['Wi-Fi sync',1],['Custom selects',1],['Settings cleanup',1],['Redesign the projects page',0,null],['Wi-Fi sync on iPhone',0,-1],['Polish the week view',0,1],['Release v27',0,3],['Write the README',0]]);
+proj('Redis clone','doing','#0b9aa5',20,[['Parser',1],['GET and SET',1],['DEL',1],['Implement EXPIRE',0,-2],['Persistence',0],['Pub/sub',0],['Benchmarks',0],['Cluster mode',0],['Write-up',0]]);
+proj('nerdnapkin videos','doing','#e8710a',30,[['Why toast lands butter side down',1],['Compound interest',1],['Black holes',1],['Elevators',1],['Bridges',1],['Script: why plane windows are tiny',0,0],['Record voice',0],['Edit',0]]);
+proj('Vensim MCP','next','#7c4dff',10,[['Reply to Starwish',0],['Read the API docs',0]]);
+proj('Smush Lifts','next','#d63384',20,[['Pick a name',0],['Sketch screens',0],['Log sets',0],['Charts',0],['Share',0]]);
+proj('chat-shop','next','#1f9d55',30,[]);
+proj('Learn Hebrew','someday','#c99700',10,[['Find a course',0]]);
+proj('Internship hunt','doing','#6b7280',40,[]);
+proj('Old portfolio site','done','#6b7280',10,[['Deploy',1],['Domain',1]]);
+const ip=P.find(p=>p.name==='Internship hunt');P.splice(P.indexOf(ip),1);
+S.push({id:I(),project:'inbox',text:'Email Prof. Gralla about LA',done:false,due:day(-1),time:'',notes:'',link:'',order:10,createdAt:N-3*864e5,doneAt:0,updatedAt:N});
+S.push({id:I(),project:'inbox',text:'Pack for San Diego',done:false,due:day(0),time:'19:00',notes:'Charger, swim cap',link:'',order:20,createdAt:N-2*864e5,doneAt:0,updatedAt:N});
+S.push({id:I(),project:'inbox',text:'Push day at the gym',done:true,due:day(0),time:'',notes:'',link:'',order:30,createdAt:N-864e5,doneAt:N-3600e3,updatedAt:N});
+S.push({id:I(),project:'inbox',text:'Call the dentist about a cleaning',done:false,due:'',time:'',notes:'',link:'',order:40,createdAt:N-864e5,doneAt:0,updatedAt:N});
+[['Podcast about building in public',2,''],['Flashcards from lecture slides',5,'Start with EMSE slides'],['Polometrics: live game stats',14,''],['RAG study assistant for EMSE',21,''],['Sell water polo drills as a PDF',23,''],['Weekly review on Sunday nights',33,'']].forEach(([t,a,n])=>ID.push({id:I(),text:t,notes:n,createdAt:N-a*864e5,updatedAt:N}));
+const r=Math.ceil((N+19*60e3)/60e3/5)*5*60e3;
+const ev=(title,s,mins,place)=>E.push({id:I(),title,date:ymd(new Date(s)),endDate:ymd(new Date(s)),allDay:false,start:hm(s),end:hm(s+mins*60e3),repeat:'',place:place||'',notes:'',updatedAt:N});
+ev('EMSE 6020 final',r,120,'Tompkins 201');ev('Lunch with Smush',r+180*60e3,60);ev('Water polo practice',r+360*60e3,120,'Smith Center');ev('Flight to San Diego',r+600*60e3,60);
+E.push({id:I(),title:'Finals week',date:day(-2),endDate:day(2),allDay:true,start:'',end:'',repeat:'',place:'',notes:'',updatedAt:N});
+ev('Study group',new Date(day(1)+'T10:00').getTime(),90,'Gelman');ev('Dentist',new Date(day(2)+'T15:00').getTime(),60);
+localStorage.clear();
+localStorage.setItem('ws-data',JSON.stringify({version:2,projects:P,steps:S,ideas:ID,log:[],events:E,exercises:[],routines:[],workouts:[]}));
+localStorage.setItem('ws-cfg',JSON.stringify({theme:'light',themeV:3}));
+location.replace('index.html'+(location.hash||''));
+</script>
