@@ -880,7 +880,7 @@ button.lbl2:hover span{color:var(--ink)}
 .mc{border-radius:12px}
 .mc .dn{font-weight:500}
 .mc.today .dn{background:none;color:var(--red);font-weight:700}
-.mc.sday .dn{background:var(--ink);color:var(--bg);box-shadow:none;font-weight:600}
+.mc.sday .dn{background:var(--card);color:var(--ink);box-shadow:none;font-weight:600}
 .mc.today.sday .dn{background:var(--red);color:#fff}
 .day-sec{margin-top:10px;border-top:0;padding-top:0}
 .lbl2.dh{margin-top:16px}
@@ -889,8 +889,9 @@ button.lbl2:hover span{color:var(--ink)}
 .dstrip button:hover{background:var(--hov)}
 .dstrip b{width:auto;height:auto;font-size:17px;font-weight:700;margin:0;border-radius:0;display:block}
 .dstrip .today b{background:none;color:var(--red)}
-.dstrip .sday,.dstrip .sday:hover{background:var(--ink);color:light-dark(#bbb,#666)}
-.dstrip .sday b{color:var(--bg);box-shadow:none}
+.dstrip .sday,.dstrip .sday:hover{background:var(--card);color:var(--ink2)}
+.dstrip .sday b{color:var(--ink);box-shadow:none}
+.dstrip .today.sday b{color:var(--red)}
 .dstrip .ds{display:flex;gap:2px;height:5px}
 .dstrip .ds u{width:5px;height:5px;border-radius:50%;background:var(--ring);margin:0}
 .dtop .arow{padding:9px 0}
@@ -901,7 +902,7 @@ button.lbl2:hover span{color:var(--ink)}
 .dtl .blk.tkb{border-radius:12px;padding:6px 10px;align-items:center}
 .wkb .blk{border-radius:6px}
 .nowl{border-top-width:2px}
-.wkh .sday b{text-decoration:none;background:var(--ink);color:var(--bg);border-radius:9px;margin:2px auto 0;width:28px}
+.wkh .sday b{text-decoration:none;background:var(--card);color:var(--ink);border-radius:9px;margin:2px auto 0;width:28px}
 .wkh .today.sday b{background:var(--red);color:#fff}
 
 /* + window */
@@ -953,3 +954,5 @@ button.lbl2:hover span{color:var(--ink)}
 .choice button:last-child{border-right:0}
 .choice button.on{color:var(--bg);background:var(--ink);font-weight:600}
 .choice button.on::after{display:none}
+/* phone: the calendar title fits beside Today and the view switch */
+@media(max-width:600px){.vs button{padding:6px 8px}.ctoday{padding:0 2px}.ch:has(.ctoday) h1{font-size:24px!important}.ch:has(.ctoday) h1 .yr{font-size:14px}}

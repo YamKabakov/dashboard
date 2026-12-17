@@ -664,7 +664,7 @@ function renderView() {
   const cv = r.v === 'calendar' ? ui.calView || 'month' : '';
   if (cv === 'week' || cv === 'day') {
     const key = cv + '|' + calAnchor();
-    if (key !== lastCalScroll) { lastCalScroll = key; const tgt = $('.nowl', view) || $('.wkb .blk, .dtl .blk', view); if (tgt && tgt.scrollIntoView) { const rc = tgt.getBoundingClientRect(); if (rc.bottom > innerHeight - 90 || rc.top < 0) tgt.scrollIntoView({ block: 'center' }); } }
+    if (key !== lastCalScroll) { lastCalScroll = key; $('#main').scrollTop = 0; scrollTo(0, 0); }
   } else lastCalScroll = '';
 }
 var lastCalScroll = '';
@@ -1095,7 +1095,7 @@ function syncBody() {
     <p class="small ${sync$.state === 'error' ? 'late' : 'muted'}" id="set-msg"${sync$.msg && s.tone !== 'ok' ? '' : ' hidden'}>${esc(sync$.msg)}</p>
     <div class="sacts"><button type="button" class="strong" data-act="sync-now">Sync now</button><button type="button" class="danger" data-act="mac-off">Disconnect</button></div>`;
 }
-function gBody() {
+function gSetBody() {
   const g = stG();
   if (!g.on) return steps(G_STEPS());
   return `${G.err ? `<p class="small late">${esc(G.err)}</p>` : ''}
@@ -1105,7 +1105,7 @@ function gBody() {
 }
 function setSheet(kind) {
   if (kind === 'set-sync') { const s = stSync(); return `<div class="grab"></div><h3>Mac sync</h3>${s.on ? '' : '<p class="small muted ssub">One-time setup on your Mac. Nothing goes to the cloud.</p>'}${syncBody()}`; }
-  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">One-time setup. Your calendar stays between this device and Google.</p>'}${gBody()}`; }
+  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">One-time setup. Your calendar stays between this device and Google.</p>'}${gSetBody()}`; }
   return '';
 }
 
