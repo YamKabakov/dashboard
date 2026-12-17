@@ -807,7 +807,8 @@ function boardCard(p) {
 
 /* ---------- calendar: month, week, day ---------- */
 const calAnchor = () => ui.calDay || today();
-const weekStart = d => addDays(d, -parseDay(d).getDay());
+const wk0 = () => cfg.wk0 === 1 ? 1 : 0;
+const weekStart = d => addDays(d, -((parseDay(d).getDay() - wk0() + 7) % 7));
 function calHead(title, yr) {
   const v = ui.calView || 'month', a = calAnchor(), t = today();
   const atToday = v === 'month' ? a.slice(0, 7) === t.slice(0, 7) && a === t : v === 'week' ? weekStart(a) === weekStart(t) : a === t;
@@ -826,7 +827,7 @@ function agendaRows(d) {
 }
 function vMonth() {
   const t = today(), a = calAnchor(), [y, m] = a.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-  const weeks = Math.ceil((first.getDay() + days) / 7), start = addDays(ymd(first), -first.getDay()), end = addDays(start, weeks * 7 - 1);
+  const lead = (first.getDay() - wk0() + 7) % 7, weeks = Math.ceil((lead + days) / 7), start = addDays(ymd(first), -lead), end = addDays(start, weeks * 7 - 1);
   const list = occs(start, end), byDay = {}, bars = {};
   for (const o of list) {
     const multi = o.allDay && o.d1 > o.d0;
@@ -844,7 +845,7 @@ function vMonth() {
     cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sday' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${parseDay(d).getDate()}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}" style="background:${esc(b.color)}"></span>` : ''}</button>`;
   }
   const late = openSteps().filter(s => s.due && s.due < t).sort((x, z) => x.due.localeCompare(z.due));
-  return calHead(MONTHS[m - 1], String(y)) + `<div class="mgrid-wrap"><div class="wd">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div></div>
+  return calHead(MONTHS[m - 1], String(y)) + `<div class="mgrid-wrap"><div class="wd">${(wk0() ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(x => `<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div></div>
   <section class="sec day-sec"><div class="sec-h"><h2>${esc(longDay(a))}</h2><button class="txt" data-act="cal-open-day" data-d="${a}">Open day</button></div>${agendaRows(a)}${calAddLine(a)}</section>
   ${late.length ? `<section class="sec"><div class="sec-h"><h2 class="late">Late</h2></div><ul class="tasks">${late.map(s => taskRow(s, true)).join('')}</ul></section>` : ''}`;
 }
@@ -1060,6 +1061,10 @@ const sdot = (t, live) => `<i class="sdot${live ? ' js-sdot' : ''} ${t}" aria-hi
 const chv = () => icon('back', 'ic chv');
 const choice = (act, key, list, cur) => `<span class="choice" role="group">${list.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" data-act="${act}" data-${key}="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</span>`;
 const unitChoice = () => choice('gy-unit', 'u', [['lb', 'lb'], ['kg', 'kg']], unit());
+const wkChoice = () => choice('wk0', 'w', [['0', 'Sunday'], ['1', 'Monday']], String(wk0()));
+const OPEN_TO = [['home', 'Home'], ['projects', 'Projects'], ['calendar', 'Calendar'], ['gym', 'Gym']];
+const openTo = () => OPEN_TO.some(x => x[0] === cfg.openTo) ? cfg.openTo : 'home';
+const openChoice = () => choice('open-to', 'v', OPEN_TO, openTo());
 const themeChoice = () => choice('theme', 't', [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']], cfg.theme);
 const copyBox = t => `<span class="cmd"><code>${esc(t)}</code><button type="button" class="cpy" data-act="copy" data-copy="${esc(t)}">Copy</button></span>`;
 const backupBtns = () => `<span class="sacts"><button type="button" data-act="export">Export</button><label>Import<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></span>`;
@@ -1096,8 +1101,8 @@ function gBody() {
     <div class="sacts">${gValid() ? '' : '<button type="button" class="strong" data-act="g-auth">Reconnect</button>'}<button type="button" class="danger" data-act="g-off">Disconnect</button></div>`;
 }
 function setSheet(kind) {
-  if (kind === 'set-sync') { const s = stSync(); return `<div class="grab"></div><h3>Mac sync</h3>${s.on ? '' : '<p class="small muted ssub">Once, on your Mac. Nothing goes to the cloud.</p>'}${syncBody()}`; }
-  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">Once. Your calendar stays between this device and Google.</p>'}${gBody()}`; }
+  if (kind === 'set-sync') { const s = stSync(); return `<div class="grab"></div><h3>Mac sync</h3>${s.on ? '' : '<p class="small muted ssub">One-time setup on your Mac. Nothing goes to the cloud.</p>'}${syncBody()}`; }
+  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">One-time setup. Your calendar stays between this device and Google.</p>'}${gBody()}`; }
   return '';
 }
 
@@ -1107,6 +1112,8 @@ function vSettings() {
   return `${setHead()}<div class="settings"><div class="srows">
     <button type="button" class="srow" data-act="set-open" data-k="set-sync"><span class="sl">Mac sync</span><span class="sv2">${sdot(s.tone, 1)}<span class="js-sst">${esc(s.line)}</span></span>${chv()}</button>
     <button type="button" class="srow" data-act="set-open" data-k="set-g"><span class="sl">Google Calendar</span><span class="sv2">${sdot(g.tone)}${esc(g.line)}</span>${chv()}</button>
+    <div class="srow"><span class="sl">Open to</span>${openChoice()}</div>
+    <div class="srow"><span class="sl">Week starts</span>${wkChoice()}</div>
     <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
     <div class="srow"><span class="sl">Look</span>${themeChoice()}</div>
     <div class="srow"><span class="sl">Backup</span>${backupBtns()}</div>
@@ -1580,6 +1587,8 @@ document.addEventListener('click', e => {
     case 'paste-link': { const f = a.closest('form'); navigator.clipboard?.readText ? navigator.clipboard.readText().then(t => { f.elements.l.value = t.trim(); f.requestSubmit(); }, () => { f.elements.l.focus(); toast('Long-press the box and tap Paste'); }) : f.elements.l.focus(); break; }
     case 'g-forget': cfg.gClient = ''; saveCfg(); if (sheet) renderSheet(); renderView(); break;
     case 'theme': cfg.theme = a.dataset.t; saveCfg(); setTheme(); renderView(); break;
+    case 'wk0': cfg.wk0 = +a.dataset.w; saveCfg(); renderView(); break;
+    case 'open-to': cfg.openTo = a.dataset.v; saveCfg(); renderView(); break;
     case 'sync-now': store.set('ws-sent', ''); sync(); break;
     case 'mac-off': cfg.mac = ''; cfg.code = ''; cfg.rev = ''; saveCfg(); store.set('ws-sent', ''); setSync('local'); renderView(); toast('Disconnected. Everything stays saved on this device'); break;
     case 'export': { const blob = new Blob([JSON.stringify(toFile(D), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = `dashboard-${today()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); break; }
@@ -1821,6 +1830,8 @@ window.addEventListener('hashchange', () => { if (rec && rec.mr) recStop(); if (
 window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!sheet || !!(document.activeElement && document.activeElement.matches('input:not([type=checkbox]),textarea,select')) };
 
 setTheme();
+/* Open to: a fresh launch lands on the start page picked in Settings */
+if (['', '#', '#home'].includes(location.hash) && openTo() !== 'home') history.replaceState(null, '', '#' + openTo());
 render(true);
 setSync(cfg.mac ? 'ok' : 'local');
 if (cfg.mac) sync();
