@@ -500,7 +500,7 @@ function gNorm(e, c) {
   if (allDay) { d0 = e.start.date; d1 = addDays(e.end?.date || addDays(d0, 1), -1); if (d1 < d0) d1 = d0; s = dayMs(d0); en = dayMs(addDays(d1, 1)); }
   else { s = Date.parse(e.start.dateTime); en = Date.parse(e.end?.dateTime || e.start.dateTime); if (!(en > s)) en = s + 1; d0 = ymd(new Date(s)); d1 = ymd(new Date(en - 1)); }
   const color = (e.colorId && G.colors?.[e.colorId]?.background) || c.color;
-  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write, rec: !!e.recurringEventId };
+  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write || e.eventType === 'fromGmail', gm: e.eventType === 'fromGmail', rec: !!e.recurringEventId };
 }
 function gRange() {
   const a = calAnchor(), f = parseDay(a); f.setDate(1); f.setMonth(f.getMonth() - 1);
@@ -1036,7 +1036,7 @@ function eventForm(o, preset) {
     <label class="fld"><span>Where</span><input type="text" name="w" value="${esc(f.place)}" placeholder="Optional" autocomplete="off"${dis}></label>
     ${isNew && cals.length ? `<label class="fld"><span>Calendar</span><select name="c">${opts(cals.map(c => [c.id, c.name, c.color]), (cals.find(c => c.id === ui.gDefault) || cals.find(c => c.primary) || cals[0]).id)}</select></label>` : ''}
     <textarea class="sh-notes ta" rows="2" name="n" placeholder="Notes" aria-label="Notes"${dis}>${esc(f.notes)}</textarea>
-    ${o && o.src === 'g' ? `<p class="small muted">${esc(calName || 'Google Calendar')}${o.rec ? ' · repeats, changes apply to this day only' : ''}${ro ? ' · read only' : ''}</p>` : ''}
+    ${o && o.src === 'g' ? `<p class="small muted">${esc(calName || 'Google Calendar')}${o.rec ? ' · repeats, changes apply to this day only' : ''}${o.gm ? ' · added from Gmail, edit it in Google Calendar' : ro ? ' · read only' : ''}</p>` : ''}
     ${loc && loc.toGoogle ? '<p class="small muted">Goes to Google Calendar next time it connects.</p>' : ''}
     ${o && o.src === 'l' && o.rep ? '<p class="small muted">Repeats. Changes apply to every day it repeats.</p>' : ''}
     <div class="sh-acts">${o && !ro ? `<button type="button" class="txt danger" data-act="del-event" data-k="${esc(o.key)}">Delete</button>` : '<span></span>'}${ro ? '' : `<button class="txt strong">${isNew ? 'Add event' : 'Save'}</button>`}</div></form>`;
