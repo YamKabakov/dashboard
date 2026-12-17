@@ -1303,6 +1303,7 @@ function vGym(r) {
 }
 /* weight graphs per lift */
 const svgE = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const GY_RANGES = { '3M': 91, '6M': 182, '1Y': 365, All: Infinity };
 function liftLog(ex) {
   /* every finished session of a lift: its heaviest set (most reps on a tie; body weight sets with nothing added count as 0), and whether it reached the top of the rep range */
   const out = [];
@@ -1317,7 +1318,7 @@ function liftLog(ex) {
 }
 console.assert(repTop('8-10') === 10 && repTop('12') === 12 && repTop('') === 0, 'repTop');
 function liftChart(log) {
-  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 220, L = 38, R = 16, T = 30, B = 26;
+  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 200, L = 38, R = 16, T = 14, B = 26;
   let lo = Math.min(...log.map(e => e.w)), hi = Math.max(...log.map(e => e.w));
   const raw = Math.max(hi - lo, 4) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
@@ -1329,20 +1330,32 @@ function liftChart(log) {
   const ticks = log.length === 1 ? [log[0]] : [log[0], log[Math.floor((log.length - 1) / 2)], log[log.length - 1]];
   const seenT = new Set();
   for (const e of ticks) { if (seenT.has(e.d)) continue; seenT.add(e.d); const a = e === log[0] && log.length > 1 ? 'start' : e === log[log.length - 1] && log.length > 1 ? 'end' : 'middle'; g += `<text class="xl" x="${x(e.t).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${svgE(fmtDay(e.d))}</text>`; }
-  const pts = log.map(e => [x(e.t), y(e.w), e]);
-  if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
-  g += pts.map(p => `<circle class="${p[2].top ? 'tp' : 'md'}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${p[2].top ? 4.6 : 3.6}"><title>${svgE(fmtDay(p[2].d))}: ${fmtN(p[2].w)} ${unit()} × ${p[2].r}${p[2].top ? ', top of the range' : ''}</title></circle>`).join('');
-  /* reps over each dot, newest first, skipping any that would crowd the one beside it; the newest also shows its weight */
-  let lastX = Infinity, gap = 0;
-  for (let i = pts.length - 1; i >= 0; i--) {
-    const [px, py, e] = pts[i], newest = i === pts.length - 1;
-    if (!newest && lastX - px < gap) continue;
-    lastX = px; gap = newest ? 56 : 22;
-    const a = px > W - 40 ? 'end' : px < L + 14 ? 'start' : 'middle';
-    g += `<text class="${newest ? 'lv' : 'rl'}" x="${px.toFixed(1)}" y="${(py - 10).toFixed(1)}" text-anchor="${a}">${newest ? `${fmtN(e.w)} × ${e.r}` : `×${e.r}`}</text>`;
-  }
-  return `<svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heaviest set over time, reps over each point">${g}</svg>`;
+  /* each point: x, y, the set, the day, top of the rep range; read back by the drag readout */
+  const pts = log.map(e => [+x(e.t).toFixed(1), +y(e.w).toFixed(1), setTxt('w', e), fmtDay(e.d), e.top ? 1 : 0]);
+  if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
+  g += pts.filter(p => p[4]).map(p => `<circle class="tp" cx="${p[0]}" cy="${p[1]}" r="3.4"/>`).join('');
+  const last = pts[pts.length - 1];
+  g += `<line class="cx" x1="${last[0]}" x2="${last[0]}" y1="${T}" y2="${H - B}" opacity="0"/><circle class="cd" cx="${last[0]}" cy="${last[1]}" r="4.6"/>`;
+  return `<div class="gy-rdo"><b>${esc(last[2])}</b><span>${esc(last[3])}</span></div>
+    <svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heaviest set each session, latest ${svgE(last[2])}" data-pts="${esc(JSON.stringify(pts))}">${g}</svg>`;
 }
+/* drag or hover across a lift graph to read any session; letting go goes back to the latest */
+function gyScrub(svg, cx) {
+  const pts = svg._pts || (svg._pts = JSON.parse(svg.dataset.pts)), r = svg.getBoundingClientRect(), vx = cx == null ? Infinity : (cx - r.left) / r.width * svg.viewBox.baseVal.width;
+  const p = cx == null ? pts[pts.length - 1] : pts.reduce((a, b) => Math.abs(b[0] - vx) < Math.abs(a[0] - vx) ? b : a);
+  const ln = svg.querySelector('.cx'), dot = svg.querySelector('.cd'), ro = svg.previousElementSibling;
+  ln.setAttribute('x1', p[0]); ln.setAttribute('x2', p[0]); ln.setAttribute('opacity', cx == null ? 0 : 1);
+  dot.setAttribute('cx', p[0]); dot.setAttribute('cy', p[1]);
+  ro.firstElementChild.textContent = p[2]; ro.lastElementChild.textContent = p[3];
+}
+let gyScrubbing = null;
+document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.gy-chart'); if (c) { gyScrubbing = c; gyScrub(c, e.clientX); } });
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('.gy-chart');
+  if (c && (e.pointerType === 'mouse' || gyScrubbing === c)) { gyScrubbing = c; gyScrub(c, e.clientX); }
+  else if (gyScrubbing && e.pointerType === 'mouse') { if (gyScrubbing.isConnected) gyScrub(gyScrubbing); gyScrubbing = null; }
+});
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, e => { if (gyScrubbing && e.pointerType !== 'mouse') { if (gyScrubbing.isConnected) gyScrub(gyScrubbing); gyScrubbing = null; } });
 /* a workout, live or finished: each set is weight and reps, with last time's numbers in grey */
 function setRow(w, ii, si, rec = -1) {
   const it = w.items[ii], s = it.sets[si], k = exOf(it.ex).kind, prev = lastOf(it.ex, w.start), ps = prev ? doneSets(prev.it)[si] || null : null;
@@ -1787,12 +1800,12 @@ function vGymData() {
   const ex = exs.includes(ui.gyEx) ? ui.gyEx : exs[0];
   let prog = '<p class="empty">Log a set and its graph shows up here.</p>';
   if (ex) {
-    const log = liftLog(ex), mus = musOf(ex), lv = {};
+    const all = liftLog(ex), mus = musOf(ex), lv = {}, rg = GY_RANGES[ui.gyRange] ? ui.gyRange : '3M', log = all.filter(e => e.t >= now() - GY_RANGES[rg] * 864e5);
     for (const q of mus.helps) lv[q] = .38; for (const q of mus.main) lv[q] = .95;
     const opt = exs.slice().sort((a, b) => exOf(a).name.localeCompare(exOf(b).name)).map(id => `<option value="${esc(id)}"${id === ex ? ' selected' : ''}>${esc(exOf(id).name)}</option>`).join('');
     prog = `<select class="gy-sel" data-act-change="gy-ex-pick" data-search="Search exercises" aria-label="Exercise">${opt}</select>
-    ${liftChart(log)}
-    ${log.some(e => e.top) ? '<p class="gy-tpk"><i></i>Hit the top of your rep range: time to add weight</p>' : ''}
+    <div class="gy-rng" role="tablist" aria-label="Time range">${Object.keys(GY_RANGES).map(k => `<button type="button" role="tab" aria-selected="${k === rg}" class="${k === rg ? 'on' : ''}" data-act="gy-range" data-r="${k}">${k}</button>`).join('')}</div>
+    ${log.length ? liftChart(log) : `<p class="empty">No ${esc(exOf(ex).name)} in the last ${{ '3M': '3 months', '6M': '6 months', '1Y': 'year' }[rg]}.</p>`}
     <div class="g-rowh" style="margin-top:16px"><b>Works</b><span>tap to change</span></div>
     ${bodySvg(lv, { act: 'gy-ex-mus' }).replace(/data-act="gy-ex-mus"/g, `data-act="gy-ex-mus" data-id="${esc(ex)}"`)}`;
   }
@@ -1923,6 +1936,7 @@ function gymClick(a) {
     case 'gy-goal': { const p = gyPlan(); savePlan({ goal: Math.max(0, Math.min(7, (+p.goal || 0) + +a.dataset.d)) }); return true; }
     case 'gy-mode': { const p = gyPlan(); if (p.mode !== a.dataset.m) savePlan({ mode: a.dataset.m, goal: a.dataset.m === 'any' && !+p.goal ? planGoal(p) : p.goal }); return true; }
     case 'gy-stamp': gyStamped.add(id); gyJust = id; renderView(); gyJust = ''; return true;
+    case 'gy-range': ui.gyRange = a.dataset.r; saveUi(); renderView(); return true;
     case 'gy-mon': ui.gyMon = Math.min(0, (+ui.gyMon || 0) + +a.dataset.d); saveUi(); renderView(); return true;
     case 'gy-ex-mus': cycleMus(id, a.dataset.m); return true;
     case 'gy-new-routine': newRoutine(); return true;

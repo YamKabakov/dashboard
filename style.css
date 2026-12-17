@@ -630,17 +630,21 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 .gy-st.td .gy-sd,.gy-st.td .gy-sd b{color:var(--ink);font-weight:700}
 .gy-prog{margin-top:28px}
 .gy-prog .lbl{margin:0 2px 8px}
-.gy-chart{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
+.gy-rng{display:flex;gap:4px 20px;margin:14px 2px 0}
+.gy-rng button{font-size:14px;font-weight:650;color:light-dark(#b4b4b4,#5a5a5a);padding:4px 0;border-bottom:2px solid transparent;transition:color .15s}
+.gy-rng button:hover{color:var(--mute)}
+.gy-rng button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.gy-rdo{display:flex;align-items:baseline;gap:10px;margin:16px 2px 0}
+.gy-rdo b{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.gy-rdo span{font-size:13px;color:var(--mute)}
+.gy-chart{display:block;width:100%;height:auto;margin-top:6px;overflow:visible;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.gy-chart .cx{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.gy-chart .cd{fill:var(--ink);stroke:var(--bg);stroke-width:2.4}
 .gy-chart .gl{stroke:var(--line);stroke-width:1}
 .gy-chart .yl{fill:var(--mute);font-size:11px;text-anchor:end;font-variant-numeric:tabular-nums}
 .gy-chart .xl{fill:var(--mute);font-size:11px}
 .gy-chart .ml{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
-.gy-chart .md{fill:var(--ink);stroke:var(--bg);stroke-width:2}
 .gy-chart .tp{fill:#1f9d55;stroke:var(--bg);stroke-width:2}
-.gy-chart .rl{fill:var(--mute);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
-.gy-tpk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin:6px 2px 0}
-.gy-tpk i{width:9px;height:9px;border-radius:50%;background:#1f9d55}
-.gy-chart .lv{fill:var(--ink);font-size:12.5px;font-weight:700}
 .gy-hfold{margin-top:18px;border-top:1px solid var(--line)}
 .gy-hfold b{color:var(--ink);font-weight:600;margin-right:6px}
 .gy-hfold>span:last-child{color:var(--ink);font-weight:600}
@@ -1086,8 +1090,8 @@ button.lbl2:hover span{color:var(--ink)}
 .g-mg .d.fut{color:var(--ring)}
 .g-mg .d.td{color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:50%}
 .g-lg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin-top:12px}
-.g-lg span{display:flex;align-items:center;gap:5px}
-.g-lg i{width:12px;height:12px;border-radius:50%;border:1.5px dashed var(--red2);box-sizing:border-box}
+.g-lg>span{display:flex;align-items:center;gap:5px}
+.g-lg>span>i{width:12px;height:12px;border-radius:50%;border:1.5px dashed var(--red2);box-sizing:border-box}
 .g-bookl{display:flex;align-items:center;gap:14px;margin:18px 0 4px;padding:14px 12px 14px 16px;border-radius:20px;background:var(--soft);text-decoration:none;color:var(--ink)}
 .g-bkst{display:flex;flex:none}
 .g-bkst .g-stp+.g-stp{margin-left:-10px}
