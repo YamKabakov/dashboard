@@ -870,7 +870,7 @@ button.lbl2:hover span{color:var(--ink)}
 .ch h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch h1 .yr{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .cnav{display:flex;flex:none}
-@media(hover:none){.cnav{display:none}}
+@media(hover:none),(max-width:600px){.cnav{display:none}}
 .ctoday{font-size:13.5px;font-weight:600;color:var(--ink2);padding:0 6px;flex:none}
 .vs{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
 .vs button{padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--mute)}
