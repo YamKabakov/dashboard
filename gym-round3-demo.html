@@ -346,7 +346,7 @@ body{font-size:15px}
 .exline{display:flex;align-items:center;gap:5px;width:100%;text-align:left;margin-top:8px;font-size:14px;color:#6a6a66;font-weight:500;white-space:nowrap}
 .exline span{color:var(--ink);font-weight:650}
 .exline .ic{width:15px;height:15px;margin-left:auto;flex:none;stroke-width:2.2}
-.mnu{position:absolute;right:18px;top:50px;width:206px;background:var(--bg);border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 14px 30px -12px rgba(0,0,0,.28);padding:6px;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;pointer-events:none;transition:.18s;z-index:5}
+.mnu{position:absolute;right:18px;top:50px;width:236px;background:var(--bg);border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 14px 30px -12px rgba(0,0,0,.28);padding:6px;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;pointer-events:none;transition:.18s;z-index:5}
 .mnu.on{opacity:1;transform:none;pointer-events:auto}
 .mnu button{display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:11px;font-size:14.5px;font-weight:600}
 .mnu button span{grid-column:2;font-size:12px;color:var(--mute);font-weight:500;margin-top:-8px}
@@ -365,7 +365,7 @@ body{font-size:15px}
 .cbar .ic{width:16px;height:16px}
 .pkd .day{cursor:pointer}
 .pkd .day.pk .stp,.pkd .day.pk .slot{outline:2px solid var(--ink);outline-offset:2px;border-radius:50%}
-.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scroll-padding:0 18px;scrollbar-width:none}
+.car{user-select:none;-webkit-user-select:none;cursor:grab;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scroll-padding:0 18px;scrollbar-width:none}
 .car::-webkit-scrollbar{display:none}
 .rc{flex:none;width:262px;scroll-snap-align:start;border-radius:24px;background:var(--soft);padding:14px 10px 12px 18px;display:grid;grid-template-columns:minmax(0,1fr) 112px;align-content:center;min-height:124px}
 .rc h3{font-size:26px;font-weight:800;letter-spacing:-.025em;margin:2px 0 0;line-height:1.1}
@@ -380,7 +380,7 @@ body{font-size:15px}
 .mini .sil{fill:#e2e2de}
 .mini .mm{fill:var(--ink);stroke:var(--soft);stroke-width:1.6}
 .dt2{display:flex;gap:6px;justify-content:center;margin:12px 0 12px}
-.dt2 i{width:6px;height:6px;border-radius:50%;background:#d6d6d3;transition:.2s}
+.dt2 i{cursor:pointer;width:6px;height:6px;border-radius:50%;background:#d6d6d3;transition:.2s}
 .dt2 i.on{background:var(--ink)}
 </style>
 </head>
@@ -659,7 +659,7 @@ ${tsw('gym')}
 <div class="cbar"><button>${ic('swap')}Switch</button><button>${ic('calendar')}Plan</button><button>${ic('plus')}New</button></div></div>`);
 const MINI = { Legs: { quads: .95, calves: .55, glutes: .95, hams: .6, lower: .3 }, Push: { chest: .95, shoulders: .8, triceps: .7 }, Pull: { lats: .95, biceps: .8, traps: .6, forearms: .4, shoulders: .3 }, Upper: { chest: .7, lats: .7, shoulders: .7, biceps: .5, triceps: .5, traps: .4 } };
 const mini = lv => `<svg class="mini" viewBox="0 0 290 258" aria-hidden="true"><g>${FRONT}</g><g transform="translate(150 0)">${BACK}</g></svg>`.replace(/class="m" data-m="(\w+)"/g, (_, m) => `class="mm" style="fill-opacity:${lv[m] || .06}"`).replace(/<text[^>]*>[^<]*<\/text>/g, '');
-const RCS = [['Legs', '6 exercises · 17 sets', 'Start Legs'], ['Push', '5 exercises · 15 sets', 'Start Push'], ['Pull', '5 exercises · 15 sets', 'Start Pull'], ['Upper', '7 exercises · 19 sets', 'Start Upper']];
+const RCS = [['Legs', '6 exercises', 'Start Legs'], ['Push', '5 exercises', 'Start Push'], ['Pull', '5 exercises', 'Start Pull'], ['Upper', '7 exercises', 'Start Upper']];
 const sD = () => phone(`
 <div class="tbar">${tsw('gym')}<div class="hic"><button aria-label="Plan week">${ic('calendar')}</button></div></div>
 <div class="car" id="carD">${RCS.map((r, i) => `<div class="rc"><h3>${r[0]}${i ? '' : '<i class="dt" title="Planned today"></i>'}</h3><p>${r[1]}</p>${mini(MINI[r[0]])}</div>`).join('')}<div class="rc nw">${ic('bolt')}<h3 style="font-size:21px">Custom</h3><p>Pick exercises as you go</p></div><div class="rc nw">${ic('listplus')}<h3 style="font-size:21px">New routine</h3><p>Save a workout you repeat</p></div></div>
@@ -703,6 +703,13 @@ carD.addEventListener('scroll', () => {
   $('#dtD').querySelectorAll('i').forEach((x, k) => x.classList.toggle('on', k === i));
   $('#bD').textContent = i < 4 ? RCS[i][2] : i === 4 ? 'Start a custom workout' : 'Make a routine';
 }, { passive: true });
+/* mouse drag + dots, so the swipe also works on a computer */
+let dgx = null, dsl = 0;
+carD.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; dgx = e.clientX; dsl = carD.scrollLeft; carD.style.scrollSnapType = 'none'; carD.setPointerCapture(e.pointerId); });
+carD.addEventListener('pointermove', e => { if (dgx !== null) carD.scrollLeft = dsl - (e.clientX - dgx); });
+const dgEnd = () => { if (dgx === null) return; dgx = null; const i = Math.round(carD.scrollLeft / 266); carD.style.scrollSnapType = ''; carD.scrollTo({ left: i * 266, behavior: 'smooth' }); };
+carD.addEventListener('pointerup', dgEnd); carD.addEventListener('pointercancel', dgEnd);
+$('#dtD').addEventListener('click', e => { const k = [...$('#dtD').children].indexOf(e.target); if (k >= 0) carD.scrollTo({ left: k * 266, behavior: 'smooth' }); });
 /* 1: exercise list */
 $('#exo1').addEventListener('click', () => $('#ov1').classList.add('on'));
 $('#ov1').addEventListener('click', e => { if (e.target.id === 'ov1' || e.target.closest('#cl1')) $('#ov1').classList.remove('on'); });
