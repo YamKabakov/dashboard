@@ -1433,13 +1433,19 @@ function gyPlan() {
   o.days = Array.from({ length: 7 }, (_, i) => { const r = (o.days || [])[i]; return r && get('routines', r) ? r : ''; });
   return o;
 }
+/* the plan keeps its past versions, so changing it never rewrites which past days were planned */
 function savePlan(f) {
-  const p = D.exercises[PLAN_ID], base = p && !p.deleted ? p : { createdAt: now(), goal: 0, mode: 'any', days: ['', '', '', '', '', '', ''] };
-  put('exercises', { ...base, ...f, id: PLAN_ID, name: 'Gym plan', muscle: '', kind: 'meta', deleted: false }, { view: true });
+  const p = D.exercises[PLAN_ID], had = p && !p.deleted, base = had ? p : { createdAt: now(), goal: 0, mode: 'any', days: ['', '', '', '', '', '', ''] };
+  const next = { ...base, ...f }, td = today(), hist = (had ? planVer(base) : []).filter(h => h.from < td).slice(-30);
+  hist.push({ from: td, mode: next.mode, goal: +next.goal || 0, days: (next.days || []).slice(0, 7) });
+  put('exercises', { ...next, hist, id: PLAN_ID, name: 'Gym plan', muscle: '', kind: 'meta', deleted: false }, { view: true });
 }
+const planVer = p => p.hist && p.hist.length ? p.hist : p.updatedAt ? [{ from: ymd(new Date(p.updatedAt)), mode: p.mode, goal: p.goal, days: p.days || [] }] : [];
+function planAt(d, p = gyPlan()) { if (d >= today()) return p; let v = null; for (const h of planVer(p)) if (h.from <= d) v = h; return v; }
+const goalAt = (d, p = gyPlan()) => { const v = planAt(d, p); return v ? planGoal({ ...v, days: (v.days || []).map(r => r && get('routines', r) ? r : '') }) : 0; };
 const planGoal = p => p.mode === 'days' ? p.days.filter(Boolean).length : +p.goal || 0;
-const plannedOn = (d, p = gyPlan()) => p.mode === 'days' ? p.days[parseDay(d).getDay()] : '';
-const planSince = p => p.updatedAt ? ymd(new Date(p.updatedAt)) : today();
+const plannedOn = (d, p = gyPlan()) => { const v = planAt(d, p); if (!v || v.mode !== 'days') return ''; const r = (v.days || [])[parseDay(d).getDay()]; return r && get('routines', r) ? r : ''; };
+const planSince = p => { const v = planVer(p); return v.length ? v[0].from : today(); };
 
 /* muscles each exercise works: main, then helps */
 const GY_MK = ['chest', 'shoulders', 'triceps', 'biceps', 'forearms', 'abs', 'traps', 'lats', 'lower', 'quads', 'hams', 'glutes', 'calves'];
@@ -1499,7 +1505,7 @@ function gyStats() {
       best[it.ex] = Math.max(best[it.ex] || 0, sc); last[it.ex] = sc;
     }
     const wk = weekStart(wDay(w)); weekN[wk] = (weekN[wk] || 0) + 1; n++;
-    const seal = w.stamp ? !!w.sealed : goal > 0 && wk >= sealFrom && weekN[wk] === goal;
+    const wg = goalAt(addDays(wk, 6) < today() ? addDays(wk, 6) : today(), p), seal = w.stamp ? !!w.sealed : wg > 0 && wk >= sealFrom && weekN[wk] === wg;
     const tier = TIER_RANK[w.stamp] != null ? w.stamp : gyHash(w.id) % 50 === 0 ? 'holo' : seal ? 'gold' : had && beat === had && !skip ? 'silver' : recs ? 'red' : 'ink';
     if (seal) sealed[wk] = w;
     per[w.id] = { tier, recs, rx, seal, n, beat, had };
@@ -1842,7 +1848,7 @@ function vGymBook() {
   const cut = addDays(weekStart(today()), -84), recent = hist.filter(w => wDay(w) >= cut), wd = Array(7).fill(0);
   for (const w of recent) wd[parseDay(wDay(w)).getDay()]++;
   const p = gyPlan(), g = planGoal(p), wkN = gyStats().weekN;
-  let planned = 0, did = 0; for (let k = 1; k <= 12; k++) { const w = addDays(weekStart(today()), -7 * k); if (w < planSince(p)) break; planned += g; did += Math.min(wkN[w] || 0, g); }
+  let planned = 0, did = 0; for (let k = 1; k <= 12; k++) { const w = addDays(weekStart(today()), -7 * k); if (w < planSince(p)) break; const wg = goalAt(addDays(w, 6), p); planned += wg; did += Math.min(wkN[w] || 0, wg); }
   const order = Array.from({ length: 7 }, (_, i) => (i + wk0()) % 7), most = order.slice().sort((a, b) => wd[b] - wd[a])[0], cands = p.mode === 'days' ? order.filter(i => p.days[i]) : order, least = cands.slice().sort((a, b) => wd[a] - wd[b])[0];
   const facts = [
     g && planned ? ['Planned workouts done', `${did} of ${planned}`] : null,
@@ -1857,7 +1863,7 @@ function vGymBook() {
   <p class="g-why"><b>Red</b> a record. <b>Silver</b> beat last time on every lift. <b>Gold</b> the workout that finishes your week's plan. <b>Holo</b> about 1 in 50 workouts, pure luck.</p>
   <div class="g-hr"></div>
   <div class="g-rowh"><b>Earned</b><span>${earned.length} of ${items.length}</span></div>
-  <div class="g-bk">${all.map(b => `<div class="bi${b[3] ? '' : ' lk'}">${b[0]}<span class="nm">${esc(b[1])}</span><span class="pg">${esc(b[2])}</span></div>`).join('')}</div>
+  <div class="g-bk">${all.map(b => `<div class="bi${b[3] ? '' : ' g-lk'}">${b[0]}<span class="nm">${esc(b[1])}</span><span class="pg">${esc(b[2])}</span></div>`).join('')}</div>
   ${facts.length ? `<div class="g-hr"></div><div class="g-rowh"><b>Facts</b><span>last 12 weeks</span></div><div class="g-facts">${facts.map(f => `<div><b>${f[0]}</b><span>${esc(f[1])}</span></div>`).join('')}</div>` : ''}
   </div>`;
 }
