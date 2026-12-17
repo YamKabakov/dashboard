@@ -281,7 +281,7 @@ const cell = (d, v, id = '') => {
   return `<div class="day${v === 'td' || v === 'tdx' ? ' td' : ''}">${inner}<span>${DAYS[d]}</span></div>`;
 };
 const week = (vals, id) => `<div class="days">${vals.map((v, i) => cell(i, v, id)).join('')}</div>`;
-const runHtml = (n, cur = true) => [...Array(8)].map((_, i) => i < n ? `<i class="on">${44 + i}</i>` : i === n && cur ? `<i class="now">${44 + i}</i>` : `<i class="gap">${44 + i}</i>`).join('');
+const runHtml = n => [...Array(7)].map((_, i) => `<i class="${i < n ? 'on' : 'now'}">${45 + i}</i>`).join('');
 
 /* 1 plan the week */
 const PLAN = [['Sun', 'Upper'], ['Mon', 'Push'], ['Tue', ''], ['Wed', 'Pull'], ['Thu', 'Legs'], ['Fri', ''], ['Sat', '']];
@@ -355,7 +355,7 @@ const s6 = () => phone(`
 <button class="btn tapme" id="f6" style="margin-top:14px">Stamp it</button>`, { tabs: false });
 
 /* 7 milestones */
-const ms = (vals, have) => `<div class="ms">${vals.map(v => v <= have ? `<div class="m got">${stp('', 46, [-7, 5, -4, 8, -6][vals.indexOf(v)])}${v}</div>` : v === vals.find(x => x > have) ? `<div class="m"><span class="ring" style="--p:${Math.round(have / v * 100)}"><span>${have}</span></span>${v}</div>` : `<div class="m"><span class="ring lock"><span>${v}</span></span>${v}</div>`).join('')}</div>`;
+const ms = (vals, have) => `<div class="ms">${vals.map(v => v <= have ? `<div class="m got">${stp('', 46, [-7, 5, -4, 8, -6][vals.indexOf(v)])}${v}</div>` : v === vals.find(x => x > have) ? `<div class="m"><span class="ring" style="--p:${Math.round(have / v * 100)}"><span>${have}</span></span>${v}</div>` : `<div class="m"><span class="ring lock"></span>${v}</div>`).join('')}</div>`;
 const s7 = () => phone(`
 ${tsw('data')}
 <p class="lbl" style="margin:0">Milestones for showing up</p>
@@ -365,12 +365,12 @@ ${tsw('data')}
 <div class="msh"><b>Records</b><span>14 set</span></div>${ms([5, 10, 25, 50, 100], 14)}`);
 
 /* 8 show-up rate */
-const W = [4, 4, 3, 4, 4, 5, 4, 2, 4, 4, 4, 3];
+const W = [4, 3, 4, 2, 4, 4, 5, 4, 4, 4, 4, 3];
 const s8 = () => phone(`
 ${tsw('data')}
 <p class="lbl" style="margin:0">Last 12 weeks</p>
-<div class="big"><b>92%</b><span>of planned workouts done</span></div>
-<p class="sm mut" style="margin:2px 0 0">44 of 48 · up from 81% the 12 weeks before</p>
+<div class="big"><b>94%</b><span>of planned workouts done</span></div>
+<p class="sm mut" style="margin:2px 0 0">45 of 48 · up from 81% the 12 weeks before</p>
 <div class="bars">${W.map(n => `<i class="${n >= 4 ? 'on' : ''}" style="height:${n / 5 * 100}%"></i>`).join('')}<div class="gl" style="bottom:${4 / 5 * 100}%"><span>goal 4</span></div></div>
 <div class="bx"><span>Sep 27</span><span>this week</span></div>
 <p class="lbl" style="margin:16px 0 0">Which planned days you keep</p>
@@ -378,11 +378,11 @@ ${tsw('data')}
 <div class="note"><b>Thursday is the one you skip most.</b> Moving Legs to Tuesday could help.</div>`);
 
 /* 9 month */
-const MON = (() => { const out = []; for (let i = 0; i < 2; i++) out.push(['', '']); const st = { 1: 'k', 2: 'k', 4: 'k', 6: 'k', 7: 'r', 9: 'k', 10: 'miss', 13: 'k', 14: 'k', 16: 'r' }; for (let d = 1; d <= 31; d++) out.push([d, d === 17 ? 'td' : d > 17 ? 'fut' : st[d] || '']); return out; })();
-const s9 = () => { let h = '<div class="mg">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="h">${d}</span>`).join('') + '<span></span>'; const sealed = [1, 1, 1, 0, 0]; MON.forEach((c, i) => { const [d, v] = c; h += d === '' ? '<span class="d"></span>' : v === 'k' ? `<span class="d">${stp('', 34, [-7, 5, -3, 8][d % 4])}</span>` : v === 'r' ? `<span class="d">${stp('red', 34, 6)}</span>` : `<span class="d ${v}">${d}</span>`; if (i % 7 === 6) { const w = Math.floor(i / 7); h += `<span class="w ${sealed[w] ? 'on' : ''}">${sealed[w] ? tick : ''}</span>`; } }); h += '<span class="d fut"></span><span class="w"></span></div>'; return phone(`
+const MON = (() => { const out = []; for (let i = 0; i < 2; i++) out.push(['', '']); const st = { 1: 'k', 2: 'k', 4: 'k', 6: 'k', 7: 'r', 9: 'k', 10: 'miss', 12: 'k', 13: 'k', 14: 'k', 16: 'r' }; for (let d = 1; d <= 31; d++) out.push([d, d === 17 ? 'td' : d > 17 ? 'fut' : st[d] || '']); return out; })();
+const s9 = () => { let h = '<div class="mg">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="h">${d}</span>`).join('') + '<span></span>'; const sealed = [1, 1, 0, 0, 0]; MON.forEach((c, i) => { const [d, v] = c; h += d === '' ? '<span class="d"></span>' : v === 'k' ? `<span class="d">${stp('', 34, [-7, 5, -3, 8][d % 4])}</span>` : v === 'r' ? `<span class="d">${stp('red', 34, 6)}</span>` : `<span class="d ${v}">${d}</span>`; if (i % 7 === 6) { const w = Math.floor(i / 7); h += `<span class="w ${sealed[w] ? 'on' : ''}">${sealed[w] ? tick : ''}</span>`; } }); h += '<span class="d fut"></span><span class="w"></span></div>'; return phone(`
 ${tsw('data')}
 <div class="mhd"><b>December</b><span>+2 vs November so far</span></div>
-<p class="sm mut" style="margin:0 0 10px">11 workouts · 2 weeks sealed · 2 records</p>
+<p class="sm mut" style="margin:0 0 10px">10 workouts · 2 weeks sealed · 2 records</p>
 ${h}
 <div class="lg"><span><i></i>Workout</span><span><i class="r"></i>Record</span><span><i class="m"></i>Missed plan</span><span><i class="s"></i>Week sealed</span></div>`); };
 
@@ -390,9 +390,9 @@ ${h}
 const s10 = () => { const n = 16, sealed = [1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1]; let v = 940, pts = []; sealed.forEach((s, i) => { v += s ? 6 + (i % 3) : -1 + (i % 2); pts.push(v); }); const W2 = 324, H = 150, x = i => 8 + i * (W2 - 16) / (n - 1), y = val => H - 22 - (val - 930) / (pts[n - 1] - 930 + 10) * (H - 40); const cols = sealed.map((s, i) => s ? `<rect x="${x(i) - 9}" y="6" width="18" height="${H - 28}" rx="4" fill="var(--panel)"/>` : '').join(''); const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join(' '); return phone(`
 ${tsw('data')}
 <p class="lbl" style="margin:0">Strength score, last 16 weeks</p>
-<div class="big"><b>1,021</b><span>+81 since Aug 30</span></div>
-<div class="ch3" style="margin-top:8px"><svg viewBox="0 0 ${W2} ${H}">${cols}<path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3" fill="${sealed[i] ? 'var(--ink)' : 'var(--bg)'}" stroke="var(--ink)" stroke-width="1.6"/>`).join('')}<text x="8" y="${H - 4}">Aug 30</text><text x="${W2 - 8}" y="${H - 4}" text-anchor="end">this week</text></svg></div>
-<div class="cmp"><div class="on"><b>+7.0</b>a week when you sealed the week</div><div><b>−0.5</b>a week when you didn't</div></div>
+<div class="big"><b>1,019</b><span>+79 since Aug 30</span></div>
+<div class="ch3" style="margin-top:8px"><svg viewBox="0 0 ${W2} ${H}">${cols}<path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p).toFixed(1)}" r="3" fill="${sealed[i] ? 'var(--ink)' : 'var(--bg)'}" stroke="var(--ink)" stroke-width="1.6"/>`).join('')}<text x="8" y="${H - 4}">Aug 30</text><text x="${W2 - 8}" y="${H - 4}" text-anchor="end">last week</text></svg></div>
+<div class="cmp"><div class="on"><b>+6.8</b>a week when you sealed the week</div><div><b>−0.8</b>a week when you didn't</div></div>
 <div class="note">Shaded weeks are sealed. <b>Your gains come from the weeks you show up 4 times</b>, not from any one big day.</div>`); };
 
 const GROUPS = [
@@ -420,7 +420,7 @@ $('#td3').addEventListener('click', e => {
   $('#w3s').innerHTML = '<i class="on"></i>'.repeat(4);
   $('#w3h').innerHTML = '<b>Week 51 sealed.</b> 7 weeks in a row.';
   $('#w3').style.boxShadow = 'inset 0 0 0 1.8px var(--ink)';
-  $('#r3').textContent = '7'; $('#run3').innerHTML = runHtml(7, false);
+  $('#r3').textContent = '7'; $('#run3').innerHTML = runHtml(7);
 });
 /* 4: comeback */
 $('#cb4').addEventListener('click', e => {
@@ -445,7 +445,7 @@ $('#f6').addEventListener('click', e => {
   $('#s6').innerHTML = '<i class="on"></i>'.repeat(4); $('#w6c').innerHTML = '<span class="k">4</span> of 4';
   $('#w6').style.boxShadow = 'inset 0 0 0 1.8px var(--ink)';
   $('#h6').innerHTML = '<b>Week 51 sealed, 7 weeks in a row.</b> Next: Upper on Sunday.';
-  $('#run6').innerHTML = runHtml(7, false);
+  $('#run6').innerHTML = runHtml(7);
 });
 }
 </script>
