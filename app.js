@@ -1305,18 +1305,16 @@ function vGym(r) {
 const svgE = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const GY_RANGES = { '3M': 91, '6M': 182, '1Y': 365, All: Infinity };
 function liftLog(ex) {
-  /* every finished session of a lift: its heaviest set (most reps on a tie; body weight sets with nothing added count as 0), and whether it reached the top of the rep range */
+  /* every finished session of a lift: its heaviest set (most reps on a tie; body weight sets with nothing added count as 0) */
   const out = [];
   for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) {
     if (it.ex !== ex) continue;
     let b = null;
     for (const s of doneSets(it)) { const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r > 0 && (!b || kg > b.w || (kg === b.w && r > b.r))) b = { w: kg, r }; }
-    const top = repTop(it.target);
-    if (b) out.push({ t: w.start, d: wDay(w), w: b.w, r: b.r, top: top > 0 && b.r >= top });
+    if (b) out.push({ t: w.start, d: wDay(w), w: b.w, r: b.r });
   }
   return out;
 }
-console.assert(repTop('8-10') === 10 && repTop('12') === 12 && repTop('') === 0, 'repTop');
 function liftChart(log) {
   const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 200, L = 38, R = 16, T = 14, B = 26;
   let lo = Math.min(...log.map(e => e.w)), hi = Math.max(...log.map(e => e.w));
@@ -1330,10 +1328,9 @@ function liftChart(log) {
   const ticks = log.length === 1 ? [log[0]] : [log[0], log[Math.floor((log.length - 1) / 2)], log[log.length - 1]];
   const seenT = new Set();
   for (const e of ticks) { if (seenT.has(e.d)) continue; seenT.add(e.d); const a = e === log[0] && log.length > 1 ? 'start' : e === log[log.length - 1] && log.length > 1 ? 'end' : 'middle'; g += `<text class="xl" x="${x(e.t).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${svgE(fmtDay(e.d))}</text>`; }
-  /* each point: x, y, the set, the day, top of the rep range; read back by the drag readout */
-  const pts = log.map(e => [+x(e.t).toFixed(1), +y(e.w).toFixed(1), setTxt('w', e), fmtDay(e.d), e.top ? 1 : 0]);
+  /* each point: x, y, the set, the day; read back by the drag readout */
+  const pts = log.map(e => [+x(e.t).toFixed(1), +y(e.w).toFixed(1), setTxt('w', e), fmtDay(e.d)]);
   if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
-  g += pts.filter(p => p[4]).map(p => `<circle class="tp" cx="${p[0]}" cy="${p[1]}" r="3.4"/>`).join('');
   const last = pts[pts.length - 1];
   g += `<line class="cx" x1="${last[0]}" x2="${last[0]}" y1="${T}" y2="${H - B}" opacity="0"/><circle class="cd" cx="${last[0]}" cy="${last[1]}" r="4.6"/>`;
   return `<div class="gy-rdo"><b>${esc(last[2])}</b><span>${esc(last[3])}</span></div>

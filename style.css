@@ -644,7 +644,6 @@ button.cal-add:hover em,button.cal-add:hover span{color:var(--ink)}
 .gy-chart .yl{fill:var(--mute);font-size:11px;text-anchor:end;font-variant-numeric:tabular-nums}
 .gy-chart .xl{fill:var(--mute);font-size:11px}
 .gy-chart .ml{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
-.gy-chart .tp{fill:#1f9d55;stroke:var(--bg);stroke-width:2}
 .gy-hfold{margin-top:18px;border-top:1px solid var(--line)}
 .gy-hfold b{color:var(--ink);font-weight:600;margin-right:6px}
 .gy-hfold>span:last-child{color:var(--ink);font-weight:600}
