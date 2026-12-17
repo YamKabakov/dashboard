@@ -32,6 +32,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin) return; // GitHub and Google API calls go straight to the network
   const scope = new URL(self.registration.scope).pathname;
   const name = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : null;
+  if (name && name.startsWith('demo')) return; // demo branch only
   const core = req.mode === 'navigate' || (name !== null && CORE.includes(name || './'));
   if (!core) return;
   e.respondWith(caches.open(CACHE).then(c =>
