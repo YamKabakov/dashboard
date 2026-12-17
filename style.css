@@ -930,3 +930,26 @@ button.lbl2:hover span{color:var(--ink)}
 /* date and time fields: no browser icons */
 #sheet input[type=date]::-webkit-calendar-picker-indicator,#sheet input[type=time]::-webkit-calendar-picker-indicator{opacity:0;position:absolute;inset:0;width:auto;height:auto;cursor:pointer}
 #sheet input[type=date],#sheet input[type=time]{position:relative}
+
+/* Settings in the shared style: soft card for what's connected, small caps labels, black-filled switches */
+.settings .head{margin-bottom:14px}
+.scard{background:var(--card);border-radius:24px;padding:16px 18px 4px}
+.scard .sk{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--card2);margin-bottom:2px}
+.scard .srow{border-bottom:1px solid var(--cl);min-height:54px;font-weight:600}
+.scard .srow:last-child{border-bottom:0}
+.scard .sv2{color:var(--card3);font-size:14.5px;font-weight:500}
+.scard .chv{color:var(--card2)}
+.settings .srows{margin-top:0;border-top:0}
+.settings .lbl2{margin-top:24px}
+.sdot{width:14px;height:14px;border-radius:50%;background:none;border:1.6px solid currentColor;color:var(--ring);position:relative;box-shadow:none}
+.sdot.ok{color:var(--ink);background:currentColor}
+.sdot.ok::after{content:"";position:absolute;left:3.6px;top:1.3px;width:3.5px;height:6.5px;border:solid var(--card);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.sdot.mid,.sdot.warn{color:var(--ink2);background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.sdot.err{color:var(--red);background:none}
+.sdot.off{color:var(--ring);background:none;box-shadow:none}
+#sheet .sdot.ok::after{border-color:var(--bg)}
+.choice{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.choice button{font-size:12.5px;font-weight:600;color:var(--mute);padding:0 11px;min-height:32px;border-right:1px solid var(--line)}
+.choice button:last-child{border-right:0}
+.choice button.on{color:var(--bg);background:var(--ink);font-weight:600}
+.choice button.on::after{display:none}

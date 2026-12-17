@@ -1112,14 +1112,16 @@ function setSheet(kind) {
 /* one list: every setting is a row, Mac sync and Google open a sheet */
 function vSettings() {
   const s = stSync(), g = stG();
-  return `${setHead()}<div class="settings"><div class="srows">
+  return `${setHead()}<div class="settings"><div class="scard"><div class="sk">CONNECTED</div>
     <button type="button" class="srow" data-act="set-open" data-k="set-sync"><span class="sl">Mac sync</span><span class="sv2">${sdot(s.tone, 1)}<span class="js-sst">${esc(s.line)}</span></span>${chv()}</button>
     <button type="button" class="srow" data-act="set-open" data-k="set-g"><span class="sl">Google Calendar</span><span class="sv2">${sdot(g.tone)}${esc(g.line)}</span>${chv()}</button>
+  </div><div class="lbl2">THE APP</div><div class="srows">
     <div class="srow"><span class="sl">Open to</span>${openChoice()}</div>
     <div class="srow"><span class="sl">Week starts</span>${wkChoice()}</div>
     <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
     <div class="srow"><span class="sl">Look</span>${themeChoice()}</div>
-    <div class="srow"><span class="sl">Backup</span>${backupBtns()}</div>
+  </div><div class="lbl2">YOUR DATA</div><div class="srows">
+    <div class="srow"><span class="sl">Backup file</span>${backupBtns()}</div>
   </div>${installLine()}${keysLine()}</div>`;
 }
 /* ---------- custom dropdowns: the native select stays hidden and keeps the value ---------- */
