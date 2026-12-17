@@ -656,6 +656,7 @@ function renderView() {
   document.title = title + ' · Dashboard';
   view.innerHTML = fn(r);
   closeMenu(); enhanceSelects(view);
+  if (sheet && String(sheet.kind).startsWith('set-')) renderSheet();
   $$('textarea.ta', view).forEach(grow);
   const cv = r.v === 'calendar' ? ui.calView || 'month' : '';
   if (cv === 'week' || cv === 'day') {
@@ -951,6 +952,7 @@ function closeSheet() { if (!sheet) return; sheet = null; addPreset = null; $('#
 function renderSheet() {
   if (!sheet) return;
   const el = $('#sheet'), { kind, id } = sheet;
+  if (kind.startsWith('set-')) { el.innerHTML = setSheet(kind); enhanceSelects(el); return; }
   if (kind === 'task') {
     const s = get('steps', id); if (!s) return closeSheet();
     const u = safeUrl(s.link);
@@ -1076,6 +1078,7 @@ function syncSettings() {
   </details>`;
 }
 function vSettings() {
+  if (SETV === 'a') return setA(); if (SETV === 'b') return setB(); if (SETV === 'c') return setC();
   return `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>
   <div class="settings">
   ${gSettings()}
@@ -1086,6 +1089,104 @@ function vSettings() {
   <section class="sec"><div class="sec-h"><h2>Shortcuts</h2></div><p class="small muted"><b>/</b> search &nbsp; <b>a</b> add &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g c</b> calendar &nbsp; <b>g i</b> ideas &nbsp; <b>g y</b> gym &nbsp; <b>m w d</b> month, week, day &nbsp; <b>← →</b> move in calendar &nbsp; <b>Esc</b> close</p></section>
   ${syncSettings()}
   </div>`;
+}
+
+/* ---------- settings, phone first ---------- */
+const QS = new URLSearchParams(location.search), SETV = QS.get('set') || '';
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || QS.get('inst') === '1';
+const SYNC_CMD = 'git clone https://github.com/YamKabakov/dashboard.git ~/dashboard && node ~/dashboard/sync/server.js setup';
+let setStep = 0;
+function stSync() {
+  const on = !!(cfg.mac && cfg.code), s = sync$.state;
+  return { on, tone: !on ? 'off' : s === 'ok' ? 'ok' : s === 'error' ? 'err' : s === 'offline' ? 'warn' : 'mid', line: on ? SYNC_TEXT()[s] : 'Not set up' };
+}
+function stG() {
+  const on = gOn(), cals = (G.cache.cals || []).filter(c => c.selected), n = cals.filter(c => !(ui.gHide || {})[c.id]).length;
+  return { on, cals, tone: !on ? 'off' : G.err ? 'err' : gValid() ? 'ok' : 'warn', line: !on ? (cfg.gClient ? 'Ready to connect' : 'Not set up') : G.err ? 'Needs a look' : `${n} calendar${n === 1 ? '' : 's'}` };
+}
+const sdot = t => `<i class="sdot ${t}" aria-hidden="true"></i>`;
+const chv = () => icon('back', 'ic chv');
+const choice = (act, key, list, cur) => `<span class="choice" role="group">${list.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" data-act="${act}" data-${key}="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</span>`;
+const unitChoice = () => choice('gy-unit', 'u', [['lb', 'lb'], ['kg', 'kg']], unit());
+const themeChoice = () => choice('theme', 't', [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']], cfg.theme);
+const copyBox = t => `<span class="cmd"><code>${esc(t)}</code><button type="button" class="cpy" data-act="copy" data-copy="${esc(t)}">Copy</button></span>`;
+const steps = list => `<ol class="steps">${list.map(x => `<li>${x}</li>`).join('')}</ol>`;
+const backupBtns = () => `<span class="sacts"><button type="button" data-act="export">Export</button><label>Import<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></span>`;
+const installLine = () => installed() ? '' : `<p class="shint">${icon('plus', 'ic')}<span>Install: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.</span></p>`;
+const keysLine = () => `<p class="skeys"><b>/</b> search <b>a</b> add <b>n</b> new project <b>g</b> then <b>h p c i y</b> to jump <b>m w d</b> calendar view <b>Esc</b> close</p>`;
+const setHead = () => `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>`;
+
+const SYNC_STEPS = () => [
+  `<b>On your Mac</b>, paste this in Terminal ${copyBox(SYNC_CMD)}`,
+  `<b>Trust your Mac.</b> AirDrop the certificate it shows to this phone, install it, then turn it on in General › About › Certificate Trust Settings.`,
+  `<b>Paste the sync link</b> it copied <form class="pastef" data-form="mac"><input type="text" name="l" placeholder="name.local:8787/#ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go" aria-label="Sync link"><button type="button" data-act="paste-link">Paste</button></form>`];
+const G_STEPS = () => [
+  `<b>Make a project</b> in <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> and turn on the <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Calendar API</a>.`,
+  `<b>Consent screen:</b> External, and add your Gmail as a test user.`,
+  `<b>Create a Web client</b> with this origin ${copyBox(location.origin)}`,
+  cfg.gClient ? `<b>Connect</b> <span class="sacts"><button type="button" class="strong" data-act="g-auth" data-first="1">Connect Google</button><button type="button" data-act="g-forget">Change Client ID</button></span>`
+    : `<b>Paste the Client ID</b> <form class="pastef" data-form="gcfg"><input type="text" name="gc" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Client ID"><button>Save</button></form>`];
+
+function syncBody() {
+  const s = stSync();
+  if (!s.on) return steps(SYNC_STEPS());
+  return `<p class="sbig">${sdot(s.tone)}<span id="set-status">${esc(s.line)}</span></p>
+    <p class="small muted">With ${esc(macName())}, whenever you're both on the same Wi-Fi.</p>
+    <p class="small ${sync$.state === 'error' ? 'late' : 'muted'}" id="set-msg"${sync$.msg && s.tone !== 'ok' ? '' : ' hidden'}>${esc(sync$.msg)}</p>
+    <div class="sacts"><button type="button" class="strong" data-act="sync-now">Sync now</button><button type="button" class="danger" data-act="mac-off">Disconnect</button></div>`;
+}
+function gBody() {
+  const g = stG();
+  if (!g.on) return steps(G_STEPS());
+  return `${G.err ? `<p class="small late">${esc(G.err)}</p>` : ''}
+    <div class="scals">${g.cals.map(c => `<label class="calrow"><input type="checkbox" class="ck" data-act-change="g-cal" data-c="${esc(c.id)}"${(ui.gHide || {})[c.id] ? '' : ' checked'}><i style="background:${esc(c.color)}"></i>${esc(c.name)}</label>`).join('')}</div>
+    <label class="fld"><span>New events</span><select data-act-change="g-default">${opts(g.cals.filter(c => c.write).map(c => [c.id, c.name, c.color]), ui.gDefault || (g.cals.find(c => c.primary) || {}).id)}</select></label>
+    <div class="sacts">${gValid() ? '' : '<button type="button" class="strong" data-act="g-auth">Reconnect</button>'}<button type="button" class="danger" data-act="g-off">Disconnect</button></div>`;
+}
+function setSheet(kind) {
+  if (kind === 'set-sync') { const s = stSync(); return `<div class="grab"></div><h3>Mac sync</h3>${s.on ? '' : '<p class="small muted ssub">Once, on your Mac. Nothing goes to the cloud.</p>'}${syncBody()}`; }
+  if (kind === 'set-g') { const g = stG(); return `<div class="grab"></div><h3>Google Calendar</h3>${g.on ? '' : '<p class="small muted ssub">Once. Your calendar stays between this device and Google.</p>'}${gBody()}`; }
+  return '';
+}
+
+/* A: one list */
+function setA() {
+  const s = stSync(), g = stG();
+  return `${setHead()}<div class="settings sa"><div class="srows">
+    <button type="button" class="srow" data-act="set-open" data-k="set-sync"><span class="sl">Mac sync</span><span class="sv2">${sdot(s.tone)}<span id="set-status">${esc(s.line)}</span></span>${chv()}</button>
+    <button type="button" class="srow" data-act="set-open" data-k="set-g"><span class="sl">Google Calendar</span><span class="sv2">${sdot(g.tone)}${esc(g.line)}</span>${chv()}</button>
+    <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
+    <div class="srow"><span class="sl">Look</span>${themeChoice()}</div>
+    <div class="srow"><span class="sl">Backup</span>${backupBtns()}</div>
+  </div>${installLine()}${keysLine()}</div>`;
+}
+/* B: status first, setup walks one step at a time */
+function setB() {
+  const s = stSync(), g = stG(), st = SYNC_STEPS(), i = Math.min(setStep, st.length - 1);
+  const sync = s.on
+    ? `<div class="sb-card"><div class="sb-top">${sdot(s.tone)}<div><b>Mac sync</b><span class="small muted" id="set-status">${esc(s.line)}</span></div><button type="button" class="txt strong" data-act="sync-now">Sync now</button></div>
+       <p class="small muted">With ${esc(macName())} on the same Wi-Fi. <button type="button" class="txt danger sb-x" data-act="mac-off">Disconnect</button></p></div>`
+    : `<div class="sb-card sb-guide"><div class="sb-top">${sdot('off')}<div><b>Set up Mac sync</b><span class="small muted">Step ${i + 1} of ${st.length}</span></div><span class="sb-prog">${st.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span></div>
+       <div class="sb-step">${st[i].replace(/^<b>([^<]+)<\/b>/, '<b class="sb-h">$1</b>')}</div>
+       <div class="sacts sb-nav">${i ? '<button type="button" data-act="b-step" data-d="-1">Back</button>' : '<span></span>'}${i < st.length - 1 ? '<button type="button" class="strong" data-act="b-step" data-d="1">Next</button>' : ''}</div></div>`;
+  const gl = `<button type="button" class="sb-card sb-line" data-act="set-open" data-k="set-g">${sdot(g.tone)}<div><b>Google Calendar</b><span class="small muted">${esc(g.line)}</span></div>${g.on ? chv() : '<span class="txt strong">Set up</span>'}</button>`;
+  return `${setHead()}<div class="settings sb">${sync}${gl}
+    <div class="srows sb-prefs">
+      <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
+      <div class="srow"><span class="sl">Look</span>${themeChoice()}</div>
+      <div class="srow"><span class="sl">Backup</span>${backupBtns()}</div>
+    </div>${installLine()}${keysLine()}</div>`;
+}
+/* C: tiles, tap to change */
+function setC() {
+  const s = stSync(), g = stG(), tl = { light: 'Light', dark: 'Dark', system: 'Auto' }, nx = { light: 'Dark', dark: 'Auto', system: 'Light' };
+  return `${setHead()}<div class="settings sc"><div class="tiles">
+    <button type="button" class="tile${s.on ? '' : ' todo'}" data-act="set-open" data-k="set-sync"><span class="tl">Mac sync</span><span class="tv">${s.on ? (s.tone === 'ok' ? 'Synced' : s.tone === 'warn' ? 'Away' : s.tone === 'err' ? 'Problem' : 'Syncing') : 'Set up'}</span><span class="ts">${sdot(s.tone)}<span>${esc(s.on ? (s.tone === 'ok' ? ago(sync$.at) : macName()) : '3 steps, once')}</span></span></button>
+    <button type="button" class="tile${g.on ? '' : ' todo'}" data-act="set-open" data-k="set-g"><span class="tl">Google Calendar</span><span class="tv">${g.on ? g.line.split(' ')[0] : 'Set up'}</span><span class="ts">${sdot(g.tone)}${g.on ? (g.line.split(' ')[1] || '') + ' shown' : '4 steps, once'}</span></button>
+    <button type="button" class="tile" data-act="gy-unit" data-u="${unit() === 'lb' ? 'kg' : 'lb'}"><span class="tl">Weights</span><span class="tv">${unit()}</span><span class="ts">Tap for ${unit() === 'lb' ? 'kg' : 'lb'}</span></button>
+    <button type="button" class="tile" data-act="theme" data-t="${{ light: 'dark', dark: 'system', system: 'light' }[cfg.theme] || 'dark'}"><span class="tl">Look</span><span class="tv">${tl[cfg.theme] || 'Light'}</span><span class="ts">Tap for ${nx[cfg.theme] || 'Dark'}</span></button>
+  </div>
+  <div class="srows"><div class="srow"><span class="sl">Backup</span>${backupBtns()}</div></div>${installLine()}${keysLine()}</div>`;
 }
 
 /* ---------- custom dropdowns: the native select stays hidden and keeps the value ---------- */
@@ -1554,6 +1655,11 @@ document.addEventListener('click', e => {
     case 'g-auth': gAuth(!!a.dataset.first || !store.get('ws-gon', false)); break;
     case 'g-off': gDisconnect(); break;
     case 'clear-time': patch('steps', id, { time: '' }); renderSheet(); break;
+    case 'set-open': openSheet(a.dataset.k); break;
+    case 'copy': navigator.clipboard?.writeText(a.dataset.copy).then(() => { a.textContent = 'Copied'; setTimeout(() => { a.textContent = 'Copy'; }, 1500); }, () => toast('Long-press the text to copy it')); break;
+    case 'paste-link': { const f = a.closest('form'); navigator.clipboard?.readText ? navigator.clipboard.readText().then(t => { f.elements.l.value = t.trim(); f.requestSubmit(); }, () => { f.elements.l.focus(); toast('Long-press the box and tap Paste'); }) : f.elements.l.focus(); break; }
+    case 'b-step': setStep = Math.max(0, setStep + Number(a.dataset.d)); renderView(); break;
+    case 'g-forget': cfg.gClient = ''; saveCfg(); if (sheet) renderSheet(); renderView(); break;
     case 'theme': cfg.theme = a.dataset.t; saveCfg(); setTheme(); renderView(); break;
     case 'sync-now': store.set('ws-sent', ''); sync(); break;
     case 'mac-off': cfg.mac = ''; cfg.code = ''; cfg.rev = ''; saveCfg(); store.set('ws-sent', ''); setSync('local'); renderView(); toast('Disconnected. Everything stays saved on this device'); break;
@@ -1804,5 +1910,6 @@ setInterval(() => { if (document.visibilityState === 'visible') gRefresh(); }, 5
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { gRefresh(); renderIfIdle(); } });
 if (cfg.gClient) loadGis().catch(() => {});
 gRefresh();
+if (QS.get('sheet')) setTimeout(() => openSheet(QS.get('sheet')), 60);
 window.__dashOK = true;
 })();

@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Settings options</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#ecebe7;font:14px/1.4 Inter,system-ui,sans-serif;color:#141414;padding:28px 30px}
+.grid{display:grid;grid-template-columns:repeat(4,390px);gap:26px 26px;justify-content:start}
+.col h2{font-size:20px;margin:0 0 2px;font-weight:700}.col p{margin:0 0 12px;color:#666;font-size:13.5px;min-height:38px}
+.rowlbl{grid-column:1/-1;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#888;margin:10px 0 -12px}
+iframe{width:390px;height:780px;border:0;border-radius:34px;background:#fff;box-shadow:0 0 0 8px #141414,0 20px 40px rgb(0 0 0/.18)}
+.ph{padding:8px}
+</style></head><body>
+<div class="grid">
+<div class="rowlbl">Day to day: Mac and Google connected, app installed</div>
+<div class="col"><h2>Today</h2><p>What Settings looks like now.</p><div class="ph"><iframe src="index.html?demo=1&on=1&inst=1#settings"></iframe></div></div>
+<div class="col"><h2>A · One list</h2><p>Every setting is one row. Mac and Google open a sheet.</p><div class="ph"><iframe src="index.html?demo=1&on=1&inst=1&set=a#settings"></iframe></div></div>
+<div class="col"><h2>B · Status first</h2><p>Sync and calendar on top as cards, the small stuff underneath.</p><div class="ph"><iframe src="index.html?demo=1&on=1&inst=1&set=b#settings"></iframe></div></div>
+<div class="col"><h2>C · Tiles</h2><p>Four big tiles. Tap Weights or Look to flip them.</p><div class="ph"><iframe src="index.html?demo=1&on=1&inst=1&set=c#settings"></iframe></div></div>
+<div class="rowlbl">First time: nothing connected, opened in Safari</div>
+<div class="col"><div class="ph"><iframe src="index.html?demo=1#settings"></iframe></div></div>
+<div class="col"><div class="ph"><iframe src="index.html?demo=1&set=a&sheet=set-sync#settings"></iframe></div></div>
+<div class="col"><div class="ph"><iframe src="index.html?demo=1&set=b#settings"></iframe></div></div>
+<div class="col"><div class="ph"><iframe src="index.html?demo=1&set=c&sheet=set-sync#settings"></iframe></div></div>
+</div></body></html>
