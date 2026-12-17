@@ -703,7 +703,7 @@ button.srow:active{background:var(--hov)}
 .steps b{color:var(--ink);font-weight:600;display:block;font-size:16px;margin-bottom:2px}
 .steps a{color:var(--ink)}
 .cmd{display:flex;align-items:center;gap:8px;margin-top:8px;background:var(--panel);border-radius:10px;padding:8px 8px 8px 12px}
-.cmd code{flex:1;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
+.cmd code{flex:1;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--ink);overflow-wrap:break-word;min-width:0}
 .cpy{flex:none;font-size:13px;font-weight:600;color:var(--ink);background:var(--bg);border-radius:8px;padding:6px 10px;min-height:32px}
 .pastef{display:flex;align-items:center;gap:8px;margin-top:8px;background:var(--panel);border-radius:10px;padding:4px 6px 4px 12px}
 .pastef input{border:0!important;min-height:38px;font-size:15px;padding:0}
