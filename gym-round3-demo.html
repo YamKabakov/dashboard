@@ -370,7 +370,7 @@ body{font-size:15px}
 .pkd .day.pk .stp,.pkd .day.pk .slot{outline:2px solid var(--ink);outline-offset:2px;border-radius:50%}
 .car{user-select:none;-webkit-user-select:none;cursor:grab;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -18px 0;padding:0 24px;scroll-padding:0 24px;scrollbar-width:none}
 .car::-webkit-scrollbar{display:none}
-.rc{flex:none;width:100%;scroll-snap-align:center;border-radius:24px;background:var(--soft);padding:16px 8px 14px 18px;display:grid;grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:auto 1fr;column-gap:4px;min-height:168px;box-sizing:border-box}
+.rc{flex:none;width:100%;scroll-snap-align:center;border-radius:24px;background:var(--soft);padding:16px 6px 14px 18px;display:grid;grid-template-columns:minmax(0,1fr) 146px;grid-template-rows:auto 1fr;column-gap:4px;min-height:168px;box-sizing:border-box}
 .rc .rh{grid-column:1}
 .rc h3{font-size:27px;font-weight:800;letter-spacing:-.025em;margin:0;line-height:1.1}
 .rc p{margin:3px 0 0;font-size:13.5px;color:#6a6a66;font-weight:500}
@@ -379,7 +379,7 @@ body{font-size:15px}
 .rc .rx span{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px;border-left:2px solid #d6d6d2;line-height:1.35}
 .rc .rx .more{border-left-color:transparent;font-size:13px;font-weight:600;color:#6a6a66;display:flex;align-items:center;gap:2px;margin-top:1px}
 .rc .rx .more .ic{width:14px;height:14px}
-.rc .mini{grid-column:2;grid-row:1/3;width:128px;align-self:center}
+.rc .mini{grid-column:2;grid-row:1/3;width:146px;align-self:center}
 #bd9{width:84%;margin:0 auto}
 .rc.nw{background:none;box-shadow:inset 0 0 0 1.5px #d4d4d0;grid-template-columns:1fr 1fr;grid-template-rows:1fr;padding:0;column-gap:0}
 .rc.nw button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:0 18px;background:none;border:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
@@ -585,11 +585,12 @@ const P = (m, d) => `<path class="m" data-m="${m}" d="${d}"/>`;
 const RR = (m, x, y, w, h, rx) => `<rect class="m" data-m="${m}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
 /* each side drawn once, then mirrored around x = 70 */
 const both = h => `${h}<g transform="matrix(-1 0 0 1 140 0)">${h}</g>`;
-const SIL = both(`<path class="sil" d="M70 30H62C62 35 60 38 55 40C47 42 36 44 28 49C21 53 18 61 18 70C17 80 17 90 18 100C17 108 14 116 14 124C14 132 16 138 18 144C18 148 19 152 22 153C25 153 27 150 27 146C27 140 26 136 27 130C29 122 32 112 33 104C35 96 37 86 38 78C40 90 44 104 48 116C48 124 46 132 45 140C42 156 42 174 45 188C43 200 43 214 46 224C48 232 50 238 50 242C50 246 56 247 63 246C65 244 65 240 64 236C66 222 67 208 66 196C67 180 68 160 69 146L70 140Z"/>`) + '<circle class="sil" cx="70" cy="17" r="12"/>';
+const SIL = both(`<path class="sil" d="M70 30H61C61 35 59 38 55 40C47 42 36 44 28 49C21 53 18 61 18 70C16 79 16 90 18 100C16 107 13 115 13 123C13 131 16 138 18 144C18 148 19 152 22 153C25 153 27 150 27 146C27 140 26 136 27 130C29 122 32 112 33 104C35 96 37 86 38 78C40 90 44 104 48 116C48 124 46 132 45 140C41 154 41 174 45 188C43 200 43 214 46 224C48 232 50 238 50 242C50 246 56 247 63 246C65 244 65 240 64 236C66 222 67 208 66 196C67 180 68 160 69 146L70 140Z"/>`) + '<circle class="sil" cx="70" cy="17" r="12"/>';
 const FRONT = SIL + both(
   P('shoulders', 'M48 43C38 44 27 47 22 54C18 60 18 68 19 75C23 70 28 65 33 62C39 59 44 54 47 48Z') +
+  P('traps', 'M61 32C60 36 57 39 52 41C58 41.5 64 42.5 69 44V33Z') +
   P('chest', 'M69 46V74C60 79 47 78 41 72C37 67 37 60 40 56C46 49 57 46 69 46Z') +
-  P('biceps', 'M33 64C25 67 20 75 19 85C18 93 20 99 22 102C28 99 33 92 35 84C36 76 35 69 33 64Z') +
+  P('biceps', 'M33 64C25 67 19 75 18 85C17 93 20 99 22 102C28 99 33 92 35 84C36 76 35 69 33 64Z') +
   P('forearms', 'M20 106C16 112 14 120 15 128C16 135 18 140 20 143H24C27 134 30 124 31 114C31 109 27 106 20 106Z') +
   [80, 92, 104].map(y => RR('abs', 61, y, 8, 10.5, 3)).join('') + RR('abs', 61.5, 116, 7.5, 12, 3.5) +
   P('abs', 'M58 80C52 84 48 92 48 102C49 110 51 116 55 121C57 112 58 100 58 90Z') +
