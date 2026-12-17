@@ -748,11 +748,6 @@ button.lbl2:hover span{color:var(--ink)}
 .task.done .tt span{text-decoration-color:var(--ring)}
 .task.cur .ck{border-color:var(--c);background:var(--c);box-shadow:inset 0 0 0 3px var(--bg)}
 .task.cur .due{color:var(--c);font-weight:600}
-.task.now{background:var(--soft);border-radius:18px;padding:13px 15px;border-bottom:0;margin:6px 0}
-.task.now .ck{border-color:var(--c);background:var(--c);box-shadow:inset 0 0 0 3px var(--soft)}
-.task.now .tt>span{font-size:17px;font-weight:700;letter-spacing:-.01em}
-.task.now .tt .nl{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--c);margin-bottom:3px}
-.nl i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
 .task .grip{left:-18px;top:50%;transform:translateY(-50%)}
 .line-add{gap:12px;padding:2px 0}
 .line-add span{width:18px}

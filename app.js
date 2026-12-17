@@ -698,8 +698,8 @@ function taskRow(s, showProject, o = {}) {
   if (p) sub.push(`<i style="background:${esc(pColor(p))}"></i>${esc(p.name || 'Untitled')}`);
   if (s.notes) sub.push('Notes');
   if (safeUrl(s.link)) sub.push('Link');
-  const tm = o.cur ? 'doing' : s.due ? (isLate(s) ? lateTxt(s) : dueLabel(s.due, s.time)) : '';
-  return `<li class="task${s.done ? ' done' : ''}${o.cur ? ' cur' : ''}${o.now ? ' now' : ''}" data-id="${s.id}" data-sdel="step|${s.id}"${p ? ` style="--c:${esc(pColor(p))}"` : ''}>${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}">${o.now ? '<small class="nl"><i></i>DOING</small>' : ''}<span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${tm ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(tm)}</span>` : ''}</li>`;
+  const tm = s.due ? (isLate(s) ? lateTxt(s) : dueLabel(s.due, s.time)) : '';
+  return `<li class="task${s.done ? ' done' : ''}${o.cur ? ' cur' : ''}" data-id="${s.id}" data-sdel="step|${s.id}"${p ? ` style="--c:${esc(pColor(p))}"` : ''}>${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${tm ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(tm)}</span>` : ''}</li>`;
 }
 const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -929,13 +929,13 @@ function vProject({ id }) {
   if (!p) return `<div class="empty">This project doesn't exist or was deleted. <a href="#projects">Back to Flow</a></div>`;
   const steps = projSteps(id), open = steps.filter(s => !s.done), done = steps.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const links = (p.links || []).map(l => { const u = safeUrl(l.u); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${icon(linkIcon(u), 'li')}${esc(l.t || hostOf(u))}</a>` : ''; }).join('');
-  const inbox = id === INBOX, c = inbox ? '' : pColor(p), isNow = !inbox && p.status === 'doing', show = ui.showDone[id];
+  const inbox = id === INBOX, c = inbox ? '' : pColor(p), show = ui.showDone[id];
   return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Flow</a>${inbox ? '' : `<button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button>`}</div>
   ${inbox ? '<h1 class="ptitle">Inbox</h1><p class="psub">To-dos that are not part of a project.</p>' : `<div class="pt"><i style="background:${esc(c)}"></i><input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off"></div>
   ${links ? `<div class="links">${links}</div>` : ''}
   <div class="mini" role="group" aria-label="Stage">${[['someday', ''], ['next', 'next'], ['doing', 'now'], ['done', 'done']].map(([k, d]) => `<button class="${p.status === k ? 'on' : ''}" data-act="p-move" data-id="${id}" data-v="${k}"${p.status === k ? ' aria-pressed="true"' : ''}>${stDot(d)}${FL[k]}</button>`).join('')}</div>`}
   <div class="lbl2">TO DO<span>${open.length || ''}</span></div>
-  <ul class="tasks" data-steps="${id}" style="--c:${esc(c || 'var(--ink)')}">${open.map((s, i) => taskRow(s, false, { now: isNow && i === 0 })).join('')}</ul>
+  <ul class="tasks" data-steps="${id}" style="--c:${esc(c || 'var(--ink)')}">${open.map(s => taskRow(s)).join('')}</ul>
   <form class="line-add" data-form="step" data-id="${id}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a task" autocomplete="off"></form>
   ${done.length ? `<button class="lbl2 fold" data-act="toggle-done" data-id="${id}">DONE<span>${done.length} · ${show ? 'hide' : 'show'}</span></button>${show ? `<ul class="tasks">${done.map(s => taskRow(s)).join('')}</ul>` : ''}` : ''}`;
 }
