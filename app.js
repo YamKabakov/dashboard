@@ -1320,22 +1320,20 @@ function vGym(r) {
 /* the Data page: this week's stamps, a weight graph per lift, and history folded away */
 const svgE = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function liftLog(ex) {
-  /* every finished session of a lift: the heaviest weight done at each rep count, and the most reps in one set done at body weight (0 added) under by.bw */
+  /* every finished session of a lift: the heaviest weight done at each rep count (0 counts, for body weight sets with nothing added) */
   const out = [];
   for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) {
     if (it.ex !== ex) continue;
     const by = {};
-    for (const s of doneSets(it)) { const kg = num(s.w), r = Math.round(num(s.r)); if (r <= 0) continue; if (kg > 0) by[r] = Math.max(by[r] || 0, kg); else by.bw = Math.max(by.bw || 0, r); }
+    for (const s of doneSets(it)) { const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r > 0) by[r] = Math.max(by[r] ?? 0, kg); }
     if (Object.keys(by).length) out.push({ t: w.start, d: wDay(w), by });
   }
   return out;
 }
 function liftChart(log, rep) {
-  /* rep is a rep count (weight on the y axis) or 'bw' (body weight: reps on the y axis, no other lines, since they are pounds) */
-  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 210, L = 38, R = 16, T = 22, B = 26, bw = rep === 'bw';
-  log = log.filter(e => bw ? e.by.bw : Object.keys(e.by).some(k => k !== 'bw'));
-  const reps = bw ? [] : [...new Set(log.flatMap(e => Object.keys(e.by).filter(k => k !== 'bw').map(Number)))];
-  const ws = log.flatMap(e => bw ? (e.by.bw ? [e.by.bw] : []) : Object.entries(e.by).filter(([k]) => k !== 'bw').map(([, v]) => v));
+  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 210, L = 38, R = 16, T = 22, B = 26;
+  const reps = [...new Set(log.flatMap(e => Object.keys(e.by).map(Number)))];
+  const ws = log.flatMap(e => Object.values(e.by));
   let lo = Math.min(...ws), hi = Math.max(...ws);
   const raw = Math.max(hi - lo, 4) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
@@ -1347,14 +1345,14 @@ function liftChart(log, rep) {
   const ticks = log.length === 1 ? [log[0]] : [log[0], log[Math.floor((log.length - 1) / 2)], log[log.length - 1]];
   const seenT = new Set();
   for (const e of ticks) { if (seenT.has(e.d)) continue; seenT.add(e.d); const a = e === log[0] && log.length > 1 ? 'start' : e === log[log.length - 1] && log.length > 1 ? 'end' : 'middle'; g += `<text class="xl" x="${x(e.t).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${svgE(fmtDay(e.d))}</text>`; }
-  const line = r => log.filter(e => e.by[r]).map(e => [x(e.t), y(e.by[r]), e]);
+  const line = r => log.filter(e => e.by[r] != null).map(e => [x(e.t), y(e.by[r]), e]);
   for (const r of reps) if (r !== rep) { const pts = line(r); if (pts.length > 1) g += `<polyline class="ol" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`; }
   const pts = line(rep);
   if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
-  g += pts.map(p => `<circle class="md" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6"><title>${svgE(fmtDay(p[2].d))}: ${bw ? `${fmtN(p[2].by.bw)} reps at body weight` : `${fmtN(p[2].by[rep])} ${unit()} × ${rep}`}</title></circle>`).join('');
+  g += pts.map(p => `<circle class="md" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6"><title>${svgE(fmtDay(p[2].d))}: ${fmtN(p[2].by[rep])} ${unit()} × ${rep}</title></circle>`).join('');
   const last = pts[pts.length - 1];
   if (last) g += `<text class="lv" x="${Math.min(last[0], W - R).toFixed(1)}" y="${(last[1] - 10).toFixed(1)}" text-anchor="${last[0] > W - 60 ? 'end' : 'middle'}">${fmtN(last[2].by[rep])}</text>`;
-  return `<svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${bw ? 'Most reps in a set at body weight, over time' : `Weight over time at ${rep} reps`}">${g}</svg>`;
+  return `<svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight over time at ${rep} reps">${g}</svg>`;
 }
 function vGymData() {
   const hist = doneWorkouts(), td = today(), ws = weekStart(td);
@@ -1374,19 +1372,16 @@ function vGymData() {
   if (ex) {
     const log = liftLog(ex), cnt = {};
     for (const e of log) for (const r in e.by) cnt[r] = (cnt[r] || 0) + 1;
-    /* tabs: each rep count done with weight, then Body weight when any set was done with 0 added */
-    const reps = Object.keys(cnt).filter(k => k !== 'bw').map(Number).sort((a, b) => a - b).concat(cnt.bw ? ['bw'] : []);
-    const pickR = ui.gyRep === 'bw' ? 'bw' : +ui.gyRep;
-    const rep = reps.includes(pickR) ? pickR : reps.slice().sort((a, b) => cnt[b] - cnt[a] || (b === 'bw') - (a === 'bw') || b - a)[0];
-    const bw = rep === 'bw', u = v => bw ? `${fmtN(v)} ${v === 1 ? 'rep' : 'reps'}` : `${fmtN(v)} ${unit()}`;
-    const at = log.filter(e => e.by[rep]), first = at[0], lastE = at[at.length - 1];
+    const reps = Object.keys(cnt).map(Number).sort((a, b) => a - b);
+    const rep = reps.includes(+ui.gyRep) ? +ui.gyRep : reps.slice().sort((a, b) => cnt[b] - cnt[a] || b - a)[0];
+    const at = log.filter(e => e.by[rep] != null), first = at[0], lastE = at[at.length - 1];
     const best = at.reduce((m, e) => e.by[rep] >= m.by[rep] ? e : m, at[0]), diff = lastE.by[rep] - first.by[rep];
     const sum = at.length > 1
-      ? `<span><b>${u(lastE.by[rep])}</b>${bw ? 'best set last time' : 'last time'}</span><span><b>${u(best.by[rep])}</b>best, ${esc(fmtDay(best.d))}</span><span><b class="${diff > 0 ? 'up' : ''}">${diff > 0 ? '+' : ''}${u(diff)}</b>since ${esc(fmtDay(first.d))}</span>`
-      : `<span><b>${u(lastE.by[rep])}</b>${esc(fmtDay(lastE.d))}</span><span class="one">${bw ? 'One session at body weight so far.' : `One session at ${rep} reps so far.`}</span>`;
+      ? `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>last time</span><span><b>${fmtN(best.by[rep])} ${unit()}</b>best, ${esc(fmtDay(best.d))}</span><span><b class="${diff > 0 ? 'up' : ''}">${diff > 0 ? '+' : ''}${fmtN(diff)} ${unit()}</b>since ${esc(fmtDay(first.d))}</span>`
+      : `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>${esc(fmtDay(lastE.d))}</span><span class="one">One session at ${rep} reps so far.</span>`;
     const opts = exs.slice().sort((a, b) => exOf(a).name.localeCompare(exOf(b).name)).map(id => `<option value="${esc(id)}"${id === ex ? ' selected' : ''}>${esc(exOf(id).name)}</option>`).join('');
     prog = `<select class="gy-sel" data-act-change="gy-ex-pick" data-search="Search exercises" aria-label="Exercise">${opts}</select>
-    <div class="gy-reps" role="tablist" aria-label="Reps">${reps.map(r => `<button type="button" role="tab" aria-selected="${r === rep}" class="${r === rep ? 'on' : ''}" data-act="gy-rep" data-r="${r}">${r === 'bw' ? 'Body weight' : `${r} ${r === 1 ? 'rep' : 'reps'}`}</button>`).join('')}</div>
+    <div class="gy-reps" role="tablist" aria-label="Reps">${reps.map(r => `<button type="button" role="tab" aria-selected="${r === rep}" class="${r === rep ? 'on' : ''}" data-act="gy-rep" data-r="${r}">${r} ${r === 1 ? 'rep' : 'reps'}</button>`).join('')}</div>
     <div class="gy-sum">${sum}</div>
     ${liftChart(log, rep)}`;
   }
@@ -1511,7 +1506,7 @@ function gymClick(a) {
     case 'gy-new-routine': newRoutine(); return true;
     case 'gy-all': ui.gyAll = true; saveUi(); renderView(); return true;
     case 'gy-hist': ui.gyHist = !ui.gyHist; saveUi(); renderView(); return true;
-    case 'gy-rep': ui.gyRep = a.dataset.r === 'bw' ? 'bw' : +a.dataset.r; saveUi(); renderView(); return true;
+    case 'gy-rep': ui.gyRep = +a.dataset.r; saveUi(); renderView(); return true;
     case 'gy-done': gyDone(a); return true;
     case 'gy-add-set': { const w = D.workouts[id], it = w && w.items[i]; if (!it) return true; const last = it.sets[it.sets.length - 1]; it.sets.push({ w: last ? last.w : '', r: '', done: false }); put('workouts', w, { view: true }); return true; }
     case 'gy-pick': ui.gyq = ''; saveUi(); openSheet('gy-pick', id); sheet.r = !!a.dataset.r; renderSheet(); return true;

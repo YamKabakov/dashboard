@@ -3,7 +3,7 @@
 A personal projects dashboard that runs in the browser, installs on a phone or computer, and works offline.
 
 - Home, Projects (filters, sort, grouping), Board (drag between columns), Upcoming, Calendar. Ideas sit under Projects (switch at the title), so the bottom bar is four tabs and the +
-- Gym: pick a routine or a custom workout and start it, type weight and reps for each set, with a workout timer. Data shows this week's workouts as logo stamps, a weight graph per exercise for each rep count, plus a Body weight tab that graphs the most reps in a set when no weight was added (search the exercise list), and History folded up
+- Gym: pick a routine or a custom workout and start it, type weight and reps for each set, with a workout timer. Data shows this week's workouts as logo stamps, a weight graph per exercise for each rep count, with body weight sets at 0 (search the exercise list), and History folded up
 - A page per project: status, priority, area, mark, tags, dates, color, what it is, where it stands, steps with due dates, an updates log, live repo activity, links and notes
 - Data is saved on the device and synced to `data.json` in the private repo `dashboard-data` through the GitHub API, using a fine-grained token you paste in Settings
 - Export and import as JSON
