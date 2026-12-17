@@ -1296,7 +1296,6 @@ function vGym(r) {
   if (r.sub === 'w') return vWorkout(r.id);
   if (r.sub === 'r') return vRoutine(r.id);
   if (r.sub === 'f') return vGymFinish(r.id);
-  if (r.sub === 'x') return vGymEx(r.id);
   if (r.sub === 'data') return vGymData();
   if (r.sub === 'plan') return vGymPlan();
   if (r.sub === 'book') return vGymBook();
@@ -1408,7 +1407,7 @@ function exPickSheet(target, isRoutine) {
 function exSheet(id) {
   const x = exOf(id), k = x.kind, sess = [];
   for (const w of doneWorkouts()) for (const it of w.items || []) if (it.ex === id && doneSets(it).length) sess.push({ w, it });
-  return `<div class="grab"></div><h3>${esc(x.name)}</h3><p class="muted small gy-sm">${esc(x.muscle)}${sess.length ? ` · ${plural(sess.length, 'session')}` : ''}</p><button type="button" class="g-more g-shl" data-act="gy-open-x" data-id="${esc(id)}">Muscles and graph${icon('chev')}</button>
+  return `<div class="grab"></div><h3>${esc(x.name)}</h3><p class="muted small gy-sm">${esc(x.muscle)}${sess.length ? ` · ${plural(sess.length, 'session')}` : ''}</p>
   ${sess.length ? `<div class="gy-sess">${sess.slice(0, 12).map(s => `<div><span class="um">${fmtDay(wDay(s.w))}</span><span>${doneSets(s.it).map(z => esc(setTxt(k, z))).join(', ')}</span></div>`).join('')}</div>` : '<p class="empty">No sessions yet.</p>'}`;
 }
 function menuSheet(kind, id, i) {
@@ -1580,13 +1579,6 @@ function routineLv(r) {
   for (const k in v) o[k] = .22 + .73 * v[k] / mx;
   return o;
 }
-/* sets per muscle in a span of days: main counts a set, helps half */
-function muscleSets(from, to) {
-  const v = {};
-  for (const w of workouts()) { const d = wDay(w); if (d < from || d >= to) continue; for (const it of w.items || []) { const n = doneSets(it).length; if (!n) continue; const m = musOf(it.ex); m.main.forEach(k => v[k] = (v[k] || 0) + n); m.helps.forEach(k => v[k] = (v[k] || 0) + n / 2); } }
-  return v;
-}
-
 /* a missed day stops counting as missed once that routine is done later the same week */
 const madeUp = (d, rid, done) => { const end = addDays(weekStart(d), 7), td = today(); return done.some(w => w.routine === rid && wDay(w) > d && wDay(w) < end && wDay(w) <= td); };
 /* this week as a row of stamps, planned days and misses */
@@ -1718,7 +1710,7 @@ function vGymFinish(id) {
   <a class="g-btn" href="#gym">Done</a></div>`;
 }
 
-/* the Data page: month of stamps, stamp book, body map, lift graphs, history */
+/* the Data page: month of stamps, stamp book, lift graphs with the body map of the chosen lift, history */
 function monthGrid(off) {
   const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + off);
   const y = base.getFullYear(), mo = base.getMonth(), first = ymd(new Date(y, mo, 1)), days = new Date(y, mo + 1, 0).getDate(), td = today();
@@ -1743,33 +1735,22 @@ function monthGrid(off) {
   }
   return { title: MONTHS[mo] + (y !== new Date().getFullYear() ? ' ' + y : ''), grid: h, n, recs, seals, vs };
 }
-function sparkPath(vals) {
-  if (vals.length < 2) return '';
-  const lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
-  return vals.map((v, i) => `${i ? 'L' : 'M'}${(i / (vals.length - 1) * 54).toFixed(1)} ${(17 - (v - lo) / sp * 14).toFixed(1)}`).join('');
-}
 function sessionsOf(ex) {
   const k = exOf(ex).kind, out = [];
   for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) if (it.ex === ex) { const t = topOf(k, it); if (t) out.push({ w, t, sc: gyScore(k, t), d: wDay(w) }); }
   return out;
 }
-function muscleList(m) {
-  const seen = [], cut = addDays(today(), -84);
-  for (const w of doneWorkouts()) { if (wDay(w) < cut) break; for (const it of w.items || []) if (!seen.includes(it.ex) && doneSets(it).length) { const mm = musOf(it.ex); if (mm.main.includes(m) || mm.helps.includes(m)) seen.push(it.ex); } }
-  return seen.slice(0, 5).map(ex => { const s = sessionsOf(ex), l = s[s.length - 1], k = exOf(ex).kind; return `<a class="g-exl" href="#gym/x/${esc(ex)}"><b>${esc(exOf(ex).name)}</b><span>${l ? esc(setTxt(k, l.t)) : ''}</span><svg viewBox="0 0 54 20" aria-hidden="true"><path d="${sparkPath(s.slice(-8).map(x => x.sc))}"/></svg></a>`; }).join('') || `<p class="empty">No ${GY_MN[m].toLowerCase()} exercises in the last 12 weeks.</p>`;
-}
 function vGymData() {
-  const hist = doneWorkouts(), td = today(), ws = weekStart(td), off = Math.min(0, +ui.gyMon || 0), mg = monthGrid(off), st = gyStats();
+  const hist = doneWorkouts(), off = Math.min(0, +ui.gyMon || 0), mg = monthGrid(off);
   const counts = { ink: 0, red: 0, silver: 0, gold: 0, holo: 0 }; for (const w of hist) counts[tierOf(w)]++;
-  const sets = muscleSets(ws, addDays(ws, 7)), m = GY_MN[ui.gyMus] ? ui.gyMus : (Object.keys(sets).sort((a, b) => sets[b] - sets[a])[0] || 'chest');
-  const lv = {}; for (const k of GY_MK) lv[k] = .07 + Math.min((sets[k] || 0) / 10, 1) * .88;
   /* lifts done with weight, newest first, for the dropdown */
   const exs = [];
   for (const w of hist) for (const it of w.items || []) if (!exs.includes(it.ex) && doneSets(it).some(s => num(s.r) > 0)) exs.push(it.ex);
   const ex = exs.includes(ui.gyEx) ? ui.gyEx : exs[0];
   let prog = '<p class="empty">Log a set and its graph shows up here.</p>';
   if (ex) {
-    const log = liftLog(ex), cnt = {};
+    const log = liftLog(ex), cnt = {}, mus = musOf(ex), lv = {};
+    for (const q of mus.helps) lv[q] = .38; for (const q of mus.main) lv[q] = .95;
     for (const e of log) for (const r in e.by) cnt[r] = (cnt[r] || 0) + 1;
     const reps = Object.keys(cnt).map(Number).sort((a, b) => a - b);
     const rep = reps.includes(+ui.gyRep) ? +ui.gyRep : reps.slice().sort((a, b) => cnt[b] - cnt[a] || b - a)[0];
@@ -1783,7 +1764,9 @@ function vGymData() {
     <div class="gy-reps" role="tablist" aria-label="Reps">${reps.map(r => `<button type="button" role="tab" aria-selected="${r === rep}" class="${r === rep ? 'on' : ''}" data-act="gy-rep" data-r="${r}">${r} ${r === 1 ? 'rep' : 'reps'}</button>`).join('')}</div>
     <div class="gy-sum">${sum}</div>
     ${liftChart(log, rep)}
-    <a class="g-more" href="#gym/x/${esc(ex)}">Muscles and records${icon('chev')}</a>`;
+    <div class="g-rowh" style="margin-top:16px"><b>Works</b><span>tap to change</span></div>
+    <div class="g-key"><span><i></i>Main</span><span><i class="h"></i>Helps</span><span><i class="n"></i>Not used</span></div>
+    ${bodySvg(lv, { act: 'gy-ex-mus' }).replace(/data-act="gy-ex-mus"/g, `data-act="gy-ex-mus" data-id="${esc(ex)}"`)}`;
   }
   const open = !!ui.gyHist;
   return `<div class="gym gy-data g-data">
@@ -1793,11 +1776,6 @@ function vGymData() {
   <div class="g-mg">${mg.grid}</div>
   <div class="g-lg"><span>${stamp('ink', 14)}Workout</span><span>${stamp('red', 14)}Record</span><span>${stamp('silver', 14)}Beat last</span><span>${stamp('gold', 14)}Sealed</span><span><i></i>Missed</span></div></section>
   <a class="g-bookl" href="#gym/book"><span class="g-bkst">${['gold', 'silver', 'red', 'ink'].map((k, i) => stamp(k, 34, [-8, 5, -4, 7][i])).join('')}</span><span class="t"><b>Stamp book</b><span>${plural(hist.length, 'stamp')} · ${counts.gold} gold${counts.holo ? ` · ${counts.holo} holo` : ''}</span></span>${icon('chev')}</a>
-  <section class="g-sec"><div class="g-rowh"><b>This week's muscles</b><span>tap one</span></div>
-  ${bodySvg(lv, { act: 'gy-mus', sel: m })}
-  <div class="g-scale"><span>0 sets</span><i></i><span>10+</span></div>
-  <div class="g-mx"><b>${GY_MN[m]}</b><span>${plural(Math.round(sets[m] || 0), 'set')} this week</span></div>
-  <div class="g-exls">${muscleList(m)}</div></section>
   <section class="gy-prog"><h2 class="lbl">Progress</h2>${prog}</section>
   <button class="sect fold gy-hfold" data-act="gy-hist" aria-expanded="${open}"><span><b>History</b> ${hist.length ? plural(hist.length, 'workout') : ''}</span><span>${open ? 'Hide' : 'Show'}</span></button>
   ${open ? `<div class="gy-hl">${historyBlock(hist)}</div>` : ''}
@@ -1868,42 +1846,6 @@ function vGymBook() {
   </div>`;
 }
 
-/* an exercise: the muscles it works (tap to change) and its top set over time */
-function exChart(ss, k) {
-  const W = 340, H = 150, L = 30, R = 8, T = 14, B = 20, val = s => k === 'w' ? num(s.t.w) : num(s.t.r);
-  const vs = ss.map(val), lo0 = Math.min(...vs), hi0 = Math.max(...vs);
-  const raw = Math.max(hi0 - lo0, 4) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw))), stp = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
-  const lo = Math.max(0, Math.floor((lo0 - stp * .3) / stp) * stp), hi = Math.ceil((hi0 + stp * .3) / stp) * stp || lo + stp;
-  const x = i => ss.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (ss.length - 1), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  let g = '', bestSc = 0;
-  for (let v = lo; v <= hi + 1e-9; v += stp) g += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="gl"/><text x="${L - 6}" y="${(y(v) + 3.5).toFixed(1)}" class="yl">${fmtN(v)}</text>`;
-  if (ss.length > 1) g += `<path class="ml" d="${ss.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(val(s)).toFixed(1)}`).join(' ')}"/>`;
-  g += ss.map((s, i) => { const rec = i > 0 && s.sc > bestSc + 1e-9; bestSc = Math.max(bestSc, s.sc); return `<circle cx="${x(i).toFixed(1)}" cy="${y(val(s)).toFixed(1)}" r="${rec ? 4.2 : 2.8}" class="${rec ? 'rd' : 'md'}"><title>${svgE(fmtDay(s.d))}: ${svgE(setTxt(k, s.t))}</title></circle>`; }).join('');
-  g += `<text x="${L}" y="${H - 3}" class="xl">${svgE(fmtDay(ss[0].d))}</text><text x="${W - R}" y="${H - 3}" class="xl" text-anchor="end">${svgE(fmtDay(ss[ss.length - 1].d))}</text>`;
-  return `<svg class="g-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Top set over time">${g}</svg>`;
-}
-function vGymEx(id) {
-  const x = exOf(id), k = x.kind, m = musOf(id), lv = {};
-  for (const q of m.helps) lv[q] = .38; for (const q of m.main) lv[q] = .95;
-  const ss = sessionsOf(id), recent = ss.slice(-20);
-  let top = '<p class="empty">No sessions yet. Its top set shows up here after a workout.</p>';
-  if (ss.length && k !== 't') {
-    const best = ss.reduce((a, b) => b.sc >= a.sc ? b : a, ss[0]), first = recent[0], lastS = recent[recent.length - 1], dw = k === 'w' ? num(lastS.t.w) - num(first.t.w) : num(lastS.t.r) - num(first.t.r);
-    let bs = 0; const recSet = new Set(ss.filter((s, i) => { const r = i > 0 && s.sc > bs + 1e-9; bs = Math.max(bs, s.sc); return r; }));
-    top = `<div class="g-best"><b>${esc(setTxt(k, best.t))}</b>${recent.length > 1 && dw ? `<span class="${dw > 0 ? 'up' : ''}">${dw > 0 ? '+' : ''}${fmtN(dw)} ${k === 'w' ? unit() : 'reps'} since ${esc(fmtDay(first.d))}</span>` : `<span>best, ${esc(fmtDay(best.d))}</span>`}</div>
-    ${exChart(recent, k)}
-    <div class="g-hist">${ss.slice(-8).reverse().map(s => `<a href="#gym/w/${s.w.id}"><span>${esc(fmtDay(s.d))}</span><b>${esc(setTxt(k, s.t))}</b>${recSet.has(s) ? '<em>RECORD</em>' : '<span></span>'}</a>`).join('')}</div>`;
-  } else if (ss.length) top = `<div class="g-hist">${ss.slice(-8).reverse().map(s => `<a href="#gym/w/${s.w.id}"><span>${esc(fmtDay(s.d))}</span><b>${esc(setTxt(k, s.t))}</b><span></span></a>`).join('')}</div>`;
-  return `<div class="gym g-exp"><div class="pbar"><a class="backlink" href="#gym/data">${icon('back')}Data</a></div>
-  <h1 class="g-wt">${esc(x.name)}</h1>
-  <div class="g-rowh" style="margin-top:12px"><b>Works</b><span>tap to change</span></div>
-  <div class="g-key"><span><i></i>Main</span><span><i class="h"></i>Helps</span><span><i class="n"></i>Not used</span></div>
-  ${bodySvg(lv, { act: 'gy-ex-mus', cls: 'g-body g-exb' }).replace(/data-act="gy-ex-mus"/g, `data-act="gy-ex-mus" data-id="${esc(id)}"`)}
-  <div class="g-hr"></div>
-  <div class="g-rowh"><b>Top set</b><span>${ss.length ? `${plural(ss.length, 'session')}, red dot = record` : ''}</span></div>
-  ${top}</div>`;
-}
-
 /* the workout clock ticks every second while it's on screen */
 setInterval(() => {
   if (document.visibilityState !== 'visible') return;
@@ -1950,12 +1892,10 @@ function gymClick(a) {
     case 'gy-go': { const rid = a.dataset.rid; startWorkout(!rid || rid === 'custom' || !get('routines', rid) ? '' : rid); return true; }
     case 'gy-rl': openSheet('gy-rl', id); return true;
     case 'gy-open-r': closeSheet(); go('#gym/r/' + id); return true;
-    case 'gy-open-x': closeSheet(); go('#gym/x/' + id); return true;
     case 'gy-goal': { const p = gyPlan(); savePlan({ goal: Math.max(0, Math.min(7, (+p.goal || 0) + +a.dataset.d)) }); return true; }
     case 'gy-mode': { const p = gyPlan(); if (p.mode !== a.dataset.m) savePlan({ mode: a.dataset.m, goal: a.dataset.m === 'any' && !+p.goal ? planGoal(p) : p.goal }); return true; }
     case 'gy-stamp': gyStamped.add(id); gyJust = id; renderView(); gyJust = ''; return true;
     case 'gy-mon': ui.gyMon = Math.min(0, (+ui.gyMon || 0) + +a.dataset.d); saveUi(); renderView(); return true;
-    case 'gy-mus': ui.gyMus = a.dataset.m; saveUi(); renderView(); return true;
     case 'gy-ex-mus': cycleMus(id, a.dataset.m); return true;
     case 'gy-new-routine': newRoutine(); return true;
     case 'gy-all': ui.gyAll = true; saveUi(); renderView(); return true;

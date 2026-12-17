@@ -955,7 +955,7 @@ button.lbl2:hover span{color:var(--ink)}
 /* ======================================================================
    Gym: swipe cards, week plan, round stamps, stamp book, body map
    ====================================================================== */
-#view:has(.g-data,.g-plan,.g-fin,.g-book,.g-exp){max-width:640px}
+#view:has(.g-data,.g-plan,.g-fin,.g-book){max-width:640px}
 .gym{--gp:20px}
 @media(min-width:821px){.gym{--gp:max(3vw,22px)}}
 .g-hr{height:1px;background:var(--line);margin:18px 0 12px}
@@ -968,7 +968,6 @@ button.lbl2:hover span{color:var(--ink)}
 .g-btn:hover{opacity:.9;color:var(--bg)}
 .g-more{display:inline-flex;align-items:center;gap:2px;font-size:13.5px;font-weight:600;color:var(--ink2);text-decoration:none;margin-top:10px}
 .g-more .ic{width:15px;height:15px;stroke-width:2.2}
-.g-shl{margin:0 0 10px}
 
 /* stamps: round svg, the logo face in the middle */
 .g-stp{--s:36px;--t:0deg;width:var(--s);height:var(--s);flex:none;display:grid;place-items:center;position:relative;transform:rotate(var(--t))}
@@ -1111,17 +1110,6 @@ button.lbl2:hover span{color:var(--ink)}
 .g-body .m[data-act]{cursor:pointer}
 .g-body .m.sel{stroke:var(--red2);stroke-width:2}
 .g-body text{font:500 9.5px Inter,system-ui,sans-serif;fill:var(--mute);text-anchor:middle}
-.g-scale{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mute);margin:0 0 4px}
-.g-scale i{flex:1;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--faint),var(--ink))}
-.g-mx{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 2px}
-.g-mx b{font-size:18px;letter-spacing:-.01em}
-.g-mx span{font-size:13px;color:var(--mute)}
-.g-exl{display:grid;grid-template-columns:minmax(0,1fr) auto 54px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--ink);text-decoration:none}
-.g-exl:last-child{border-bottom:0}
-.g-exl b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.g-exl span{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-.g-exl svg{width:54px;height:20px;display:block}
-.g-exl svg path{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .g-data .gy-prog{margin-top:22px}
 
 /* stamp book */
@@ -1153,22 +1141,6 @@ button.lbl2:hover span{color:var(--ink)}
 .g-key span{display:flex;align-items:center;gap:5px}
 .g-key i{width:11px;height:11px;border-radius:3px;background:var(--ink)}
 .g-key i.h{opacity:.4}.g-key i.n{background:var(--faint)}
-.g-best{display:flex;align-items:baseline;gap:10px;margin:4px 0 0;flex-wrap:wrap}
-.g-best b{font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.g-best span{font-size:13px;color:var(--mute);font-weight:600}
-.g-best span.up{color:var(--ink)}
-.g-chart{display:block;width:100%;height:auto;margin-top:8px}
-.g-chart .gl{stroke:var(--line);stroke-width:1}
-.g-chart .yl{font:500 10px Inter,system-ui,sans-serif;fill:var(--mute);text-anchor:end}
-.g-chart .xl{font:500 10px Inter,system-ui,sans-serif;fill:var(--mute)}
-.g-chart .ml{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.g-chart .md{fill:var(--ink)}
-.g-chart .rd{fill:var(--red2);stroke:var(--bg);stroke-width:1.5}
-.g-hist{margin-top:12px}
-.g-hist a{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink);text-decoration:none}
-.g-hist a:last-child{border-bottom:0}
-.g-hist a>span{color:var(--mute);font-size:13px}
-.g-hist em{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--red2);align-self:center}
 
 /* in a workout: what to beat, sets that beat last time, the record mark */
 .g-aim{font-size:13px;color:var(--ink2);margin:-2px 0 8px}
