@@ -1304,21 +1304,21 @@ function vGym(r) {
 /* weight graphs per lift */
 const svgE = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function liftLog(ex) {
-  /* every finished session of a lift: the heaviest weight done at each rep count (0 counts, for body weight sets with nothing added) */
+  /* every finished session of a lift: its heaviest set (most reps on a tie; body weight sets with nothing added count as 0), and whether it reached the top of the rep range */
   const out = [];
   for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) {
     if (it.ex !== ex) continue;
-    const by = {};
-    for (const s of doneSets(it)) { const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r > 0) by[r] = Math.max(by[r] ?? 0, kg); }
-    if (Object.keys(by).length) out.push({ t: w.start, d: wDay(w), by });
+    let b = null;
+    for (const s of doneSets(it)) { const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r > 0 && (!b || kg > b.w || (kg === b.w && r > b.r))) b = { w: kg, r }; }
+    const top = repTop(it.target);
+    if (b) out.push({ t: w.start, d: wDay(w), w: b.w, r: b.r, top: top > 0 && b.r >= top });
   }
   return out;
 }
-function liftChart(log, rep) {
-  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 210, L = 38, R = 16, T = 22, B = 26;
-  const reps = [...new Set(log.flatMap(e => Object.keys(e.by).map(Number)))];
-  const ws = log.flatMap(e => Object.values(e.by));
-  let lo = Math.min(...ws), hi = Math.max(...ws);
+console.assert(repTop('8-10') === 10 && repTop('12') === 12 && repTop('') === 0, 'repTop');
+function liftChart(log) {
+  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 220, L = 38, R = 16, T = 30, B = 26;
+  let lo = Math.min(...log.map(e => e.w)), hi = Math.max(...log.map(e => e.w));
   const raw = Math.max(hi - lo, 4) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
   lo = Math.floor((lo - st * 0.4) / st) * st; hi = Math.ceil((hi + st * 0.4) / st) * st; if (lo < 0) lo = 0; if (hi === lo) hi = lo + st;
@@ -1329,14 +1329,19 @@ function liftChart(log, rep) {
   const ticks = log.length === 1 ? [log[0]] : [log[0], log[Math.floor((log.length - 1) / 2)], log[log.length - 1]];
   const seenT = new Set();
   for (const e of ticks) { if (seenT.has(e.d)) continue; seenT.add(e.d); const a = e === log[0] && log.length > 1 ? 'start' : e === log[log.length - 1] && log.length > 1 ? 'end' : 'middle'; g += `<text class="xl" x="${x(e.t).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${svgE(fmtDay(e.d))}</text>`; }
-  const line = r => log.filter(e => e.by[r] != null).map(e => [x(e.t), y(e.by[r]), e]);
-  for (const r of reps) if (r !== rep) { const pts = line(r); if (pts.length > 1) g += `<polyline class="ol" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`; }
-  const pts = line(rep);
+  const pts = log.map(e => [x(e.t), y(e.w), e]);
   if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
-  g += pts.map(p => `<circle class="md" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6"><title>${svgE(fmtDay(p[2].d))}: ${fmtN(p[2].by[rep])} ${unit()} × ${rep}</title></circle>`).join('');
-  const last = pts[pts.length - 1];
-  if (last) g += `<text class="lv" x="${Math.min(last[0], W - R).toFixed(1)}" y="${(last[1] - 10).toFixed(1)}" text-anchor="${last[0] > W - 60 ? 'end' : 'middle'}">${fmtN(last[2].by[rep])}</text>`;
-  return `<svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight over time at ${rep} reps">${g}</svg>`;
+  g += pts.map(p => `<circle class="${p[2].top ? 'tp' : 'md'}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${p[2].top ? 4.6 : 3.6}"><title>${svgE(fmtDay(p[2].d))}: ${fmtN(p[2].w)} ${unit()} × ${p[2].r}${p[2].top ? ', top of the range' : ''}</title></circle>`).join('');
+  /* reps over each dot, newest first, skipping any that would crowd the one beside it; the newest also shows its weight */
+  let lastX = Infinity, gap = 0;
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const [px, py, e] = pts[i], newest = i === pts.length - 1;
+    if (!newest && lastX - px < gap) continue;
+    lastX = px; gap = newest ? 56 : 22;
+    const a = px > W - 40 ? 'end' : px < L + 14 ? 'start' : 'middle';
+    g += `<text class="${newest ? 'lv' : 'rl'}" x="${px.toFixed(1)}" y="${(py - 10).toFixed(1)}" text-anchor="${a}">${newest ? `${fmtN(e.w)} × ${e.r}` : `×${e.r}`}</text>`;
+  }
+  return `<svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heaviest set over time, reps over each point">${g}</svg>`;
 }
 /* a workout, live or finished: each set is weight and reps, with last time's numbers in grey */
 function setRow(w, ii, si, rec = -1) {
@@ -1538,34 +1543,67 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
 
 /* body figure: front at x 0, back at x 150; each side drawn once, then mirrored around x = 70 */
 const bP = (m, d) => `<path class="m" data-m="${m}" d="${d}"/>`;
-const bR = (m, x, y, w, h, rx) => `<rect class="m" data-m="${m}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
 const both = h => `${h}<g transform="matrix(-1 0 0 1 140 0)">${h}</g>`;
 const SIL = both('<path class="sil" d="M70 30H61C61 35 59 38 55 40C47 42 36 44 28 49C21 53 18 61 18 70C16 79 16 90 18 100C16 107 13 115 13 123C13 131 16 138 18 144C18 148 19 152 22 153C25 153 27 150 27 146C27 140 26 136 27 130C29 122 32 112 33 104C35 96 37 86 38 78C40 90 44 104 48 116C48 124 46 132 45 140C41 154 41 174 45 188C43 200 43 214 46 224C48 232 50 238 50 242C50 246 56 247 63 246C65 244 65 240 64 236C66 222 67 208 66 196C67 180 68 160 69 146L70 140Z"/>') + '<circle class="sil" cx="70" cy="17" r="12"/>';
 const FRONT = SIL + both(
-  bP('shoulders', 'M48 43C38 44 27 47 22 54C18 60 18 68 19 75C23 70 28 65 33 62C39 59 44 54 47 48Z') +
-  bP('traps', 'M61 32C60 36 57 39 52 41C58 41.5 64 42.5 69 44V33Z') +
-  bP('chest', 'M69 46V74C60 79 47 78 41 72C37 67 37 60 40 56C46 49 57 46 69 46Z') +
-  bP('biceps', 'M33 64C25 67 19 75 18 85C17 93 20 99 22 102C28 99 33 92 35 84C36 76 35 69 33 64Z') +
-  bP('forearms', 'M20 106C16 112 14 120 15 128C16 135 18 140 20 143H24C27 134 30 124 31 114C31 109 27 106 20 106Z') +
-  [80, 92, 104].map(y => bR('abs', 61, y, 8, 10.5, 3)).join('') + bR('abs', 61.5, 116, 7.5, 12, 3.5) +
-  bP('abs', 'M58 80C52 84 48 92 48 102C49 110 51 116 55 121C57 112 58 100 58 90Z') +
-  bP('quads', 'M59 128C50 132 44 142 43 156C42 170 44 180 48 188C52 190 56 189 58 186C58 172 60 156 62 144C63 136 62 130 59 128Z') +
-  bP('quads', 'M65 134C62 142 61 154 60 168C60 176 61 184 62 188C65 190 67 186 67 180C68 168 68 152 68 142C68 138 67 135 65 134Z') +
-  bP('calves', 'M50 198C45 204 45 214 47 222C49 230 52 234 55 236C57 226 58 214 58 206C58 201 54 198 50 198Z') +
-  bP('calves', 'M61 200C60 210 60 222 61 232C64 228 65 218 65 208C65 204 63 201 61 200Z')
+  /* neck and upper traps */
+  bP('traps', 'M61.5 31C61 35.5 58.5 38.5 54 40.5C59 41 64.5 42 69 43.5V35C66 34.5 63.5 33 61.5 31Z') +
+  /* delts: front head, side head */
+  bP('shoulders', 'M51 42C45 42.5 39.5 45 36.8 49C34.8 52.5 34.3 57.5 34.8 63C37.5 60.5 40.5 58 43.5 56.5C46.5 52.5 49.5 47.5 51 42Z') +
+  bP('shoulders', 'M35.5 45.5C29 47.5 23.5 51.5 21 57C19 62 18.8 68 19.5 73C22.5 68.5 27 64 32.5 61.5C33 56 33.8 50 35.5 45.5Z') +
+  /* chest: upper and lower */
+  bP('chest', 'M69 45V56.5C61 55.5 52 56 44 58.5C46 53.5 49.5 49 53.5 46.5C58.5 45 63.5 44.5 69 45Z') +
+  bP('chest', 'M69 58.5V73.5C61 77.5 50.5 77 44 72C40.5 69 39.8 64.5 41.5 60.8C50.5 58 60 57.5 69 58.5Z') +
+  /* serratus */
+  bP('abs', 'M40 74.5C41.5 76.5 44 77.5 46 77.8L44.5 81.5C42.5 80.5 40.8 78.5 40 74.5Z') +
+  bP('abs', 'M41 82C43 83.8 45.5 84.6 47 84.8L45.8 88.5C43.5 87.5 41.8 85.5 41 82Z') +
+  /* biceps: two heads, then brachialis */
+  bP('biceps', 'M31.5 64.5C26 67 21.5 72.5 20 80C19 86 19.5 92 21 97C23.5 92 25.5 85.5 26.8 78.5C28 73 29.5 68.5 31.5 64.5Z') +
+  bP('biceps', 'M33 66C30.5 71 28.8 77 27.8 83C27 88.5 26.2 94 25 98C29.5 95 33 89.5 34.5 83C35.5 77 34.8 71 33 66Z') +
+  /* forearms: brachioradialis, flexors */
+  bP('forearms', 'M19.5 103C16.5 108.5 14.8 115 14.8 122C14.8 129 16.2 135.5 18.5 141C19.5 133 20.8 124 22.2 116C23 111.5 22.5 106.5 19.5 103Z') +
+  bP('forearms', 'M24.5 103.5C24 110 23 118 21.8 126C21 132 20.5 137.5 20.8 142.5H23.5C26 134 29 124.5 30.8 115.5C31.2 110.5 28.8 105.5 24.5 103.5Z') +
+  /* abs: four rows, then obliques */
+  [[78.5, 9], [89, 9.5], [100, 9.5], [111, 10.5]].map(([y, h]) => bP('abs', `M61.5 ${y + 2}C61.5 ${y} 62.5 ${y - .5} 64 ${y - .5}H68.5V${y + h}H63.5C62.3 ${y + h} 61.5 ${y + h - 1} 61.5 ${y + h - 2.5}Z`)).join('') +
+  bP('abs', 'M61.5 123.5C61.5 122.5 62.3 122 63.5 122H68.5V137.5C65 136.5 62 132.5 61.5 128Z') +
+  bP('abs', 'M58.5 79.5C53.5 82 49.5 87.5 48.5 95C48 102.5 49.5 110 53 116.5C55.5 120.5 57.5 123 59.5 125C59 115 58.8 103 59 92C59 87 58.8 83 58.5 79.5Z') +
+  /* quads: outer, middle, teardrop; adductors */
+  bP('quads', 'M52.5 130C46 136 43 146.5 42.8 158.5C42.7 169.5 44.3 179.5 48 187C51 182 52.8 173 53.3 163C53.8 151.5 53.5 140 52.5 130Z') +
+  bP('quads', 'M61.5 133C57 137.5 55.2 147.5 55 159.5C54.9 169.5 55.8 178 58 184.5C60.8 178.5 62.6 169 63 159C63.3 149 62.8 140 61.5 133Z') +
+  bP('quads', 'M64.5 165C61.5 170 59.8 177 60 184.5C62 189.5 65.8 190.5 67.8 187C68.8 181 68.8 173.5 67.6 168C66.8 165.8 65.8 164.8 64.5 165Z') +
+  bP('quads', 'M69 143.5C65.8 146 64 151 63.8 157C63.7 160 64.2 162.3 65.2 163.5C67.3 158.5 68.5 151.5 69 143.5Z') +
+  /* calves from the front: outer and inner gastrocnemius, shin between */
+  bP('calves', 'M49 197.5C45.5 203 44.6 212 46 220.5C47.2 227 49.5 231.5 52.5 234C54 225 54.6 214.5 54.2 206C54 201.5 52 198.5 49 197.5Z') +
+  bP('calves', 'M62 198.5C59.8 205 59 214.5 59.6 224.5C59.9 229 60.5 232 61.5 234C64 228 65.5 219 65.6 210.5C65.7 204.5 64.3 200.5 62 198.5Z')
 );
 const BACK = SIL + both(
-  bP('traps', 'M70 28L63 32C62 37 57 40 48 43C55 47 60 53 63 61C66 70 68 80 70 90Z') +
-  bP('shoulders', 'M47 44C37 45 27 48 22 55C18 61 18 68 19 74C24 69 30 64 36 61C41 58 45 52 47 44Z') +
-  bP('triceps', 'M33 62C25 65 20 73 19 83C18 92 20 98 22 102C28 98 33 91 35 82C36 74 35 67 33 62Z') +
-  bP('forearms', 'M20 106C16 112 14 120 15 128C16 135 18 140 20 143H24C27 134 30 124 31 114C31 109 27 106 20 106Z') +
-  bP('lats', 'M62 62C53 59 44 60 39 64C39 80 43 96 50 108C54 114 59 118 64 120C63 104 63 86 62 62Z') +
-  bP('lower', 'M69 92C66 95 65.5 103 65.5 111C65.5 118 67 123 69 126Z') +
-  bP('glutes', 'M69 126C60 124 51 128 48 137C46 146 51 153 60 154C65 154 68 151 69 147Z') +
-  bP('hams', 'M57 158C51 161 47 168 47 178C47 184 49 189 52 192C55 182 57 170 58 162Z') +
-  bP('hams', 'M62 158C61 168 60 180 60 191C63 192 66 188 67 180C68 172 68 164 68 159Z') +
-  bP('calves', 'M53 196C46 200 45 210 46 218C48 225 52 229 56 230C57 220 58 208 58 202C58 199 56 197 53 196Z') +
-  bP('calves', 'M62 197C61 206 61 218 62 230C65 228 67 220 67 212C67 204 65 199 62 197Z')
+  /* traps: upper, then the middle and lower diamond */
+  bP('traps', 'M69.5 27.5C66.5 30 64 31.5 62.5 32C62 36.5 58.5 39.5 51 42.5C56.5 44 62 46.5 66 50.5L69.5 54Z') +
+  bP('traps', 'M69.5 56C66 52.5 61.5 49.5 56.5 48C59 53 61.5 59.5 63.5 66.5C65.5 74.5 67.5 83 69.5 90Z') +
+  /* delts: rear head, side head */
+  bP('shoulders', 'M49 44.5C43 45 38 47.5 35.5 51.5C40 52 45 51.5 49.5 50.5C50.5 48.5 50.3 46.5 49 44.5Z') +
+  bP('shoulders', 'M33.5 46.5C27.5 48.5 22.5 52.5 20.5 58C18.8 62.5 18.8 68 19.5 72.5C23 67.5 28 63.5 33.5 61C35.5 58 36.5 55.5 36.8 53.5C35.5 51 34.3 48.8 33.5 46.5Z') +
+  /* triceps: outer head, long head */
+  bP('triceps', 'M30 63.5C24.5 66.5 20.5 72 19.5 79.5C18.8 86 19.5 92.5 21 97.5C23.5 91 25.5 84 26.5 77C27.3 72 28.5 67.5 30 63.5Z') +
+  bP('triceps', 'M33.5 64C30.5 68.5 28.5 75 27.8 82C27.2 88 26.5 93.5 25 98.5C29 96.5 32.5 91.5 34.3 85C35.5 78.5 35.3 70.5 33.5 64Z') +
+  /* forearm extensors */
+  bP('forearms', 'M19.5 103C16.5 108.5 14.8 115 14.8 122C14.8 129 16.2 135.5 18.5 141C19.5 133 20.8 124 22.2 116C23 111.5 22.5 106.5 19.5 103Z') +
+  bP('forearms', 'M24.5 103.5C24 110 23 118 21.8 126C21 132 20.5 137.5 20.8 142.5H23.5C26 134 29 124.5 30.8 115.5C31.2 110.5 28.8 105.5 24.5 103.5Z') +
+  /* teres and lats */
+  bP('lats', 'M52 52.5C46 53.5 40.5 56 38 59.5C42.5 61 47.5 61 52.5 59.5C54.5 57.5 54 54.5 52 52.5Z') +
+  bP('lats', 'M56.5 58.5C50 62 43.5 63.5 39 63C39.5 79 43 94 49.5 106C53.5 113 58.5 118.5 64 121.5C64.5 112 64 101.5 62.8 92C61.5 79.5 59.5 68 56.5 58.5Z') +
+  /* lower back: the two erector columns meet in the middle */
+  bP('lower', 'M69.3 91.5C66 93.5 63.8 100 63.5 108C63.3 115 64.8 120.5 69.3 125.5Z') +
+  /* glutes: medius, then maximus */
+  bP('glutes', 'M64 122.5C57 121.5 51 123.5 48 128C47 131 47.5 133.5 49 135C53 130 58.5 127 64.5 126.5Z') +
+  bP('glutes', 'M69.3 129C62 127.5 54.5 129.5 50.5 135C47.5 139.5 47.5 146 51 150.5C55 155 62.5 156 69.3 152Z') +
+  /* hamstrings: outer, inner */
+  bP('hams', 'M55 157C49.5 160.5 46.5 167.5 46.3 176C46.2 182 47.5 187 50 191C52.5 183.5 54.3 174.5 55.3 166.5C55.8 162.5 55.7 159.5 55 157Z') +
+  bP('hams', 'M64.5 156.5C60 159 58 165.5 57.5 173C57.2 179.5 57.8 186 59.5 191.5C62.5 189 65.5 183 67 176C68 170 68.3 163.5 68 158.5C67 157 65.8 156.5 64.5 156.5Z') +
+  /* calves: two gastrocnemius heads, soleus below */
+  bP('calves', 'M53.5 196C47.5 199.5 45.5 207 46 214.5C46.5 220 48.5 224 51.5 226C54 220 55.5 212 56 205C56.2 200.5 55.3 197.5 53.5 196Z') +
+  bP('calves', 'M61.5 196.5C59.5 199.5 58.8 205.5 59 212.5C59.2 218.5 60.3 223.5 62 226.5C65 223.5 66.8 217.5 67 211C67.2 204.5 64.8 198.5 61.5 196.5Z') +
+  bP('calves', 'M50.5 228.5C51.5 233 54.5 237 57.5 237.5C59.5 237.5 61.5 235.5 62.3 232.5C62.8 230.5 62.8 229 62.5 228.5C58.5 231 54.5 230.8 50.5 228.5Z')
 );
 /* lv: muscle -> fill opacity; act: tap action for each muscle; sel: muscle outlined in red */
 function bodySvg(lv, { cls = 'g-body', act = '', sel = '', labels = true } = {}) {
@@ -1749,23 +1787,13 @@ function vGymData() {
   const ex = exs.includes(ui.gyEx) ? ui.gyEx : exs[0];
   let prog = '<p class="empty">Log a set and its graph shows up here.</p>';
   if (ex) {
-    const log = liftLog(ex), cnt = {}, mus = musOf(ex), lv = {};
+    const log = liftLog(ex), mus = musOf(ex), lv = {};
     for (const q of mus.helps) lv[q] = .38; for (const q of mus.main) lv[q] = .95;
-    for (const e of log) for (const r in e.by) cnt[r] = (cnt[r] || 0) + 1;
-    const reps = Object.keys(cnt).map(Number).sort((a, b) => a - b);
-    const rep = reps.includes(+ui.gyRep) ? +ui.gyRep : reps.slice().sort((a, b) => cnt[b] - cnt[a] || b - a)[0];
-    const at = log.filter(e => e.by[rep] != null), first = at[0], lastE = at[at.length - 1];
-    const best = at.reduce((mx, e) => e.by[rep] >= mx.by[rep] ? e : mx, at[0]), diff = lastE.by[rep] - first.by[rep];
-    const sum = at.length > 1
-      ? `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>last time</span><span><b>${fmtN(best.by[rep])} ${unit()}</b>best, ${esc(fmtDay(best.d))}</span><span><b class="${diff > 0 ? 'up' : ''}">${diff > 0 ? '+' : ''}${fmtN(diff)} ${unit()}</b>since ${esc(fmtDay(first.d))}</span>`
-      : `<span><b>${fmtN(lastE.by[rep])} ${unit()}</b>${esc(fmtDay(lastE.d))}</span><span class="one">One session at ${rep} reps so far.</span>`;
     const opt = exs.slice().sort((a, b) => exOf(a).name.localeCompare(exOf(b).name)).map(id => `<option value="${esc(id)}"${id === ex ? ' selected' : ''}>${esc(exOf(id).name)}</option>`).join('');
     prog = `<select class="gy-sel" data-act-change="gy-ex-pick" data-search="Search exercises" aria-label="Exercise">${opt}</select>
-    <div class="gy-reps" role="tablist" aria-label="Reps">${reps.map(r => `<button type="button" role="tab" aria-selected="${r === rep}" class="${r === rep ? 'on' : ''}" data-act="gy-rep" data-r="${r}">${r} ${r === 1 ? 'rep' : 'reps'}</button>`).join('')}</div>
-    <div class="gy-sum">${sum}</div>
-    ${liftChart(log, rep)}
+    ${liftChart(log)}
+    ${log.some(e => e.top) ? '<p class="gy-tpk"><i></i>Hit the top of your rep range: time to add weight</p>' : ''}
     <div class="g-rowh" style="margin-top:16px"><b>Works</b><span>tap to change</span></div>
-    <div class="g-key"><span><i></i>Main</span><span><i class="h"></i>Helps</span><span><i class="n"></i>Not used</span></div>
     ${bodySvg(lv, { act: 'gy-ex-mus' }).replace(/data-act="gy-ex-mus"/g, `data-act="gy-ex-mus" data-id="${esc(ex)}"`)}`;
   }
   const open = !!ui.gyHist;
@@ -1900,7 +1928,6 @@ function gymClick(a) {
     case 'gy-new-routine': newRoutine(); return true;
     case 'gy-all': ui.gyAll = true; saveUi(); renderView(); return true;
     case 'gy-hist': ui.gyHist = !ui.gyHist; saveUi(); renderView(); return true;
-    case 'gy-rep': ui.gyRep = +a.dataset.r; saveUi(); renderView(); return true;
     case 'gy-done': gyDone(a); return true;
     case 'gy-add-set': { const w = D.workouts[id], it = w && w.items[i]; if (!it) return true; const last = it.sets[it.sets.length - 1]; it.sets.push({ w: last ? last.w : '', r: '', done: false }); put('workouts', w, { view: true }); return true; }
     case 'gy-pick': ui.gyq = ''; saveUi(); openSheet('gy-pick', id); sheet.r = !!a.dataset.r; renderSheet(); return true;
@@ -2024,7 +2051,7 @@ document.addEventListener('change', e => {
   if (act === 'g-cal') { ui.gHide = Object.assign({}, ui.gHide, { [t.dataset.c]: !t.checked }); saveUi(); return; }
   if (act === 'gy-pick-r') { ui.gyPick = t.value; saveUi(); renderView(); return; }
   if (act === 'gy-plan-day') { const p = gyPlan(), days = p.days.slice(); days[+t.dataset.d] = t.value; savePlan({ days }); return; }
-  if (act === 'gy-ex-pick') { ui.gyEx = t.value; ui.gyRep = 0; saveUi(); renderView(); return; }
+  if (act === 'gy-ex-pick') { ui.gyEx = t.value; saveUi(); renderView(); return; }
   if (act === 'g-default') { ui.gDefault = t.value; saveUi(); return; }
   if (act === 'move') { const p = D.projects[t.dataset.id]; const col = live('projects').filter(x => x.status === t.value); patch('projects', p.id, { status: t.value, order: Math.max(0, ...col.map(x => x.order || 0)) + 10 }, { view: true }); toast(`Moved to ${ST[t.value]}`); }
   if (act === 'import') importFile(t.files[0]);
