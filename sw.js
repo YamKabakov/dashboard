@@ -4,7 +4,7 @@
 // A new set is downloaded in the background (fresh from the network, all files or none),
 // and the page switches to it the next time it is safe to reload.
 // Bump VERSION with every change to any file in CORE.
-const VERSION = 'v24';
+const VERSION = 'v25';
 const CACHE = 'dashboard-' + VERSION;
 const FONTS = 'dashboard-fonts';
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png', 'logo-mark.png'];
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(FONTS).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }))));
     return;
   }
-  if (u.origin !== location.origin) return; // GitHub and Google API calls go straight to the network
+  if (u.origin !== location.origin) return; // the Mac's sync and Google calls go straight to the network
   const scope = new URL(self.registration.scope).pathname;
   const name = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : null;
   const core = req.mode === 'navigate' || (name !== null && CORE.includes(name || './'));

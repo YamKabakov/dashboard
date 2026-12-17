@@ -4,12 +4,29 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 
 - Home, Projects (filters, sort, grouping), Board (drag between columns), Upcoming, Calendar. Ideas sit under Projects (switch at the title), so the bottom bar is four tabs and the +
 - Gym: pick a routine or a custom workout and start it, type weight and reps for each set, with a workout timer. Data shows this week's workouts as logo stamps, a weight graph per exercise for each rep count, with body weight sets at 0 (search the exercise list), and History folded up
-- A page per project: status, priority, area, mark, tags, dates, color, what it is, where it stands, steps with due dates, an updates log, live repo activity, links and notes
-- Data is saved on the device and synced to `data.json` in the private repo `dashboard-data` through the GitHub API, using a fine-grained token you paste in Settings
+- A page per project: status, priority, area, mark, tags, dates, color, what it is, where it stands, steps with due dates, an updates log, links and notes
+- Data is saved on the device first, so the app works fully offline. Devices sync over your own Wi-Fi through a small program on your Mac (`sync/`, see below). No data goes to GitHub or any cloud
 - Export and import as JSON
 - Add and delete right on the pages: tap "Add to today" under a day or an empty time in the calendar to open the event window, tap an empty time on Home's timeline to name an event right there, swipe a task, idea or event left to delete it
-- Voice ideas: the mic at the end of a New idea line records up to 5 minutes. The recording is kept on the device, then uploaded to `audio/<id>.m4a` (or `.webm`) in the data repo, and played back from there on other devices. A deleted voice idea's file is removed from the repo a day later
+- Voice ideas: the mic at the end of a New idea line records up to 5 minutes. The recording is kept on the device, then copied to the Mac, and other devices play it from there. A deleted voice idea's file is removed from the Mac a day later
 - Light mode by default (Settings > Look to change it)
+
+## Sync with your Mac
+
+`sync/server.js` runs on the Mac with plain Node (no packages). Once:
+
+```
+git clone https://github.com/YamKabakov/dashboard.git ~/dashboard
+node ~/dashboard/sync/server.js setup
+```
+
+Setup makes a certificate for the Mac's `.local` name (the app is https, so the Mac has to be too), asks for the Mac password once to trust it, starts syncing in the background at every login, and copies a sync link like `https://name.local:8787/#ABCD-EFGH-JKLM`. On iPhone, AirDrop `~/dashboard-sync/Dashboard-Sync.crt`, install it, and turn it on under Settings > General > About > Certificate Trust Settings. Then paste the link in the app under Settings > Sync with your Mac, on each device.
+
+- Data lives in `~/dashboard-sync`: `data.json`, `audio/`, and a daily copy in `backups/` (last 14 days)
+- Every request needs the code in the link, and the traffic is encrypted. The certificate's signing key is deleted right after setup, so it can't sign anything else
+- Devices sync when they can reach the Mac (same Wi-Fi, Mac awake). Some campus and public networks block devices from talking to each other; the iPhone's hotspot works then
+- `node ~/dashboard-sync/server.js link` shows the link again, `stop` stops it, running `setup` again keeps the same certificate and code
+- When two devices change the same item, the newer `updatedAt` wins (same rule as before)
 
 No build step. The files here are served as they are (GitHub Pages).
 

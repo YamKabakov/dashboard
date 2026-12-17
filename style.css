@@ -69,7 +69,8 @@ h2{font-size:14px;font-weight:600;margin:0}
 .sec-h.tight{margin-top:26px}
 .lbl{font-size:12px;color:var(--mute);font-weight:600}
 .note{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--ink2);margin:14px 0}
-.note ol{margin:6px 0 0;padding-left:20px}.note p{margin:8px 0 0}
+.note ol{margin:6px 0 0;padding-left:20px}.note p{margin:8px 0 0}.note li+li{margin-top:4px}
+.note code{font:12.5px/1.6 ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 .search{margin:10px 0 4px}
 .foot-sync{margin-top:34px}
 
@@ -284,9 +285,6 @@ details.note summary{cursor:pointer}
 .plain li{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}
 .plain li a{text-decoration:none}.plain li a:hover{text-decoration:underline}
 .plain .grow{flex:1}
-details.repo{border-top:1px solid var(--line);padding:10px 0}
-details.repo summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none}
-details.repo summary::-webkit-details-marker{display:none}
 
 /* settings */
 .settings .form{display:grid;gap:14px}

@@ -1,4 +1,4 @@
-/* Dashboard: offline-first personal projects app. Data syncs to a JSON file in a private GitHub repo. */
+/* Dashboard: offline-first personal projects app. Data is saved on the device and syncs with a small program on your Mac over Wi-Fi. */
 'use strict';
 (() => {
 const COLLS = ['projects', 'steps', 'ideas', 'log', 'events', 'exercises', 'routines', 'workouts'];
@@ -73,10 +73,10 @@ function merge(a, b) {
 }
 
 let D = fromFile(store.get('ws-data', null));
-const cfg = Object.assign({ owner: 'YamKabakov', repo: 'dashboard-data', path: 'data.json', token: '', actToken: '', theme: 'light' }, store.get('ws-cfg', {}));
+const cfg = Object.assign({ mac: '', code: '', theme: 'light' }, store.get('ws-cfg', {}));
 if ((cfg.themeV || 0) < 3) { cfg.theme = 'light'; cfg.themeV = 3; store.set('ws-cfg', cfg); }
 const ui = Object.assign({ collapsed: { done: true }, pf: { status: '', area: '', prio: '', tag: '', sort: 'priority', q: '', group: 'status' }, boardArea: '', showDone: {} }, store.get('ws-ui', {}));
-let repoCache = store.get('ws-repo', {});
+try { localStorage.removeItem('ws-repo'); } catch {}
 const saveData = () => store.set('ws-data', toFile(D));
 const saveCfg = () => store.set('ws-cfg', cfg);
 const saveUi = () => store.set('ws-ui', ui);
@@ -103,12 +103,11 @@ const av = (p, cls = '') => `<span class="av ${cls}" style="background:${esc(pCo
 const byOrder = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0) || (a.name || '').localeCompare(b.name || '');
 const allAreas = () => [...new Set([...AREAS, ...live('projects').map(p => p.area).filter(Boolean)])];
 const allTags = () => [...new Set(live('projects').flatMap(p => p.tags || []))].sort();
-const repoName = r => { if (!r) return ''; const m = String(r).trim().replace(/\.git$/, '').match(/(?:github\.com[/:])?([\w.-]+\/[\w.-]+)\/?$/); return m ? m[1] : ''; };
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 
 function newProject(fields = {}) {
   const inStatus = live('projects').filter(p => p.status === (fields.status || 'next'));
-  return put('projects', Object.assign({ id: uid(), name: '', status: 'next', area: '', priority: '', mark: '', tags: [], color: COLORS[Math.floor(Math.random() * 8)], pinned: false, order: Math.max(0, ...inStatus.map(p => p.order || 0)) + 10, summary: '', now: '', repo: '', links: [], notes: '', start: '', target: '', createdAt: now() }, fields));
+  return put('projects', Object.assign({ id: uid(), name: '', status: 'next', area: '', priority: '', mark: '', tags: [], color: COLORS[Math.floor(Math.random() * 8)], pinned: false, order: Math.max(0, ...inStatus.map(p => p.order || 0)) + 10, summary: '', now: '', links: [], notes: '', start: '', target: '', createdAt: now() }, fields));
 }
 function addStep(pid, text, due = '') {
   const s = projSteps(pid);
@@ -124,79 +123,87 @@ function toast(msg, undo) {
 }
 $('#toast-undo').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('#toast').classList.remove('on'); });
 
-/* ---------- GitHub ---------- */
-function gh(path, opt = {}, tok = cfg.token) {
-  const h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-  if (tok) h.Authorization = 'Bearer ' + tok;
-  if (opt.body) h['Content-Type'] = 'application/json';
-  return fetch('https://api.github.com' + path, Object.assign({ cache: 'no-store' }, opt, { headers: h }));
+/* ---------- sync with your Mac over Wi-Fi: everything is saved here first, the Mac is where your devices meet ---------- */
+/* the sync link the Mac gives you looks like https://name.local:8787/#ABCD-EFGH-JKLM */
+function parseLink(raw) {
+  const m = String(raw || '').trim().match(/^(?:https:\/\/)?([a-z0-9][a-z0-9.-]*(?::\d{2,5})?)\/?\s*#?\s*([a-z0-9]{4}-?[a-z0-9]{4}-?[a-z0-9]{4})$/i);
+  if (!m) return null;
+  const host = m[1].toLowerCase(), code = m[2].toUpperCase().replace(/-/g, '');
+  return { mac: 'https://' + (/:\d+$/.test(host) ? host : host + ':8787'), code: code.replace(/(.{4})(?=.)/g, '$1-') };
 }
-const enc = s => { const b = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(bin); };
-const dec = s => new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g, '')), c => c.charCodeAt(0)));
-function httpMsg(r) {
-  if (r.status === 401) return 'GitHub rejected the token. Check it in Settings.';
-  if (r.status === 403) return 'The token cannot write to the data repo, or GitHub is rate limiting.';
-  if (r.status === 404) return 'Data repo not found. Check owner, repo and token access.';
-  return 'GitHub error ' + r.status;
+const macName = () => { try { return new URL(cfg.mac).hostname.replace(/\.local$/, ''); } catch { return 'your Mac'; } };
+class Away extends Error {}
+async function mac(path, opt = {}, ms = 12000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(cfg.mac + path, Object.assign({ cache: 'no-store' }, opt, { headers: Object.assign({ Authorization: 'Bearer ' + cfg.code }, opt.headers), signal: ctl.signal }));
+    if (r.status === 401) throw new Error('Your Mac did not accept the sync link. Paste it again in Settings.');
+    if (r.status === 429) throw new Error('Too many wrong codes. Your Mac lets this device try again in 10 minutes.');
+    return r;
+  } catch (e) { throw e instanceof TypeError || e.name === 'AbortError' ? new Away() : e; }
+  finally { clearTimeout(t); }
 }
+const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length.toString(36); };
 
 let sync$ = { state: 'local', at: store.get('ws-last', 0), msg: '' }, syncing = false, again = false, syncTimer;
+const SYNC_TEXT = () => ({ local: 'Saved on this device', syncing: 'Syncing…', ok: 'Synced ' + ago(sync$.at), error: 'Sync problem', offline: 'Saved here, Mac not in reach' });
 function setSync(state, msg = '') {
   sync$ = { state, at: state === 'ok' ? now() : sync$.at, msg };
   if (state === 'ok') store.set('ws-last', sync$.at);
-  const text = { local: 'Saved on this device', syncing: 'Syncing…', ok: 'Synced ' + ago(sync$.at), error: 'Sync problem', offline: 'Offline, saved here' }[state];
+  const text = SYNC_TEXT()[state];
   for (const el of [$('#sync-side'), $('#sync-top')]) { el.className = 'sync ' + state; el.textContent = text; el.title = msg || text; }
-  const s = $('#set-status'); if (s) s.textContent = msg || text;
+  const s = $('#set-status'); if (s) s.textContent = state === 'local' && !cfg.mac ? 'Not set up' : text;
+  const n = $('#set-msg'); if (n) { n.textContent = state === 'error' || state === 'offline' ? msg : ''; n.hidden = !n.textContent; n.className = 'small ' + (state === 'error' ? 'late' : 'muted'); }
 }
+for (const el of [$('#sync-side'), $('#sync-top')]) el.addEventListener('click', () => { if (!cfg.mac) location.hash = '#settings'; else { store.set('ws-sent', ''); sync(); } });
 function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
+/* one round: send what this device has, the Mac keeps the newer copy of every item and sends back the whole set.
+   When nothing changed here, it only asks whether the Mac has anything new. */
 async function sync() {
   clearTimeout(syncTimer);
-  if (!cfg.token || !cfg.owner || !cfg.repo) return setSync('local');
+  if (!cfg.mac || !cfg.code) return setSync('local');
   if (syncing) { again = true; return; }
-  if (!navigator.onLine) return setSync('offline');
   syncing = true; setSync('syncing');
-  const base = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
-  const path = `${base}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}`;
   try {
-    let done = false;
-    for (let attempt = 0; attempt < 3 && !done; attempt++) {
-      const r = await gh(path);
-      let remote = null, sha;
-      if (r.status === 404) {
-        const rr = await gh(base);
-        if (!rr.ok) throw new Error(httpMsg(rr));
-      } else if (!r.ok) throw new Error(httpMsg(r));
-      else {
-        const j = await r.json(); sha = j.sha;
-        try { remote = fromFile(JSON.parse(dec(j.content))); } catch { throw new Error('data.json in the repo is not valid JSON.'); }
-      }
-      const merged = merge(D, remote), ms = stable(merged);
-      if (stable(D) !== ms) { D = merged; saveData(); render(); }
-      if (!remote || stable(remote) !== ms) {
-        const body = { message: 'Update from dashboard', content: enc(JSON.stringify(toFile(D), null, 1) + '\n') };
-        if (sha) body.sha = sha;
-        const w = await gh(path, { method: 'PUT', body: JSON.stringify(body) });
-        if (w.status === 409 || w.status === 422) continue;
-        if (!w.ok) throw new Error(httpMsg(w));
-      }
-      done = true;
+    if (cfg.token) await lastGithubRead();
+    const mine = stable(D);
+    const r = fnv(mine) === store.get('ws-sent', '') && cfg.rev
+      ? await mac('/api/data', { headers: { 'If-None-Match': '"' + cfg.rev + '"' } })
+      : await mac('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: mine }, 30000);
+    if (r.status !== 304) {
+      if (!r.ok) throw new Error(`Your Mac answered with an error (${r.status}).`);
+      const remote = fromFile(JSON.parse(await r.text())), rs = stable(remote), merged = merge(D, remote);
+      if (stable(merged) !== stable(D)) { D = merged; saveData(); render(); }
+      store.set('ws-sent', fnv(rs)); cfg.rev = (r.headers.get('ETag') || '').replace(/"/g, ''); saveCfg();
+      if (stable(D) !== rs) again = true;
     }
-    if (!done) throw new Error('Could not save after 3 tries. It will retry.');
     setSync('ok');
     flushAudio(); sweepAudio();
   } catch (e) {
-    setSync(navigator.onLine ? 'error' : 'offline', e.message === 'Failed to fetch' ? 'Could not reach GitHub.' : e.message);
+    if (e instanceof Away) setSync('offline', `Can't reach ${macName()} right now. Everything stays saved on this device and syncs when both are on the same Wi-Fi. If they are, open the sync link in Safari or Chrome here: a warning there means this device doesn't trust the certificate yet.`);
+    else setSync('error', e.message === 'Unexpected end of JSON input' ? 'Your Mac sent back something unreadable. It will retry.' : e.message);
   } finally {
     syncing = false;
     if (again) { again = false; scheduleSync(500); }
   }
 }
+/* moving off GitHub: one last read of data.json from the old private repo, so nothing that was only there gets lost.
+   After that the GitHub token is removed from this device and the app never talks to GitHub again. */
+async function lastGithubRead() {
+  const file = `/repos/${encodeURIComponent(cfg.owner || 'YamKabakov')}/${encodeURIComponent(cfg.repo || 'dashboard-data')}/contents/${String(cfg.path || 'data.json').split('/').map(encodeURIComponent).join('/')}`;
+  try {
+    const r = await fetch('https://api.github.com' + file, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28', Authorization: 'Bearer ' + cfg.token } });
+    if (r.ok) { const old = fromFile(await r.json()), merged = merge(D, old); if (stable(merged) !== stable(D)) { D = merged; saveData(); render(); } }
+    else if (![401, 403, 404].includes(r.status)) return;
+  } catch { return; }
+  for (const k of ['token', 'actToken', 'owner', 'repo', 'path']) delete cfg[k];
+  saveCfg();
+}
 window.addEventListener('online', () => sync());
-window.addEventListener('offline', () => setSync('offline'));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (syncTimer) sync(); });
-setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 30000);
 
-/* ---------- voice ideas: record, keep on this device, upload to the data repo ---------- */
+/* ---------- voice ideas: record, keep on this device, copy to the Mac ---------- */
 const AUDIO_MAX = 300;
 const REC_TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
 const audioExt = t => /webm/.test(t) ? 'webm' : /ogg/.test(t) ? 'ogg' : 'm4a';
@@ -206,9 +213,7 @@ async function aStore(mode, fn) { const db = await adb(); return new Promise((re
 const aGet = id => aStore('readonly', s => s.get(id)).catch(() => null);
 const aPut = (id, blob) => aStore('readwrite', s => s.put(blob, id));
 const aDrop = id => aStore('readwrite', s => s.delete(id)).catch(() => {});
-const blob64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
-const repoBase = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
-const contentPath = p => `${repoBase()}/contents/${p.split('/').map(encodeURIComponent).join('/')}`;
+const audioPath = it => '/api/' + it.audio;
 
 /* recording */
 let rec = null;
@@ -283,12 +288,12 @@ function waveOf(lv) {
 }
 const fmtClock = s => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
 
-/* upload queue: blobs wait on this device until GitHub has them */
+/* upload queue: recordings wait on this device until the Mac has them */
 const aq = () => store.get('ws-aq', []);
 function queueAudio(id) { const q = aq(); if (!q.includes(id)) q.push(id); store.set('ws-aq', q); scheduleSync(800); flushAudio(); }
 let flushing = false;
 async function flushAudio() {
-  if (flushing || !cfg.token || !cfg.owner || !cfg.repo || !navigator.onLine) return;
+  if (flushing || !cfg.mac || !cfg.code) return;
   flushing = true;
   try {
     for (const id of aq()) {
@@ -296,24 +301,23 @@ async function flushAudio() {
       const done = () => store.set('ws-aq', aq().filter(x => x !== id));
       if (!it || !it.audio) { done(); continue; }
       const blob = await aGet(id); if (!blob) { done(); continue; }
-      const body = { message: 'Voice idea from dashboard', content: await blob64(blob) };
-      const w = await gh(contentPath(it.audio), { method: 'PUT', body: JSON.stringify(body) });
-      if (w.ok || w.status === 422) { done(); continue; }
+      const w = await mac(audioPath(it), { method: 'PUT', headers: { 'Content-Type': it.atype || blob.type || 'application/octet-stream' }, body: blob }, 120000);
+      if (w.ok) { done(); continue; }
       break;
     }
   } catch {} finally { flushing = false; }
 }
-window.addEventListener('online', () => flushAudio());
 
-/* playback: this device's copy first, then the file in the data repo */
+/* playback: this device's copy first, then the copy on the Mac */
 const aUrls = {};
 async function audioUrl(it) {
   if (aUrls[it.id]) return aUrls[it.id];
   let blob = await aGet(it.id);
   if (!blob) {
-    if (!cfg.token) throw new Error('Connect GitHub in Settings to play recordings from other devices');
-    const r = await fetch('https://api.github.com' + contentPath(it.audio), { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28', Authorization: 'Bearer ' + cfg.token } });
-    if (!r.ok) throw new Error(r.status === 404 ? 'That recording is not uploaded yet' : httpMsg(r));
+    if (!cfg.mac) throw new Error('Connect your Mac in Settings to play recordings from your other device');
+    let r;
+    try { r = await mac(audioPath(it), {}, 60000); } catch (e) { throw new Error(e instanceof Away ? 'This recording is on your Mac. It plays once you are on the same Wi-Fi' : e.message); }
+    if (!r.ok) throw new Error(r.status === 404 ? 'That recording has not reached your Mac yet' : 'Could not load that recording');
     blob = new Blob([await r.arrayBuffer()], { type: it.atype || 'audio/mp4' });
     aPut(it.id, blob).catch(() => {});
   }
@@ -333,51 +337,14 @@ async function togglePlay(id) {
     await a.play(); paintPlay();
   } catch (e) { playing = ''; player = null; paintPlay(); toast(e.message || 'Could not play that recording'); }
 }
-/* once a deleted voice idea is a day old, remove its file from the data repo too */
+/* once a deleted voice idea is a day old, remove its file from the Mac too */
 async function sweepAudio() {
-  if (!cfg.token || !navigator.onLine) return;
+  if (!cfg.mac || !cfg.code) return;
   for (const it of Object.values(D.ideas)) {
     if (!it.deleted || !it.audio || it.audioGone || now() - (it.updatedAt || 0) < DAY) continue;
-    try {
-      const r = await gh(contentPath(it.audio));
-      if (r.ok) { const j = await r.json(); const w = await gh(contentPath(it.audio), { method: 'DELETE', body: JSON.stringify({ message: 'Remove deleted voice idea', sha: j.sha }) }); if (!w.ok) continue; }
-      else if (r.status !== 404) continue;
-      patch('ideas', it.id, { audioGone: true }); aDrop(it.id);
-    } catch {}
+    try { const r = await mac(audioPath(it), { method: 'DELETE' }); if (!r.ok) continue; patch('ideas', it.id, { audioGone: true }); aDrop(it.id); } catch { return; }
   }
 }
-
-/* repo activity, read live from GitHub */
-const repoLoading = {};
-async function loadRepo(full, force) {
-  const c = repoCache[full];
-  if (!full || repoLoading[full] || (!force && c && now() - c.at < 10 * 60e3)) return;
-  repoLoading[full] = true; refreshRepoBox(full);
-  const toks = [...new Set([cfg.actToken, cfg.token, ''])];
-  let res = { at: now(), err: 'noaccess' };
-  try {
-    for (const t of toks) {
-      const r = await gh(`/repos/${full}`, {}, t);
-      if (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0') { res = { at: now(), err: 'rate' }; break; }
-      if (!r.ok) continue;
-      const repo = await r.json();
-      const [pr, is, cm] = await Promise.all([
-        gh(`/repos/${full}/pulls?state=open&per_page=20`, {}, t).then(x => x.ok ? x.json() : []),
-        gh(`/repos/${full}/issues?state=open&per_page=30`, {}, t).then(x => x.ok ? x.json() : []),
-        gh(`/repos/${full}/commits?per_page=4`, {}, t).then(x => x.ok ? x.json() : [])
-      ]);
-      res = {
-        at: now(), url: repo.html_url, private: repo.private, pushed: repo.pushed_at, branch: repo.default_branch, desc: repo.description || '',
-        prs: pr.map(x => ({ n: x.number, t: x.title, u: x.html_url, draft: x.draft })),
-        issues: is.filter(x => !x.pull_request).map(x => ({ n: x.number, t: x.title, u: x.html_url })),
-        commits: (Array.isArray(cm) ? cm : []).map(x => ({ m: (x.commit?.message || '').split('\n')[0], at: x.commit?.author?.date, u: x.html_url }))
-      };
-      break;
-    }
-  } catch { res = { at: now(), err: 'offline', ...(c && !c.err ? c : {}) }; }
-  repoLoading[full] = false; repoCache[full] = res; store.set('ws-repo', repoCache); refreshRepoBox(full);
-}
-function refreshRepoBox(full) { const el = $('#repo-box'); if (el && el.dataset.repo === full) el.innerHTML = repoInner(full); }
 
 
 /* ---------- events: local ones live in data.json, Google ones are read live and cached on this device ---------- */
@@ -730,7 +697,7 @@ function taskRow(s, showProject) {
 }
 const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
-const syncLabel = () => ({ local: 'Not set up', syncing: 'Syncing…', ok: 'Synced ' + ago(sync$.at), error: 'Sync problem', offline: 'Offline, saved here' }[sync$.state]);
+const syncLabel = () => !cfg.mac ? 'Not set up' : SYNC_TEXT()[sync$.state];
 
 /* ---------- views ---------- */
 function vHome() {
@@ -958,8 +925,7 @@ function vProject({ id }) {
   const p = id === INBOX ? { id: INBOX, name: 'Inbox', links: [] } : get('projects', id);
   if (!p) return `<div class="empty">This project doesn't exist or was deleted. <a href="#projects">Back to projects</a></div>`;
   const steps = projSteps(id), open = steps.filter(s => !s.done), done = steps.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  const rn = repoName(p.repo);
-  const links = [...(rn ? [{ t: rn.split('/')[1], u: 'https://github.com/' + rn }] : []), ...(p.links || [])].map(l => { const u = safeUrl(l.u); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${icon(linkIcon(u), 'li')}${esc(l.t || hostOf(u))}</a>` : ''; }).join('');
+  const links = (p.links || []).map(l => { const u = safeUrl(l.u); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${icon(linkIcon(u), 'li')}${esc(l.t || hostOf(u))}</a>` : ''; }).join('');
   const inbox = id === INBOX;
   return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Projects</a>${inbox ? '' : `<button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button>`}</div>
   ${inbox ? '<h1 class="ptitle">Inbox</h1><p class="muted small">To-dos that are not part of a project.</p>' : `<input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off">
@@ -969,20 +935,6 @@ function vProject({ id }) {
   <form class="line-add" data-form="step" data-id="${id}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a task" autocomplete="off"></form>
   ${done.length ? `<button class="sect fold" data-act="toggle-done" data-id="${id}"><span>${done.length} done</span><span>${ui.showDone[id] ? 'Hide' : 'Show'}</span></button>${ui.showDone[id] ? `<ul class="tasks">${done.map(s => taskRow(s)).join('')}</ul>` : ''}` : ''}`;
 }
-function repoInner(full) {
-  const c = repoCache[full], link = `https://github.com/${esc(full)}`;
-  if (!c) return `<p class="muted small">${repoLoading[full] ? 'Loading…' : 'Not loaded yet.'}</p>`;
-  if (c.err && !c.url) {
-    const why = { noaccess: 'Can\'t see this repo. If it\'s private, add an activity token in Settings.', rate: 'GitHub rate limit reached. Try again later.', offline: 'Offline right now.' }[c.err] || 'Could not load.';
-    return `<p class="muted small">${why}</p>`;
-  }
-  const li = (arr, f) => arr.length ? `<ul class="plain">${arr.map(f).join('')}</ul>` : '';
-  return `<p class="muted small">${plural(c.prs.length, 'open pull request')} · ${plural(c.issues.length, 'open issue')}${c.pushed ? ` · last push ${esc(ago(Date.parse(c.pushed)))}` : ''}</p>
-  ${li(c.prs, x => `<li><a href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener"><span class="muted">#${x.n}</span> ${esc(x.t)}</a>${x.draft ? ' <span class="muted small">draft</span>' : ''}</li>`)}
-  ${li(c.issues.slice(0, 8), x => `<li><a href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener"><span class="muted">#${x.n}</span> ${esc(x.t)}</a></li>`)}
-  <p class="small"><a href="${link}" target="_blank" rel="noopener">Open on GitHub</a></p>`;
-}
-
 /* ---------- sheet: task details, project details, quick add, add link ---------- */
 let sheet = null;
 let addPreset = null;
@@ -1012,15 +964,13 @@ function renderSheet() {
     <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button><button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
   } else if (kind === 'project') {
     const p = get('projects', id); if (!p) return closeSheet();
-    const b = f => `data-bind="projects|${id}|${f}"`, rn = repoName(p.repo);
+    const b = f => `data-bind="projects|${id}|${f}"`;
     el.innerHTML = `<div class="grab"></div><h3>Project details</h3>
     <label class="fld"><span>Group</span><select ${b('status')}>${opts(STATUSES, p.status)}</select></label>
     <label class="fld"><span>Area</span><input type="text" list="areas" ${b('area')} value="${esc(p.area)}" placeholder="Optional"><datalist id="areas">${allAreas().map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
-    <label class="fld"><span>Repo</span><input type="text" ${b('repo')} value="${esc(p.repo)}" placeholder="owner/name" autocomplete="off"></label>
     <div class="fld"><span>Pinned</span><button class="txt" data-act="pin" data-id="${id}">${p.pinned ? 'Yes, unpin' : 'No, pin to Home'}</button></div>
     ${(p.links || []).length ? `<div class="fld top"><span>Links</span><ul class="plain">${p.links.map((l, i) => `<li><span class="grow">${esc(l.t || hostOf(l.u))}</span><button class="ibtn sm" data-act="del-link" data-id="${id}" data-i="${i}" aria-label="Remove link">✕</button></li>`).join('')}</ul></div>` : ''}
     <textarea class="sh-notes ta" rows="2" ${b('notes')} placeholder="Notes about the project" aria-label="Project notes">${esc(p.notes)}</textarea>
-    ${rn ? `<details class="repo" data-repo-details="${esc(rn)}"><summary>Repo activity</summary><div id="repo-box" data-repo="${esc(rn)}">${repoInner(rn)}</div></details>` : ''}
     <div class="sh-acts"><button class="txt danger" data-act="del-project" data-id="${id}">Delete project</button><button class="txt" data-act="dup" data-id="${id}">Duplicate</button></div>`;
   } else if (kind === 'event') {
     const o = id ? findOcc(id) : null; if (id && !o) return closeSheet();
@@ -1109,8 +1059,23 @@ function gSettings() {
       <li>Copy the Client ID, paste it above, Save, then Connect Google.</li></ol>
       <p>Your calendar never goes through anyone else. The sign-in stays on this device and lasts about an hour, then the app asks for one tap.</p></details></section>`;
 }
+function syncSettings() {
+  const on = !!(cfg.mac && cfg.code), bad = sync$.state === 'error' || sync$.state === 'offline';
+  const msg = on && bad ? sync$.msg : '';
+  return `<details class="sec syncd"${!on || sync$.state === 'error' ? ' open' : ''}><summary><h2>Sync with your Mac</h2><span class="small muted" id="set-status">${esc(syncLabel())}</span></summary>
+    ${on ? `<p class="small muted">Your phone and computer meet on <b>${esc(macName())}</b> whenever they're on the same Wi-Fi. Nothing goes to the cloud.</p>
+    <p class="small ${sync$.state === 'error' ? 'late' : 'muted'}" id="set-msg"${msg ? '' : ' hidden'}>${esc(msg)}</p>
+    <div class="row"><button type="button" class="txt strong" data-act="sync-now">Sync now</button><button type="button" class="txt danger" data-act="mac-off">Disconnect</button></div>`
+    : `<p class="small muted">Your phone and computer sync through a small program on your Mac, over your own Wi-Fi. Nothing goes to the cloud.</p>
+    <form class="form" data-form="mac"><label>Sync link from your Mac<input type="text" name="l" placeholder="https://your-mac.local:8787/#ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></label>
+    <div class="row"><button class="txt strong">Connect</button></div></form>
+    <details class="note"><summary><b>Set up your Mac once</b></summary><ol>
+      <li>In Terminal: <code>git clone https://github.com/YamKabakov/dashboard.git ~/dashboard</code>, then <code>node ~/dashboard/sync/server.js setup</code></li>
+      <li>On iPhone, install the certificate it shows: AirDrop it, Settings › Profile Downloaded › Install, then turn it on in Settings › General › About › Certificate Trust Settings.</li>
+      <li>Paste the link it copies here, on each device.</li></ol></details>`}
+  </details>`;
+}
 function vSettings() {
-  const tokUrl = 'https://github.com/settings/personal-access-tokens/new';
   return `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>
   <div class="settings">
   ${gSettings()}
@@ -1119,15 +1084,7 @@ function vSettings() {
   <section class="sec"><div class="sec-h"><h2>Backup</h2></div><div class="row"><button class="txt" data-act="export">Export JSON</button><label class="txt">Import JSON<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></div></section>
   <section class="sec"><div class="sec-h"><h2>Install</h2></div><p class="note"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> Chrome menu, then Install app.<br><b>Computer:</b> in Chrome or Edge, click the install icon at the right end of the address bar. It works offline once opened.</p></section>
   <section class="sec"><div class="sec-h"><h2>Shortcuts</h2></div><p class="small muted"><b>/</b> search &nbsp; <b>a</b> add &nbsp; <b>n</b> new project &nbsp; <b>g h</b> home &nbsp; <b>g p</b> projects &nbsp; <b>g c</b> calendar &nbsp; <b>g i</b> ideas &nbsp; <b>g y</b> gym &nbsp; <b>m w d</b> month, week, day &nbsp; <b>← →</b> move in calendar &nbsp; <b>Esc</b> close</p></section>
-  <details class="sec syncd"${sync$.state === 'error' ? ' open' : ''}><summary><h2>Sync between devices</h2><span class="small muted" id="set-status">${esc(syncLabel())}</span></summary><p class="small muted">Keeps your phone and computer in step through your private data repo. It runs by itself.</p>
-    <form class="form" data-form="cfg">
-      <div class="two"><label>Owner<input type="text" name="owner" value="${esc(cfg.owner)}" autocomplete="off"></label><label>Data repo<input type="text" name="repo" value="${esc(cfg.repo)}" autocomplete="off"></label></div>
-      <label>Sync token<input type="password" name="token" value="${esc(cfg.token)}" placeholder="github_pat_…" autocomplete="off"></label>
-      <label>Activity token (optional, read-only, lets repo activity show private repos)<input type="password" name="actToken" value="${esc(cfg.actToken)}" placeholder="github_pat_…" autocomplete="off"></label>
-      <div class="row"><button class="txt strong">Save and sync</button><button type="button" class="txt" data-act="test">Test connection</button>${cfg.token ? '<button type="button" class="txt danger" data-act="forget-token">Remove tokens from this device</button>' : ''}</div>
-    </form>
-    <div class="note"><b>Make the sync token</b><ol><li>Open <a href="${tokUrl}" target="_blank" rel="noopener">GitHub fine-grained tokens</a>.</li><li>Repository access: Only select repositories, then pick <b>${esc(cfg.repo)}</b>.</li><li>Permissions: Contents, Read and write. Nothing else.</li><li>Generate, copy, paste above. Do this once per device.</li></ol>
-    <p>For the optional activity token: All repositories, read-only Issues, Pull requests and Metadata.</p></div></details>
+  ${syncSettings()}
   </div>`;
 }
 
@@ -1597,14 +1554,12 @@ document.addEventListener('click', e => {
     case 'g-auth': gAuth(!!a.dataset.first || !store.get('ws-gon', false)); break;
     case 'g-off': gDisconnect(); break;
     case 'clear-time': patch('steps', id, { time: '' }); renderSheet(); break;
-    case 'repo-refresh': loadRepo(a.dataset.r, true); break;
     case 'theme': cfg.theme = a.dataset.t; saveCfg(); setTheme(); renderView(); break;
-    case 'test': testConn(); break;
-    case 'forget-token': cfg.token = ''; cfg.actToken = ''; saveCfg(); setSync('local'); renderView(); toast('Tokens removed from this device'); break;
+    case 'sync-now': store.set('ws-sent', ''); sync(); break;
+    case 'mac-off': cfg.mac = ''; cfg.code = ''; cfg.rev = ''; saveCfg(); store.set('ws-sent', ''); setSync('local'); renderView(); toast('Disconnected. Everything stays saved on this device'); break;
     case 'export': { const blob = new Blob([JSON.stringify(toFile(D), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = `dashboard-${today()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); break; }
   }
 });
-document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.repoDetails && d.open) loadRepo(d.dataset.repoDetails); }, true);
 
 document.addEventListener('input', e => {
   const t = e.target;
@@ -1658,7 +1613,7 @@ document.addEventListener('submit', e => {
   if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next', first = (f.elements.f?.value || '').split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); closeSheet(); const p = newProject({ name: v('t'), status: st }); first.forEach(t => addStep(p.id, t)); if (first.length) changed(); go('#p/' + p.id); }
   if (kind === 'gy-new-ex' && ui.gyq) { const x = put('exercises', { id: uid(), name: ui.gyq.trim(), muscle: v('m') || 'Chest', kind: v('k') || 'w', createdAt: now() }); addExTo(f.dataset.id, x.id, !!f.dataset.r); }
   if (kind === 'qa-idea' && v('t')) { put('ideas', Object.assign({ id: uid(), text: v('t'), createdAt: now() }, v('n') ? { notes: f.elements.n.value.trim() } : {})); changed(); closeSheet(); toast('Idea saved'); }
-  if (kind === 'cfg') { for (const k of ['owner', 'repo', 'token', 'actToken']) cfg[k] = v(k); saveCfg(); repoCache = {}; store.set('ws-repo', {}); sync(); toast('Saved'); }
+  if (kind === 'mac') { const l = parseLink(v('l')); if (!l) return toast('That does not look like the sync link from your Mac'); Object.assign(cfg, l, { rev: '' }); saveCfg(); store.set('ws-sent', ''); renderView(); sync().then(() => toast(sync$.state === 'ok' ? `Connected to ${macName()}` : sync$.state === 'offline' ? `Saved. It syncs once ${macName()} is in reach` : sync$.msg || 'Sync problem')); }
 });
 async function saveEvent(f) {
   const v = n => (f.elements[n]?.value || '').trim(), key = f.dataset.k;
@@ -1768,18 +1723,6 @@ function swipeDelete(row) {
 const focusCalAdd = d => setTimeout(() => { const i = $(`form[data-form=cal-add][data-d="${d}"] input`); if (i) i.focus({ preventScroll: true }); }, 0);
 const focusForm = k => setTimeout(() => { const i = $(`form[data-form=${k}] input[name=t]`); if (i) i.focus(); }, 0);
 
-async function testConn() {
-  const s = $('#set-status'), f = $('form[data-form=cfg]');
-  const owner = f.elements.owner.value.trim(), repo = f.elements.repo.value.trim(), token = f.elements.token.value.trim();
-  if (!token) { s.textContent = 'Paste a token first.'; return; }
-  s.textContent = 'Checking…';
-  try {
-    const r = await gh(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {}, token);
-    if (!r.ok) { s.textContent = httpMsg(r); return; }
-    const j = await r.json();
-    s.textContent = j.permissions && !j.permissions.push ? 'Token can read but not write. Give it Contents: Read and write.' : 'Connected. Save to start syncing.';
-  } catch { s.textContent = 'Could not reach GitHub.'; }
-}
 async function importFile(file) {
   if (!file) return;
   try {
@@ -1854,8 +1797,8 @@ window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!sheet
 
 setTheme();
 render(true);
-setSync(cfg.token ? 'ok' : 'local');
-if (cfg.token) sync();
+setSync(cfg.mac ? 'ok' : 'local');
+if (cfg.mac) sync();
 setInterval(() => { if (sync$.state === 'ok') setSync('ok'); const v = route().v; if ((v === 'home' || v === 'calendar') && document.visibilityState === 'visible') renderIfIdle(); }, 30000);
 setInterval(() => { if (document.visibilityState === 'visible') gRefresh(); }, 5 * 60e3);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { gRefresh(); renderIfIdle(); } });
