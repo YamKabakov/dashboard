@@ -1110,22 +1110,22 @@ const choice = (act, key, list, cur) => `<span class="choice" role="group">${lis
 const unitChoice = () => choice('gy-unit', 'u', [['lb', 'lb'], ['kg', 'kg']], unit());
 const themeChoice = () => choice('theme', 't', [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']], cfg.theme);
 const copyBox = t => `<span class="cmd"><code>${esc(t)}</code><button type="button" class="cpy" data-act="copy" data-copy="${esc(t)}">Copy</button></span>`;
-const steps = list => `<ol class="steps">${list.map(x => `<li>${x}</li>`).join('')}</ol>`;
 const backupBtns = () => `<span class="sacts"><button type="button" data-act="export">Export</button><label>Import<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></span>`;
 const installLine = () => installed() ? '' : `<p class="shint">${icon('plus', 'ic')}<span>Install: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.</span></p>`;
 const keysLine = () => `<p class="skeys"><b>/</b> search <b>a</b> add <b>n</b> new project <b>g</b> then <b>h p c i y</b> to jump <b>m w d</b> calendar view <b>Esc</b> close</p>`;
 const setHead = () => `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>`;
 
 const SYNC_STEPS = () => [
-  `<b>On your Mac</b>, paste this in Terminal ${copyBox(SYNC_CMD)}`,
-  `<b>Trust your Mac.</b> AirDrop the certificate it shows to this phone, install it, then turn it on in General › About › Certificate Trust Settings.`,
-  `<b>Paste the sync link</b> it copied <form class="pastef" data-form="mac"><input type="text" name="l" placeholder="name.local:8787/#ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go" aria-label="Sync link"><button type="button" data-act="paste-link">Paste</button></form>`];
+  ['On your Mac, in Terminal', copyBox(SYNC_CMD)],
+  ['Trust your Mac', 'AirDrop the certificate it shows to this phone and install it. Then turn it on in General › About › Certificate Trust Settings.'],
+  ['Paste the sync link', `<form class="pastef" data-form="mac"><input type="text" name="l" placeholder="Sync link from your Mac" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go" aria-label="Sync link"><button type="button" data-act="paste-link">Paste</button></form>`]];
 const G_STEPS = () => [
-  `<b>Make a project</b> in <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> and turn on the <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Calendar API</a>.`,
-  `<b>Consent screen:</b> External, and add your Gmail as a test user.`,
-  `<b>Create a Web client</b> with this origin ${copyBox(location.origin)}`,
-  cfg.gClient ? `<b>Connect</b> <span class="sacts"><button type="button" class="strong" data-act="g-auth" data-first="1">Connect Google</button><button type="button" data-act="g-forget">Change Client ID</button></span>`
-    : `<b>Paste the Client ID</b> <form class="pastef" data-form="gcfg"><input type="text" name="gc" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Client ID"><button>Save</button></form>`];
+  ['Make a Google Cloud project', `Then turn on the <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Calendar API</a> for it. <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Open Google Cloud</a>`],
+  ['Set up the consent screen', 'External, and add your Gmail as a test user.'],
+  ['Create a Web client', `With this origin ${copyBox(location.origin)}`],
+  cfg.gClient ? ['Connect', `<span class="sacts"><button type="button" class="strong" data-act="g-auth" data-first="1">Connect Google</button><button type="button" data-act="g-forget">Change Client ID</button></span>`]
+    : ['Paste the Client ID', `<form class="pastef" data-form="gcfg"><input type="text" name="gc" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Client ID"><button>Save</button></form>`]];
+const steps = list => `<ol class="steps">${list.map(([h, b]) => `<li><b>${h}</b><div>${b}</div></li>`).join('')}</ol>`;
 
 function syncBody() {
   const s = stSync();
@@ -1165,9 +1165,9 @@ function setB() {
   const s = stSync(), g = stG(), st = SYNC_STEPS(), i = Math.min(setStep, st.length - 1);
   const sync = s.on
     ? `<div class="sb-card"><div class="sb-top">${sdot(s.tone)}<div><b>Mac sync</b><span class="small muted" id="set-status">${esc(s.line)}</span></div><button type="button" class="txt strong" data-act="sync-now">Sync now</button></div>
-       <p class="small muted">With ${esc(macName())} on the same Wi-Fi. <button type="button" class="txt danger sb-x" data-act="mac-off">Disconnect</button></p></div>`
+       <div class="sb-foot"><span class="small muted">With ${esc(macName())} on the same Wi-Fi</span><button type="button" class="sb-x" data-act="mac-off">Disconnect</button></div></div>`
     : `<div class="sb-card sb-guide"><div class="sb-top">${sdot('off')}<div><b>Set up Mac sync</b><span class="small muted">Step ${i + 1} of ${st.length}</span></div><span class="sb-prog">${st.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span></div>
-       <div class="sb-step">${st[i].replace(/^<b>([^<]+)<\/b>/, '<b class="sb-h">$1</b>')}</div>
+       <div class="sb-step"><b class="sb-h">${st[i][0]}</b>${st[i][1]}</div>
        <div class="sacts sb-nav">${i ? '<button type="button" data-act="b-step" data-d="-1">Back</button>' : '<span></span>'}${i < st.length - 1 ? '<button type="button" class="strong" data-act="b-step" data-d="1">Next</button>' : ''}</div></div>`;
   const gl = `<button type="button" class="sb-card sb-line" data-act="set-open" data-k="set-g">${sdot(g.tone)}<div><b>Google Calendar</b><span class="small muted">${esc(g.line)}</span></div>${g.on ? chv() : '<span class="txt strong">Set up</span>'}</button>`;
   return `${setHead()}<div class="settings sb">${sync}${gl}

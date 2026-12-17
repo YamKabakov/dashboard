@@ -16,6 +16,7 @@
   window.fetch = function (u, o) {
     u = String(u);
     if (u.indexOf(MAC) === 0) return Promise.resolve(o && o.method === 'POST' ? new Response(o.body, { status: 200, headers: { ETag: '"d1"' } }) : new Response(null, { status: 304 }));
+    if (u.indexOf('calendarList') >= 0) return Promise.resolve(new Response(JSON.stringify({ items: [{ id: 'p', summary: 'Yam', backgroundColor: '#2f6feb', primary: true, accessRole: 'owner' }, { id: 's', summary: 'GW classes', backgroundColor: '#1f9d55', accessRole: 'owner' }, { id: 'w', summary: 'Water polo', backgroundColor: '#e8710a', accessRole: 'owner' }] }), { status: 200 }));
     if (u.indexOf('googleapis.com') >= 0) return Promise.resolve(new Response('{"items":[]}', { status: 200 }));
     return f.apply(this, arguments);
   };
