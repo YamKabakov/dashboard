@@ -1073,7 +1073,7 @@ const copyBox = t => `<span class="cmd"><code>${esc(t).replace(/(\/+)/g, "$1<wbr
 const backupBtns = () => `<span class="sacts"><button type="button" data-act="export">Export</button><label>Import<input type="file" accept="application/json,.json" data-act-change="import" hidden></label></span>`;
 const installLine = () => installed() ? '' : `<p class="shint">${icon('plus', 'ic')}<span>Install: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.</span></p>`;
 const keysLine = () => `<p class="skeys"><b>/</b> search <b>a</b> add <b>n</b> new project <b>g</b> then <b>h p c i y</b> to jump <b>m w d</b> calendar view <b>Esc</b> close</p>`;
-const setHead = () => `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Home</a></div><div class="head"><h1>Settings</h1></div>`;
+const setHead = () => `<div class="pbar"><a class="backlink" href="#home">${icon('back')}Today</a></div><div class="head"><h1>Settings</h1></div>`;
 
 const SYNC_STEPS = () => [
   ['On your Mac, in Terminal', copyBox(SYNC_CMD)],
