@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gym game ideas</title>
+<meta name="claude:search" content="Phone mock-ups of fourteen ideas that turn a workout log into a game: record stamps, a ghost race against last session, a receipt, a scratch-off stamp, weekly seals, a stamp book, a muscle map, lifetime weight milestones and progress views. Each idea sits in its own phone frame with sample workouts, and some respond to taps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141414);--panel:light-dark(#f6f6f4,#1b1b1b);--ink:light-dark(#141414,#ededed);--ink2:light-dark(#555,#b8b8b8);--mute:light-dark(#9a9a9a,#7c7c7c);--line:light-dark(#ececec,#262626);--hov:light-dark(#f4f4f2,#1f1f1f);--faint:light-dark(#e6e6e6,#2e2e2e);--red:light-dark(#d23b2a,#ff7a6b);--up:light-dark(#1f9d55,#4cc985);
+--page:light-dark(#efefec,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+header.top{max-width:1240px;margin:0 auto;padding:40px 20px 8px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+header.top h1{font-size:46px;line-height:1.05;letter-spacing:-.03em;margin:0;font-weight:800}
+header.top p{margin:12px 0 0;color:var(--ink2);max-width:60ch}
+.pick{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px 20px}
+.pick b{display:block;font-size:13px;opacity:.7;font-weight:600;margin-bottom:4px}
+.pick p{margin:0;color:inherit;font-size:15.5px}
+.pick .nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pick .nums span{width:30px;height:30px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+section.grp{max-width:1240px;margin:0 auto;padding:30px 20px 8px}
+section.grp>h2{font-size:24px;letter-spacing:-.02em;margin:0 0 4px}
+section.grp>p{margin:0 0 18px;color:var(--ink2);font-size:15px}
+.row{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 22px;margin:0 -4px}
+.item{flex:none;width:360px;scroll-snap-align:start;display:flex;flex-direction:column}
+.cap{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 10px;margin-bottom:12px;min-height:66px}
+.cap .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;grid-row:span 2}
+.cap h3{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.3}
+.cap p{margin:2px 0 0;color:var(--ink2);font-size:14px;line-height:1.4}
+@media(max-width:700px){header.top{grid-template-columns:minmax(0,1fr);padding-top:26px}header.top h1{font-size:34px}.item{width:calc(100vw - 52px);max-width:360px}}
+
+/* phone */
+.ph{width:100%;max-width:360px;height:740px;background:var(--bg);border-radius:40px;box-shadow:0 0 0 1px var(--line),0 24px 50px -20px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column;position:relative;font-size:15px;line-height:1.5}
+.sb{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0;font-size:14px;font-weight:600}
+.sb i{width:64px;height:9px;border-radius:5px;background:var(--faint)}
+.scr{flex:1;overflow:hidden;padding:6px 18px 14px;position:relative}
+.tabs{flex:none;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--line);padding:8px 8px 20px;color:var(--mute)}
+.tabs span{display:grid;place-items:center;width:44px;height:38px}
+.tabs .on{color:var(--ink)}
+.tabs .add{width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--bg)}
+.ic{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tsw{display:flex;align-items:baseline;gap:16px;margin:2px 0 14px}
+.tsw b{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.tsw span{font-size:28px;font-weight:700;letter-spacing:-.02em;color:light-dark(#c4c4c4,#4e4e4e)}
+.pbar{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;font-size:15px}
+.pbar .bk{display:flex;align-items:center;gap:2px;color:var(--ink2)}
+.pbar .fin{font-weight:650}
+.wt{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.2}
+.stat{display:flex;gap:4px 14px;font-size:13px;color:var(--mute);margin:4px 0 10px;flex-wrap:wrap}
+.stat .clk{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat .clk::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:1px}
+.lbl{font-size:13px;color:var(--mute);font-weight:500;margin:0 0 6px}
+.mut{color:var(--mute)}.sm{font-size:12.5px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:650;font-size:15px}
+.btn.lt{background:var(--hov);color:var(--ink)}
+.play{position:absolute;right:14px;bottom:14px;z-index:5;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:650;border-radius:20px;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+
+/* stamps: the logo face on ink */
+.stp{--s:56px;--t:0deg;--c:var(--ink);--fc:var(--bg);width:var(--s);height:var(--s);flex:none;border-radius:50% 47% 52% 49%;background:var(--c);display:grid;place-items:center;position:relative;transform:rotate(var(--t))}
+.stp::after{content:"";position:absolute;inset:5.5%;border-radius:50%;border:max(1px,calc(var(--s)*.028)) solid var(--fc);opacity:.95}
+.stp .fc{width:74%;aspect-ratio:1;background:var(--fc);-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
+.stp.red{--c:var(--red);--fc:#fff}
+.stp.gold{--c:linear-gradient(135deg,#9c7219,#f0d27c 38%,#a77c1f 58%,#e3c062 82%,#9c7219);--fc:#fff}
+.stp.silver{--c:linear-gradient(135deg,#7c8087,#e4e6ea 40%,#8a8e95 62%,#d4d6db 85%,#7c8087);--fc:#fff}
+.stp.holo{--c:conic-gradient(from var(--hz,0deg),#ffb7cf,#b7e2ff,#c8ffd6,#fff1a6,#dcc4ff,#ffb7cf);--fc:#191919;animation:hz 6s linear infinite}
+@property --hz{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes hz{to{--hz:360deg}}
+.stp.gold,.stp.silver{overflow:hidden}
+.stp.gold::before,.stp.silver::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);background-size:250% 100%;animation:sh 3.5s ease-in-out infinite}
+@keyframes sh{0%,60%{background-position:130% 0}100%{background-position:-60% 0}}
+.stp.out{background:none;border:1.5px dashed light-dark(#d4d4d4,#444)}
+.stp.out::after{display:none}
+.stp.today{background:none;border:1.5px solid var(--ink2)}.stp.today::after{display:none}
+.slam{animation:slam .42s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes slam{0%{transform:scale(2.4) rotate(calc(var(--t) + 14deg));opacity:0}55%{opacity:1}100%{transform:scale(1) rotate(var(--t));opacity:1}}
+@media(prefers-reduced-motion:reduce){.slam,.stp.holo,.stp.gold::before,.stp.silver::before{animation:none}}
+
+/* rubber stamp text */
+.rub{display:inline-flex;flex-direction:column;align-items:center;border:2.5px solid var(--red);color:var(--red);border-radius:7px;padding:3px 9px 2px;font-weight:800;line-height:1.05;transform:rotate(var(--t,-8deg));filter:url(#rough);background:light-dark(rgba(255,255,255,.75),rgba(20,20,20,.75))}
+.rub small{font-size:9px;letter-spacing:.06em;font-weight:800}
+.rub b{font-size:15px;font-variant-numeric:tabular-nums}
+
+/* 1 beat it */
+.ex{margin-top:14px}
+.exh{display:flex;align-items:center;gap:10px}
+.exh b{font-size:17px;letter-spacing:-.01em}
+.meter{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.meter i{width:16px;height:5px;border-radius:3px;background:var(--faint)}
+.meter i.on{background:var(--ink)}
+.aim{font-size:12.5px;color:var(--ink2);margin:3px 0 6px;background:var(--hov);border-radius:9px;padding:6px 10px}
+.aim b{color:var(--ink)}
+.ch,.set{display:grid;grid-template-columns:26px minmax(0,1fr) 58px 50px 28px;gap:7px;align-items:center}
+.ch{font-size:10.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;padding:0 4px 3px}
+.ch span:nth-child(3),.ch span:nth-child(4){text-align:center}
+.set{padding:4px;border-radius:10px;position:relative}
+.set.on{background:var(--panel)}
+.sn{width:24px;height:24px;border-radius:7px;background:var(--hov);font-size:12px;font-weight:650;color:var(--ink2);display:grid;place-items:center}
+.set.beat .sn{background:var(--ink);color:var(--bg)}
+.prev{font-size:12.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.in{background:var(--hov);border-radius:8px;text-align:center;min-height:34px;display:grid;place-items:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.in.ph1{color:var(--mute);font-weight:500}
+.set.on .in{background:var(--bg)}
+.ck{width:24px;height:24px;border-radius:7px;border:1.6px solid var(--faint);display:grid;place-items:center;justify-self:end;color:var(--bg)}
+.ck.on{background:var(--ink);border-color:var(--ink)}
+.ck svg{width:13px;height:13px;stroke:currentColor;stroke-width:3;fill:none}
+.set .rub{position:absolute;right:38px;top:-6px;z-index:2}
+.tapme{outline:2px dashed var(--ink);outline-offset:2px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{outline-color:transparent}}
+
+/* 2 ghost */
+.ghost{border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin:6px 0 12px}
+.ghost .gh1{display:flex;justify-content:space-between;align-items:baseline}
+.ghost .gh1 b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ghost .gh1 span{font-size:12.5px;color:var(--mute)}
+.trk{position:relative;height:44px;margin:12px 4px 4px}
+.trk .ln{position:absolute;left:0;right:0;top:21px;height:2px;background:var(--faint);border-radius:2px}
+.trk .yl{position:absolute;left:0;top:21px;height:2px;background:var(--ink);border-radius:2px}
+.trk .fl{position:absolute;right:0;top:9px;width:2px;height:26px;background:repeating-linear-gradient(var(--ink) 0 3px,transparent 3px 6px)}
+.trk .mk{position:absolute;top:22px;transform:translate(-50%,-50%);transition:left .25s linear}
+.trk .gst{width:30px;height:30px;border-radius:50%;border:1.5px dashed var(--mute);display:grid;place-items:center;background:var(--bg)}
+.trk .gst i{width:72%;aspect-ratio:1;background:var(--mute);opacity:.6;-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
+.tk{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.gmsg{font-size:13px;margin-top:8px;color:var(--ink2)}
+.gmsg b{color:var(--ink)}
+.gwin{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:4}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+.mini span:last-child{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.mini.done span:first-child{color:var(--mute)}
+
+/* 3 receipt */
+.rcp-bg{background:var(--panel)}
+.paper{background:#fff;color:#1a1a1a;margin:6px 4px 0;padding:18px 16px 26px;font:500 11.5px/1.55 "JetBrains Mono",ui-monospace,monospace;position:relative;
+-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;box-shadow:0 1px 0 var(--line)}
+.paper .c{text-align:center}
+.paper .lg{width:30px;height:30px;margin:0 auto 6px;background:#1a1a1a;-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
+.paper hr{border:0;border-top:1.5px dashed #bbb;margin:9px 0}
+.paper .l{display:flex;justify-content:space-between;gap:8px}
+.paper .l span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paper .big{font-size:14px;font-weight:700}
+.paper .rs{position:absolute;right:14px;bottom:44px;--t:-12deg}
+.paper .rs .rub{--t:-12deg;border-color:#d23b2a;color:#d23b2a;background:rgba(255,255,255,.6)}
+.rbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+
+/* 4 scratch */
+.scratch{position:relative;width:236px;height:236px;margin:14px auto 10px;border-radius:24px;background:var(--panel);display:grid;place-items:center;overflow:hidden;touch-action:none}
+.scratch canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.odds{margin-top:6px}
+.odds div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.odds div span:last-child{color:var(--mute);font-size:12.5px}
+.rv{text-align:center;font-size:14px;min-height:42px}
+.rv b{font-size:17px;display:block;letter-spacing:-.01em}
+
+/* 5 seal the week */
+.pass{border:1px solid var(--line);border-radius:18px;padding:14px 14px 14px;position:relative;overflow:hidden}
+.pass .ph1{display:flex;justify-content:space-between;align-items:baseline}
+.pass .ph1 b{font-size:15px}
+.pass .ph1 span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:14px 0 10px}
+.day{display:flex;flex-direction:column;align-items:center;gap:6px}
+.day .stp{--s:38px}
+.day span{font-size:11px;color:var(--mute)}
+.day.td span{color:var(--ink);font-weight:700}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.seg i{height:6px;border-radius:3px;background:var(--faint)}.seg i.on{background:var(--ink)}
+.pass .hint{font-size:13px;margin-top:8px;color:var(--ink2)}
+.seal{position:absolute;inset:0;display:grid;place-items:center;background:light-dark(rgba(255,255,255,.55),rgba(20,20,20,.55));pointer-events:none}
+.bigseal{width:150px;height:150px;border-radius:50%;border:4px solid var(--ink);display:grid;place-items:center;text-align:center;transform:rotate(-10deg);filter:url(#rough);background:var(--bg);box-shadow:inset 0 0 0 5px var(--bg),inset 0 0 0 7px var(--ink)}
+.bigseal b{font-size:24px;display:block;letter-spacing:-.02em;line-height:1}
+.bigseal span{font-size:11px;font-weight:700}
+.chain{margin-top:18px}
+.chain .ch1{display:flex;align-items:baseline;gap:8px}
+.chain .ch1 b{font-size:32px;letter-spacing:-.03em;line-height:1}
+.chain .ch1 span{color:var(--mute);font-size:13.5px}
+.wks{display:flex;gap:6px;margin-top:10px;align-items:center}
+.wk{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-size:10.5px;font-weight:700;transform:rotate(var(--t,0deg))}
+.wk.e{border:1.5px dashed light-dark(#d4d4d4,#444);color:var(--mute)}
+.wk.f{background:var(--ink);color:var(--bg)}
+.lnk{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:12px 14px;border-radius:14px;background:var(--hov);font-size:14.5px}
+.lnk .stps{display:flex}
+.lnk .stps .stp{--s:26px;margin-left:-7px;box-shadow:0 0 0 2px var(--hov)}
+
+/* 6 stamp book */
+.bkf{display:flex;gap:16px;font-size:14px;color:var(--mute);margin:0 0 12px}
+.bkf b{color:var(--ink);border-bottom:2px solid var(--ink)}
+.book{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+.bi{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.bi .nm{font-size:12px;font-weight:600;line-height:1.25}
+.bi .pg{font-size:11px;color:var(--mute);line-height:1.25}
+.sp{width:76px;height:76px;position:relative;display:grid;place-items:center}
+.sp svg.rt{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.shp{width:76px;height:76px;display:grid;place-items:center;background:var(--ink);color:var(--bg);transform:rotate(var(--t,0deg))}
+.shp .fc{width:46%;aspect-ratio:1;background:var(--bg);-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
+.oct{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.hex{clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)}
+.sq{border-radius:10px;-webkit-mask:radial-gradient(circle 4px at 4px 4px,#0000 98%,#000) -4px -4px/10.5px 10.5px;mask:radial-gradient(circle 4px at 4px 4px,#0000 98%,#000) -4px -4px/10.5px 10.5px}
+.shp.gold{background:linear-gradient(135deg,#9c7219,#f0d27c 38%,#a77c1f 58%,#e3c062 82%,#9c7219)}
+.shp.red{background:var(--red)}
+.lock{width:68px;height:68px;border-radius:50%;border:1.5px dashed light-dark(#cfcfcf,#444);display:grid;place-items:center;color:var(--mute);font-size:20px;font-weight:700;position:relative}
+.lock .pr{position:absolute;inset:-4px;width:76px;height:76px;transform:rotate(-90deg)}
+.lock .pr circle{fill:none;stroke-width:3}
+.ringt{font:700 7.4px Inter,sans-serif;letter-spacing:.09em;fill:var(--bg)}
+
+/* 7 body */
+.body{display:block;width:100%;height:auto;margin:4px 0 6px}
+.body .m{stroke:var(--ink2);stroke-width:1;fill:var(--ink)}
+.body .hd{fill:none;stroke:var(--ink2);stroke-width:1.2}
+.body text{font-size:9px;fill:var(--mute);text-anchor:middle}
+.mus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin-top:4px}
+.mus div{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:13px;align-items:center;gap:0 6px}
+.mus div i{grid-column:1/-1;height:4px;border-radius:2px;background:var(--faint);margin-top:4px;position:relative;overflow:hidden}
+.mus div i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--ink)}
+.mus div span:nth-child(2){color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.next{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.next b{font-size:16px}
+
+/* 8 lift the world */
+.tot b{font-size:38px;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;font-weight:800}
+.tot span{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.whale{display:block;width:100%;height:auto;margin:10px 0 4px}
+.whale .o{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.whale .f{fill:var(--ink)}
+.cur{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.cur b{font-size:16px}
+.bar{height:6px;border-radius:3px;background:var(--faint);margin:8px 0 4px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:3px}
+.lad{margin-top:12px}
+.lad div{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px;align-items:center}
+.lad div span:last-child{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
+.lad .dn span:nth-child(2){color:var(--mute)}
+.lad .tick{width:16px;height:16px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.lad .tick svg{width:9px;height:9px;stroke:var(--bg);stroke-width:3.4;fill:none}
+.lad .op{width:16px;height:16px;border-radius:50%;border:1.5px dashed light-dark(#cfcfcf,#444)}
+.lad .nw{font-weight:650}
+
+/* 9 year */
+.yr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-top:8px}
+.mo b{font-size:11.5px;font-weight:600;display:block;margin-bottom:4px}
+.mo .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2.5px}
+.mo .g i{aspect-ratio:1;border-radius:50%;background:var(--faint);transform:scale(.55)}
+.mo .g i.x{visibility:hidden}
+.mo .g i.k{background:var(--ink);transform:scale(1) rotate(var(--t))}
+.mo .g i.r{background:var(--red);transform:scale(1)}
+.mo .g i.gd{background:linear-gradient(135deg,#9c7219,#f0d27c,#a77c1f);transform:scale(1)}
+.mo .g i.fu{background:none;box-shadow:inset 0 0 0 1px var(--faint);transform:scale(.55)}
+.ysum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 6px}
+.ysum div{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}
+.ysum b{font-size:20px;color:var(--ink);letter-spacing:-.02em}
+
+/* 10 strength score */
+.score{border-radius:20px;background:var(--ink);color:var(--bg);padding:16px 16px 14px;position:relative;overflow:hidden}
+.score .k{font-size:13px;opacity:.65}
+.score .v{display:flex;align-items:baseline;gap:10px}
+.score .v b{font-size:54px;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums;font-weight:800}
+.score .v span{font-size:14px;font-weight:650;color:light-dark(#7ee2a8,#1f9d55)}
+.score svg{display:block;width:100%;height:56px;margin-top:6px}
+.score .lv{display:flex;justify-content:space-between;font-size:12.5px;opacity:.75;margin-top:6px}
+.score .lb{height:5px;border-radius:3px;background:rgba(127,127,127,.35);margin-top:6px;overflow:hidden}
+.score .lb i{display:block;height:100%;background:var(--bg);border-radius:3px}
+.parts{margin-top:14px}
+.parts .stack{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.parts .stack i{display:block;height:100%}
+.parts .pr{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.parts .pr i{width:10px;height:10px;border-radius:3px}
+.parts .pr b{font-variant-numeric:tabular-nums;font-weight:650}
+.parts .pr span:last-child{color:var(--up);font-size:12.5px;font-weight:650;width:34px;text-align:right}
+
+/* 11 plate club */
+.lift{padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.lift .l1{display:flex;justify-content:space-between;align-items:baseline}
+.lift .l1 b{font-size:16px}
+.lift .l1 span{font-size:13px;color:var(--mute)}
+.lift .l1 span b{font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.bb{display:block;width:100%;height:auto;margin:4px 0 2px}
+.bb .bar{fill:var(--mute)}
+.lift .l2{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--ink2);gap:8px}
+.club{font-size:11px;font-weight:700;border:1.5px solid var(--ink);border-radius:20px;padding:1px 8px;white-space:nowrap}
+.lift .pbar2{height:4px;border-radius:2px;background:var(--faint);margin-top:6px;overflow:hidden}
+.lift .pbar2 i{display:block;height:100%;background:var(--ink)}
+
+/* 12 one line */
+.sel{display:flex;justify-content:space-between;align-items:center;background:var(--hov);border-radius:12px;padding:10px 14px;font-weight:650;font-size:17px}
+.sel svg{width:16px;height:16px;stroke:var(--mute);stroke-width:2;fill:none}
+.sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.sum3 div{display:flex;flex-direction:column;font-size:12px;color:var(--mute);line-height:1.3}
+.sum3 b{font-size:19px;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.sum3 b.up{color:var(--up)}
+.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart .gl{stroke:var(--line)}
+.chart text{font-size:10.5px;fill:var(--mute);font-variant-numeric:tabular-nums}
+.chart .ml{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.chart .pj{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-dasharray:3 5;stroke-linecap:round}
+.chart .md{fill:var(--ink);stroke:var(--bg);stroke-width:2}
+.chart .sd{fill:var(--mute);opacity:.35}
+.chart .tg{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.chart .tl{fill:var(--ink);font-weight:700;font-size:11.5px}
+.note{font-size:13px;color:var(--ink2);margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--hov)}
+.note b{color:var(--ink)}
+
+/* 13 records board */
+.rec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.rc{border-radius:12px;background:var(--hov);padding:8px 9px 7px;display:flex;flex-direction:column;min-height:74px;position:relative}
+.rc small{font-size:11px;color:var(--mute);font-weight:600}
+.rc b{font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.rc span{font-size:10.5px;color:var(--mute)}
+.rc.new{background:none;box-shadow:inset 0 0 0 2px var(--red)}
+.rc.new small,.rc.new span{color:var(--red)}
+.rc.new::after{content:"NEW";position:absolute;right:7px;top:7px;font-size:9px;font-weight:800;color:#fff;background:var(--red);border-radius:5px;padding:1px 4px}
+.rc.open{background:none;box-shadow:inset 0 0 0 1.5px var(--faint);border-radius:12px}
+.rc.open b{color:var(--mute);font-size:15px;font-weight:600;margin-top:3px}
+.rc.tg{background:var(--ink);color:var(--bg)}.rc.tg small,.rc.tg span{color:inherit;opacity:.7}
+.rech{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+.rech b{font-size:15px}.rech span{font-size:12.5px;color:var(--mute)}
+
+/* 14 you vs you */
+.segc{display:grid;grid-template-columns:repeat(3,1fr);background:var(--hov);border-radius:11px;padding:3px;font-size:13px;margin-bottom:12px}
+.segc span{text-align:center;padding:6px 0;border-radius:9px;color:var(--mute);font-weight:600}
+.segc span.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.vs{padding:9px 0 10px;border-bottom:1px solid var(--line)}
+.vs .v1{display:flex;justify-content:space-between;font-size:14px;align-items:baseline}
+.vs .v1 span{color:var(--up);font-weight:700;font-size:13px}
+.vs .db{position:relative;height:22px;margin-top:4px}
+.vs .db .tr{position:absolute;left:0;right:0;top:10px;height:2px;background:var(--faint)}
+.vs .db .sg{position:absolute;top:9px;height:4px;background:var(--ink);border-radius:2px}
+.vs .db .a,.vs .db .b{position:absolute;top:11px;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%}
+.vs .db .a{background:var(--bg);box-shadow:inset 0 0 0 2px var(--mute)}
+.vs .db .b{background:var(--ink)}
+.vs .db em{position:absolute;top:-3px;font-style:normal;font-size:11.5px;font-variant-numeric:tabular-nums;transform:translateX(-50%)}
+.vs .db em.ea{color:var(--mute)}.vs .db em.eb{font-weight:700}
+.vs .dbw{padding:0 18px}
+footer{max-width:1240px;margin:0 auto;padding:12px 20px 60px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></svg>
+<header class="top">
+  <div>
+    <h1>Make the gym hard to skip</h1>
+    <p>Fourteen ideas for Gym and Data, each on a phone with made-up workouts. Black buttons and dashed boxes respond to taps. Pick the numbers you want and I'll build those.</p>
+  </div>
+  <div class="pick"><b>My pick</b><p>These make one loop: beat last time while you lift, get a receipt and scratch your stamp when you finish, fill the week, and watch one number climb.</p><div class="nums"><span>1</span><span>3</span><span>4</span><span>5</span><span>6</span><span>10</span><span>11</span><span>13</span></div></div>
+</header>
+<main id="m"></main>
+<footer>All workouts, weights and dates here are made up for the demo.</footer>
+<script>
+{
+const $ = s => document.querySelector(s);
+const IC = {
+  gym: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  projects: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M15 18l-6-6 6-6"/>', down: '<path d="M6 9l6 6 6-6"/>'
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24">${IC[k]}</svg>`;
+const tick = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const tabs = `<nav class="tabs"><span>${ic('home')}</span><span>${ic('projects')}</span><span class="add">${ic('plus')}</span><span>${ic('calendar')}</span><span class="on">${ic('gym')}</span></nav>`;
+const phone = (inner, o = {}) => `<div class="ph${o.cls ? ' ' + o.cls : ''}" id="${o.id || ''}"><div class="sb"><span>9:41</span><i></i></div><div class="scr">${inner}</div>${o.tabs === false ? '' : tabs}</div>`;
+const stp = (k = '', s = 56, t = 0, extra = '') => `<span class="stp ${k} ${extra}" style="--s:${s}px;--t:${t}deg"><i class="fc"></i></span>`;
+const fmt = n => n.toLocaleString('en-US');
+
+/* ---------- 1 beat last time ---------- */
+const setRow = (n, prev, w, r, st) => `<div class="set${st ? ' on' : ''}${st === 'beat' || st === 'pr' ? ' beat' : ''}"><span class="sn">${st === 'beat' || st === 'pr' ? '↑' : n}</span><span class="prev">${prev}</span><span class="in${st ? '' : ' ph1'}">${w}</span><span class="in${st ? '' : ' ph1'}">${r}</span><span class="ck${st ? ' on' : ''}">${tick}</span>${st === 'pr' ? `<span class="rub"><small>RECORD</small><b>${w} × ${r}</b></span>` : ''}</div>`;
+const s1 = () => phone(`
+<div class="pbar"><span class="bk">${ic('back')}Gym</span><span class="fin">Finish</span></div>
+<h2 class="wt">Push</h2>
+<div class="stat"><span class="clk">32:10</span><span>Started 6:12 PM</span><span>8 of 12 sets</span></div>
+<div class="ex">
+ <div class="exh"><b>Bench press</b><span class="meter" id="m1"><i class="on"></i><i class="on"></i><i></i><span>2 of 3 beaten</span></span></div>
+ <div class="aim">Beat <b>185 × 8</b>: aim for <b>185 × 9</b> or <b>190 × 8</b></div>
+ <div class="ch"><span>Set</span><span>Last time</span><span>lb</span><span>Reps</span><span></span></div>
+ ${setRow(1, '185 × 8', 190, 8, 'beat')}
+ ${setRow(2, '185 × 8', 190, 9, 'pr')}
+ <div class="set" id="r1"><span class="sn">3</span><span class="prev">185 × 7</span><span class="in ph1">195</span><span class="in ph1">8</span><button class="ck tapme" id="c1" aria-label="Tick set 3">${tick}</button></div>
+</div>
+<div class="ex">
+ <div class="exh"><b>Overhead press</b><span class="meter"><i></i><i></i><i></i><span>0 of 3</span></span></div>
+ <div class="aim">Beat <b>120 × 6</b>: aim for <b>120 × 7</b> or <b>125 × 6</b></div>
+ <div class="ch"><span>Set</span><span>Last time</span><span>lb</span><span>Reps</span><span></span></div>
+ ${setRow(1, '120 × 6', 125, 6)}
+ ${setRow(2, '120 × 6', 125, 6)}
+</div>`, { id: 'p1' });
+
+/* ---------- 2 ghost race ---------- */
+const s2 = () => phone(`
+<div class="pbar"><span class="bk">${ic('back')}Gym</span><span class="fin">Finish</span></div>
+<h2 class="wt">Pull</h2>
+<div class="stat"><span class="clk" id="gclk">31:00</span><span>9 of 15 sets</span></div>
+<div class="ghost">
+ <div class="gh1"><b id="gv">5,120 lb</b><span id="gs">vs last Pull, Dec 12</span></div>
+ <div class="trk"><div class="ln"></div><div class="yl" id="gyl"></div><div class="fl"></div>
+  <span class="mk" id="gg" style="left:52%"><span class="gst"><i></i></span></span>
+  <span class="mk" id="gy" style="left:61%">${stp('', 30, -6)}</span></div>
+ <div class="tk"><span>0</span><span>Last Pull: 8,420 lb</span></div>
+ <div class="gmsg" id="gm"><b>340 lb ahead</b> of your ghost at 31 min. It moved 4,780 lb by now.</div>
+</div>
+<div class="mini done"><span>Pull-up</span><span>4 sets</span></div>
+<div class="mini done"><span>Barbell row</span><span>3 sets</span></div>
+<div class="mini"><span>Lat pulldown</span><span>1 of 3</span></div>
+<div class="mini"><span>Face pull</span><span>0 of 3</span></div>
+<div class="mini"><span>Hammer curl</span><span>0 of 3</span></div>
+<div class="gwin" id="gwin"></div>
+<button class="play" id="gplay">Play the race</button>`, { id: 'p2' });
+
+/* ---------- 3 receipt ---------- */
+const s3 = () => phone(`
+<div class="paper">
+ <i class="lg"></i>
+ <div class="c"><b>PUSH · WORKOUT #118</b><br>WED DEC 16 2026 · 6:12 PM</div>
+ <hr>
+ <div class="l"><span>BENCH PRESS 3×</span><span>3,420</span></div>
+ <div class="l"><span>OVERHEAD PRESS 3×</span><span>2,250</span></div>
+ <div class="l"><span>INCLINE DB PRESS 3×</span><span>2,040</span></div>
+ <div class="l"><span>LATERAL RAISE 4×</span><span>1,500</span></div>
+ <div class="l"><span>TRICEPS PUSHDOWN 3×</span><span>2,160</span></div>
+ <hr>
+ <div class="l big"><span>TOTAL MOVED</span><span>11,370 LB</span></div>
+ <div class="l"><span>VS LAST PUSH</span><span>+6.2%</span></div>
+ <div class="l"><span>TIME</span><span>58:12</span></div>
+ <div class="l"><span>SETS</span><span>16</span></div>
+ <hr>
+ <div class="l"><span>RECORDS</span><span>2</span></div>
+ <div class="l"><span>&nbsp;BENCH 195 × 8</span><span>NEW</span></div>
+ <div class="l"><span>&nbsp;OHP 125 × 7</span><span>NEW</span></div>
+ <div class="l"><span>GHOST</span><span>BEATEN</span></div>
+ <hr>
+ <div class="c">THANK YOU<br>COME AGAIN FRIDAY: PULL</div>
+ <span class="rs"><span class="rub"><small>RECORD</small><b>DAY</b></span></span>
+</div>
+<div class="rbtns"><span class="btn lt">Save image</span><span class="btn">Scratch your stamp</span></div>`, { tabs: false, cls: 'rcp-bg' });
+
+/* ---------- 4 scratch ---------- */
+const s4 = () => phone(`
+<h2 class="wt" style="text-align:center;margin-top:8px">Today's stamp</h2>
+<p class="mut sm" style="text-align:center;margin:2px 0 0">Scratch it off with your finger</p>
+<div class="scratch" id="sc">${stp('gold', 168, -8)}<canvas id="scv" width="472" height="472" aria-label="Scratch area"></canvas></div>
+<div class="rv" id="rv"><span class="mut">Records and beaten ghosts raise your odds</span></div>
+<div class="odds">
+ <div>${stp('', 26, -6)}<span>Ink</span><span>most days</span></div>
+ <div>${stp('red', 26, 5)}<span>Red</span><span>you set a record</span></div>
+ <div>${stp('silver', 26, -4)}<span>Silver</span><span>you beat your ghost</span></div>
+ <div>${stp('gold', 26, 7)}<span>Gold</span><span>3 records, or a sealed week</span></div>
+ <div>${stp('holo', 26, -5)}<span>Holo</span><span>1 in 50, any day</span></div>
+</div>`, { tabs: false });
+
+/* ---------- 5 seal the week ---------- */
+const DAYS = [['Sun', 13, 'k', -9], ['Mon', 14, 'red', 6], ['Tue', 15, '', 0], ['Wed', 16, 'gold', -4], ['Thu', 17, 'td', 0], ['Fri', 18, 'fu', 0], ['Sat', 19, 'fu', 0]];
+const dayHtml = d => `<div class="day${d[2] === 'td' ? ' td' : ''}">${d[2] === 'k' ? stp('', 38, d[3]) : d[2] === 'red' || d[2] === 'gold' ? stp(d[2], 38, d[3]) : d[2] === 'td' ? `<button class="stp today tapme" id="tdy" style="--s:38px" aria-label="Stamp today"></button>` : `<span class="stp out" style="--s:38px"></span>`}<span>${d[0]} ${d[1]}</span></div>`;
+const wks = n => [...Array(8)].map((_, i) => i < n ? `<span class="wk f" style="--t:${[-8, 6, -3, 9, -6, 4, -9, 5][i]}deg">${44 + i}</span>` : `<span class="wk e">${44 + i}</span>`).join('');
+const s5 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<div class="pass" id="pass">
+ <div class="ph1"><b>Week 51 · Dec 13 to 19</b><span id="wc">3 of 4</span></div>
+ <div class="days">${DAYS.map(dayHtml).join('')}</div>
+ <div class="seg" id="seg"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+ <div class="hint" id="wh">One more workout seals the week.</div>
+</div>
+<div class="chain"><div class="ch1"><b id="cn">6</b><span>sealed weeks in a row</span></div><div class="wks" id="wks">${wks(6)}</div></div>
+<div class="lnk"><span>Stamp book <b>23 of 40</b></span><span class="stps">${stp('gold', 26, -6)}${stp('red', 26, 4)}${stp('holo', 26, -3)}</span></div>
+<div class="lnk"><span>Your goal: <b>4 workouts a week</b></span><span class="mut sm">Change</span></div>`, { id: 'p5' });
+
+/* ---------- 6 stamp book ---------- */
+const ring = (txt, id) => `<svg class="rt" viewBox="0 0 76 76"><defs><path id="${id}" d="M38 38m-29 0a29 29 0 1 1 58 0a29 29 0 1 1-58 0"/></defs><text class="ringt"><textPath href="#${id}" startOffset="0">${txt}</textPath></text></svg>`;
+const lockP = (p, lbl) => `<span class="lock"><svg class="pr" viewBox="0 0 76 76"><circle cx="38" cy="38" r="35" stroke="var(--faint)"/><circle cx="38" cy="38" r="35" stroke="var(--ink)" stroke-dasharray="${(p * 2.2).toFixed(1)} 300" stroke-linecap="round"/></svg>${lbl}</span>`;
+const BOOK = [
+  [`<span class="sp">${stp('', 76, -6)}${ring('100 WORKOUTS · 100 WORKOUTS · ', 'r1')}</span>`, '100 workouts', 'Nov 30'],
+  [`<span class="shp oct" style="--t:5deg"><i class="fc"></i></span>`, 'Early bird', 'Before 7 AM'],
+  [`<span class="shp hex red" style="--t:-4deg"><i class="fc"></i></span>`, '10,000 lb day', 'Oct 21'],
+  [`<span class="shp sq gold" style="--t:3deg"><i class="fc"></i></span>`, 'Two-plate bench', '225 lb, Dec 2'],
+  [stp('holo', 70, 6), 'Holo', '1 in 50, Nov 8'],
+  [`<span class="sp">${stp('silver', 76, 4)}${ring('GHOST BUSTER · GHOST BUSTER · ', 'r2')}</span>`, 'Ghost buster', '5 ghosts in a row'],
+  [lockP(60, '3/5'), 'Iron week', '6 workouts in a week'],
+  [lockP(41, '41%'), 'Million pounds', '410,880 of 1,000,000'],
+  [lockP(80, '8/10'), 'Season one', '10 sealed weeks'],
+  [lockP(25, '?'), 'Hidden', 'Keep lifting'],
+  [lockP(0, '?'), 'Hidden', 'Keep lifting'],
+  [lockP(90, '9/10'), 'Pull-up 15', '13 reps best']
+];
+const s6 = () => phone(`
+<div class="pbar"><span class="bk">${ic('back')}Data</span><span></span></div>
+<h2 class="wt">Stamp book</h2>
+<div class="stat"><span>23 of 40 collected</span><span>3 this month</span></div>
+<div class="bkf"><b>All</b><span>Earned</span><span>Closest</span></div>
+<div class="book">${BOOK.map(b => `<div class="bi">${b[0]}<span class="nm">${b[1]}</span><span class="pg">${b[2]}</span></div>`).join('')}</div>`);
+
+/* ---------- 7 ink the body ---------- */
+const L = { Chest: 1, Shoulders: .7, Arms: .55, Back: .8, Core: .25, Legs: .15 };
+const R = (x, y, w, h, rx, m) => `<rect class="m" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill-opacity="${L[m]}"/>`;
+const E = (cx, cy, rx, ry, m) => `<ellipse class="m" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill-opacity="${L[m]}"/>`;
+const P = (d, m) => `<path class="m" d="${d}" fill-opacity="${L[m]}"/>`;
+const front = (o) => `<g transform="translate(${o} 0)"><circle class="hd" cx="70" cy="20" r="13"/>${E(43, 55, 11, 10, 'Shoulders')}${E(97, 55, 11, 10, 'Shoulders')}${R(47, 46, 22, 25, 8, 'Chest')}${R(71, 46, 22, 25, 8, 'Chest')}${[0, 1, 2].map(i => R(58.5, 75 + i * 14, 10.5, 12, 3, 'Core') + R(71, 75 + i * 14, 10.5, 12, 3, 'Core')).join('')}${R(28, 66, 12, 30, 6, 'Arms')}${R(100, 66, 12, 30, 6, 'Arms')}${R(24, 100, 11, 30, 5.5, 'Arms')}${R(105, 100, 11, 30, 5.5, 'Arms')}${R(50, 122, 18, 56, 9, 'Legs')}${R(72, 122, 18, 56, 9, 'Legs')}${R(52, 186, 14, 48, 7, 'Legs')}${R(74, 186, 14, 48, 7, 'Legs')}<text x="70" y="252">Front</text></g>`;
+const back = (o) => `<g transform="translate(${o} 0)"><circle class="hd" cx="70" cy="20" r="13"/>${P('M56 38h28l13 12H43z', 'Back')}${E(42, 57, 10, 9, 'Shoulders')}${E(98, 57, 10, 9, 'Shoulders')}${P('M47 53h21v46l-15-7c-5-11-6-24-6-39z', 'Back')}${P('M93 53H72v46l15-7c5-11 6-24 6-39z', 'Back')}${R(59, 98, 22, 18, 5, 'Back')}${R(28, 66, 12, 30, 6, 'Arms')}${R(100, 66, 12, 30, 6, 'Arms')}${R(24, 100, 11, 30, 5.5, 'Arms')}${R(105, 100, 11, 30, 5.5, 'Arms')}${E(59.5, 130, 11, 12, 'Legs')}${E(80.5, 130, 11, 12, 'Legs')}${R(50, 144, 18, 38, 9, 'Legs')}${R(72, 144, 18, 38, 9, 'Legs')}${R(52, 188, 14, 46, 7, 'Legs')}${R(74, 188, 14, 46, 7, 'Legs')}<text x="70" y="252">Back</text></g>`;
+const MUS = [['Chest', 10, 'full'], ['Back', 8, ''], ['Shoulders', 7, ''], ['Arms', 6, ''], ['Core', 2, ''], ['Legs', 2, 'Mon']];
+const s7 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<p class="lbl">This week's ink · 10 sets fills a muscle</p>
+<svg class="body" viewBox="0 0 290 258">${front(0)}${back(150)}</svg>
+<div class="mus">${MUS.map(m => `<div><span>${m[0]}</span><span>${m[1]}/10</span><i style="--w:${m[1] * 10}%"></i></div>`).join('')}</div>
+<div class="next"><span>Coldest: Legs, last trained Monday</span><b>Start Legs</b></div>`);
+
+/* ---------- 8 lift the world ---------- */
+const WH = 'M18 58C18 40 56 30 106 31c62 2 112 13 142 24l16-6c8-10 18-17 30-19-6 11-12 20-18 26 6 6 12 15 18 27-12-2-22-9-30-18l-16 0c-40 14-98 22-148 20-38-2-82-8-82-27z';
+const s8 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<div class="tot"><b>287,400 lb</b><span>moved since you started on Sep 2</span></div>
+<svg class="whale" viewBox="0 0 300 112"><defs><clipPath id="wc"><rect x="0" y="${(14 + 80 * (1 - .958)).toFixed(1)}" width="300" height="112"/></clipPath><clipPath id="ws"><path d="${WH}"/></clipPath></defs>
+<path class="f" d="${WH}" clip-path="url(#wc)" opacity=".92"/>
+<path class="o" d="${WH}"/><path class="o" d="M96 84c4 11 14 17 28 19-6-7-11-12-12-17"/><circle cx="46" cy="55" r="2" fill="var(--bg)"/><path d="M22 66c22 5 48 6 70 3" class="o" stroke="var(--bg)" clip-path="url(#ws)" opacity=".6"/></svg>
+<div class="cur"><span>Lifting a <b>blue whale</b></span><span class="mut">300,000 lb</span></div>
+<div class="bar"><i style="width:95.8%"></i></div>
+<p class="sm" style="margin:2px 0 0"><b>12,600 lb to go.</b> <span class="mut">About one Legs day.</span></p>
+<div class="lad">
+ ${[['Grand piano', '1,000'], ['Pickup truck', '5,000'], ['T. rex', '18,000'], ['School bus', '30,000'], ['Boeing 737', '91,000']].map(x => `<div class="dn"><span class="tick">${tick}</span><span>${x[0]}</span><span>${x[1]} lb</span></div>`).join('')}
+ <div><span class="op"></span><span class="nw">Blue whale</span><span>300,000 lb</span></div>
+ <div><span class="op"></span><span>Statue of Liberty</span><span>450,000 lb</span></div>
+ <div><span class="op"></span><span>Space station</span><span>925,000 lb</span></div>
+</div>`);
+
+/* ---------- 9 year of stamps ---------- */
+function month(y, m, seed) {
+  const first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(); let h = '';
+  for (let i = 0; i < first; i++) h += '<i class="x"></i>';
+  for (let d = 1; d <= n; d++) {
+    const dt = new Date(y, m, d), wd = dt.getDay(), fut = y === 2026 && (m > 11 || (m === 11 && d > 16)), r = ((d * 7 + m * 13 + seed) % 11);
+    let c = '';
+    if (fut) c = 'fu'; else if (m >= 8 && [1, 2, 4, 5].includes(wd) && r !== 3) c = r === 7 ? 'r' : r === 9 && d % 3 === 0 ? 'gd' : 'k';
+    h += `<i class="${c}" style="--t:${(r - 5) * 3}deg"></i>`;
+  }
+  return h;
+}
+const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const s9 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<p class="lbl">2026</p>
+<div class="ysum"><div><b>118</b>workouts</div><div><b>14</b>records</div><div><b>4.0</b>a week since Sep</div></div>
+<div class="yr">${MN.map((n, i) => `<div class="mo"><b>${n}</b><div class="g">${month(2026, i, 3)}</div></div>`).join('')}</div>`);
+
+/* ---------- 10 strength score ---------- */
+const SC = [930, 936, 941, 948, 952, 958, 963, 961, 970, 979, 984, 990, 996, 1003, 1009, 1012, 1021];
+const spark = () => { const w = 300, h = 56, lo = 920, hi = 1030; const pts = SC.map((v, i) => [i / (SC.length - 1) * w, h - 4 - (v - lo) / (hi - lo) * (h - 10)]); return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="M${pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${pts.at(-1)[0] - 3}" cy="${pts.at(-1)[1]}" r="4" fill="currentColor"/></svg>`; };
+const PARTS = [['Deadlift', 362, '#141414', 9], ['Squat', 287, '#555', 18], ['Bench press', 231, '#9a9a9a', 12], ['Overhead press', 141, '#cfcfcf', 3]];
+const s10 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<div class="score"><span class="k">Strength score</span><div class="v"><b>1,021</b><span>+42 in 30 days</span></div>${spark()}<div class="lv"><span>Level 10</span><span>79 to level 11</span></div><div class="lb"><i style="width:21%"></i></div></div>
+<div class="parts"><p class="lbl">Your estimated max on 4 lifts, added up</p><div class="stack">${PARTS.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
+${PARTS.map(p => `<div class="pr"><i style="background:${p[2]}"></i><span>${p[0]}</span><b>${p[1]}</b><span>+${p[3]}</span></div>`).join('')}</div>
+<p class="sm mut" style="margin:10px 0 0">You choose the lifts. Body weight moves can count reps instead.</p>`);
+
+/* ---------- 11 plate club ---------- */
+function barbell(max) {
+  const W = 300, H = 74, cy = 37; let per = Math.floor(((max - 45) / 2) / 2.5) * 2.5; const plates = [];
+  for (const p of [45, 25, 10, 5, 2.5]) while (per >= p) { plates.push(p); per -= p; }
+  const dim = { 45: [9, 64, 'var(--ink)'], 25: [8, 48, 'var(--ink2)'], 10: [6, 34, 'var(--mute)'], 5: [5, 26, 'var(--mute)'], 2.5: [4, 20, 'var(--mute)'] };
+  let g = `<rect x="4" y="${cy - 2}" width="${W - 8}" height="4" rx="2" fill="var(--mute)" opacity=".55"/><rect x="4" y="${cy - 3.5}" width="78" height="7" rx="3" fill="var(--mute)" opacity=".75"/><rect x="${W - 82}" y="${cy - 3.5}" width="78" height="7" rx="3" fill="var(--mute)" opacity=".75"/><rect x="80" y="${cy - 9}" width="6" height="18" rx="2" fill="var(--ink2)"/><rect x="${W - 86}" y="${cy - 9}" width="6" height="18" rx="2" fill="var(--ink2)"/>`;
+  let xl = 79, xr = W - 79;
+  for (const p of plates) { const [w, h, c] = dim[p]; xl -= w + 1.5; g += `<rect x="${xl}" y="${cy - h / 2}" width="${w}" height="${h}" rx="2" fill="${c}"/>`; g += `<rect x="${xr + 1.5}" y="${cy - h / 2}" width="${w}" height="${h}" rx="2" fill="${c}"/>`; xr += w + 1.5; }
+  return `<svg class="bb" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+const MIL = [135, 225, 315, 405, 495];
+const LIFTS = [['Bench press', 231], ['Squat', 287], ['Deadlift', 362], ['Overhead press', 141]];
+const s11 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<p class="lbl">Plate club · your estimated max, loaded on the bar</p>
+${LIFTS.map(([n, m]) => { const i = MIL.filter(x => x <= m).length, prev = MIL[i - 1] || 45, nxt = MIL[i]; return `<div class="lift"><div class="l1"><b>${n}</b><span>est. max <b>${m} lb</b></span></div>${barbell(m)}<div class="l2"><span class="club">${['No', 'One', 'Two', 'Three', 'Four'][i]}-plate club</span><span>${nxt - m} lb to ${['one', 'two', 'three', 'four', 'five'][i]} plates (${nxt})</span></div><div class="pbar2"><i style="width:${((m - prev) / (nxt - prev) * 100).toFixed(0)}%"></i></div></div>`; }).join('')}`);
+
+/* ---------- 12 one line per lift ---------- */
+function e1chart() {
+  const W = 320, H = 210, Lp = 34, Rp = 12, T = 16, B = 24;
+  const pts = [[0, 198], [4, 201], [7, 205], [11, 204], [14, 209], [18, 213], [21, 212], [25, 218], [28, 221], [32, 220], [35, 226], [39, 229], [42, 231]];
+  const sets = pts.flatMap(([d, v]) => [[d, v - 6 - (d % 5)], [d, v - 11 + (d % 3)]]);
+  const x = d => Lp + d / 70 * (W - Lp - Rp), y = v => T + (1 - (v - 180) / (260 - 180)) * (H - T - B);
+  let g = ''; for (let v = 180; v <= 260; v += 20) g += `<line class="gl" x1="${Lp}" x2="${W - Rp}" y1="${y(v)}" y2="${y(v)}"/><text x="${Lp - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
+  [['Nov 5', 0], ['Dec 17', 42], ['Jan 26', 70]].forEach(([t, d], i) => g += `<text x="${x(d)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}">${t}</text>`);
+  g += sets.map(([d, v]) => `<circle class="sd" cx="${x(d).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6"/>`).join('');
+  g += `<path class="ml" d="M${pts.map(([d, v]) => x(d).toFixed(1) + ' ' + y(v).toFixed(1)).join('L')}"/>`;
+  g += `<path class="pj" d="M${x(42)} ${y(231)}L${x(67)} ${y(250)}"/>`;
+  g += pts.map(([d, v]) => `<circle class="md" cx="${x(d).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.4"/>`).join('');
+  g += `<circle class="tg" cx="${x(67)}" cy="${y(250)}" r="6"/><text class="tl" x="${x(67) - 10}" y="${y(250) - 10}" text-anchor="end">250 by Jan 23</text><text class="tl" x="${x(42)}" y="${y(231) + 18}" text-anchor="middle">231</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+const s12 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<div class="sel"><span>Bench press</span><svg viewBox="0 0 24 24"><path d="${'M6 9l6 6 6-6'}"/></svg></div>
+<div class="sum3"><div><b>231 lb</b>est. max now</div><div><b class="up">+33 lb</b>in 6 weeks</div><div><b>5.5 lb</b>a week</div></div>
+${e1chart()}
+<div class="note">Every set counts, whatever the reps: <b>195 × 8</b> and <b>215 × 4</b> both say you could lift about <b>231 once</b>. Grey dots are your other sets.</div>
+<div class="note" style="margin-top:8px">Your goal is <b>250 lb</b>. At this pace you get there around <b>Jan 23</b>.</div>`);
+
+/* ---------- 13 records board ---------- */
+const RC = [[1, 225, 'Dec 2'], [2, 215, 'Nov 20'], [3, 210, 'Dec 9', 'new'], [4, 215, 'Dec 16', 'new'], [5, 205, 'Nov 27'], [6, 200, 'Dec 14', 'new'], [7, 195, 'Dec 12'], [8, 195, 'Dec 16', 'tg'], [9, 185, 'Nov 18'], [10, 175, 'Oct 30'], [11, 0, 'try 170'], [12, 155, 'Oct 9']];
+const s13 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<div class="sel"><span>Bench press records</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="rech"><b>3 new this month</b><span>11 of 12 rep counts set</span></div>
+<div class="rec">${RC.map(([r, w, d, c]) => `<div class="rc${w ? '' : ' open'}${c ? ' ' + c : ''}"><small>${r} ${r === 1 ? 'rep' : 'reps'}</small><b>${w ? w : 'Open'}</b><span>${c === 'tg' ? "Today's target" : d}</span></div>`).join('')}</div>
+<div class="note" style="margin-top:12px">Tap a record to make it today's target. The 8-rep record is set for this workout: <b>beat 195 × 8</b>.</div>`);
+
+/* ---------- 14 you vs you ---------- */
+const VS = [['Bench est. max', 198, 231, ' lb'], ['Squat est. max', 245, 287, ' lb'], ['Deadlift est. max', 330, 362, ' lb'], ['Pull-ups, best set', 8, 13, ''], ['Workouts a week', 2.6, 4.0, ''], ['Sets a week', 38, 61, '']];
+const s14 = () => phone(`
+<div class="tsw"><span>Gym</span><b>Data</b></div>
+<div class="segc"><span>30 days</span><span class="on">90 days</span><span>Since start</span></div>
+<p class="lbl">You on Sep 18 vs you today</p>
+${VS.map(([n, a, b, u]) => { const lo = Math.min(a, b) * .8, hi = Math.max(a, b) * 1.08, p = v => ((v - lo) / (hi - lo) * 100).toFixed(1); const d = b - a; return `<div class="vs"><div class="v1"><span style="color:var(--ink);font-weight:500">${n}</span><span>+${Number.isInteger(d) ? d : d.toFixed(1)}${u}</span></div><div class="dbw"><div class="db"><i class="tr"></i><i class="sg" style="left:${p(a)}%;width:${p(b) - p(a)}%"></i><i class="a" style="left:${p(a)}%"></i><i class="b" style="left:${p(b)}%"></i><em class="ea" style="left:${p(a)}%;top:-6px;transform:translate(-50%,-100%)">${a}</em><em class="eb" style="left:${p(b)}%;top:-6px;transform:translate(-50%,-100%)">${b}</em></div></div></div>`; }).join('')}`);
+
+/* ---------- page ---------- */
+const GROUPS = [
+  ['While you lift', 'The workout page turns each set into something to win.', [
+    [1, 'Beat last time', 'Every exercise shows the number to beat. Beaten sets turn black, and a record slams a red stamp on the row. Tick set 3.', s1],
+    [2, 'Race your ghost', "Your last session of the same routine races you, pound for pound, minute by minute. Pass it and it's beaten.", s2]]],
+  ['When you finish', 'Finishing gives you something to hold.', [
+    [3, 'Workout receipt', 'A printed receipt of the session: weight moved, change from last time, records, and when to come back. Save it as a picture.', s3],
+    [4, 'Scratch your stamp', "Each workout's stamp is a scratch card. Better sessions raise the odds of red, silver, gold and the rare holo. Scratch it.", s4]]],
+  ['Week after week', 'Coming back keeps paying off.', [
+    [5, 'Seal the week', 'Your stamp card gets a weekly goal. Hit it and the week is sealed; sealed weeks chain. Tap Thursday.', s5],
+    [6, 'Stamp book', 'Special stamps for milestones, in their own shapes, with progress toward the locked ones and a few hidden.', s6],
+    [7, 'Ink the body', "Every set inks the muscle it works. 10 sets a week fills it in, so you see what's cold and what to train next.", s7],
+    [8, 'Lift the world', 'Every pound you have ever moved adds up, climbing from a grand piano to a blue whale to the space station.', s8],
+    [9, 'Year of stamps', 'The whole year as tiny stamps, one month per block, with records in red and gold days in gold.', s9]]],
+  ['Seeing improvement', 'Progress you can read in one second.', [
+    [10, 'Strength score', 'One number that only goes up when you get stronger: your estimated max on your main lifts, added up, with levels.', s10],
+    [11, 'Plate club', 'Your estimated max drawn as a loaded barbell, and how far you are from the next plate on each side.', s11],
+    [12, 'One line per lift', 'Instead of one graph per rep count, every set turns into an estimated max, so one line shows the trend and where it lands next.', s12],
+    [13, 'Records board', 'Your best weight at every rep count, from 1 to 12. New ones glow red, open ones are free records. Tap one to aim for it.', s13],
+    [14, 'You vs you', 'You today next to you 30 or 90 days ago, lift by lift, plus how often and how much you train.', s14]]]
+];
+$('#m').innerHTML = GROUPS.map(([h, p, items]) => `<section class="grp"><h2>${h}</h2><p>${p}</p><div class="row">${items.map(([n, t, d, f]) => `<div class="item" id="i${n}"><div class="cap"><span class="n">${n}</span><h3>${t}</h3><p>${d}</p></div>${f()}</div>`).join('')}</div></section>`).join('');
+
+/* 1: tick set 3 -> record stamp */
+$('#c1').addEventListener('click', e => {
+  const r = $('#r1'); if (r.classList.contains('on')) return;
+  r.classList.add('on', 'beat'); r.querySelector('.sn').textContent = '↑';
+  r.querySelectorAll('.in').forEach(x => x.classList.remove('ph1'));
+  const c = $('#c1'); c.classList.add('on'); c.classList.remove('tapme');
+  r.insertAdjacentHTML('beforeend', '<span class="rub slam" style="--t:7deg"><small>RECORD</small><b>195 × 8</b></span>');
+  $('#m1').innerHTML = '<i class="on"></i><i class="on"></i><i class="on"></i><span style="color:var(--ink);font-weight:650">All 3 beaten</span>';
+});
+
+/* 2: ghost race */
+let gT = 0;
+$('#gplay').addEventListener('click', () => {
+  clearInterval(gT); $('#gwin').innerHTML = ''; let t = 0; const ghost = m => 8420 * Math.min(1, m / 56) ** 1.05, you = m => 8420 * 1.07 * Math.min(1, m / 52) ** 1.25;
+  gT = setInterval(() => {
+    t += 1; const m = t, g = ghost(m), y = you(m), mx = 8420 * 1.1;
+    $('#gg').style.left = (g / mx * 100) + '%'; $('#gy').style.left = (y / mx * 100) + '%'; $('#gyl').style.width = (y / mx * 100) + '%';
+    $('#gv').textContent = fmt(Math.round(y / 10) * 10) + ' lb'; $('#gclk').textContent = m + ':00';
+    const d = Math.round((y - g) / 10) * 10;
+    $('#gm').innerHTML = y >= 8420 ? `<b>Ghost beaten.</b> You moved ${fmt(Math.round(y / 10) * 10)} lb, ${fmt(Math.round((y - 8420) / 10) * 10)} more than last Pull.` : d >= 0 ? `<b>${fmt(d)} lb ahead</b> of your ghost at ${m} min.` : `<b>${fmt(-d)} lb behind</b> your ghost at ${m} min. Keep going.`;
+    if (m >= 54) { clearInterval(gT); $('#gwin').innerHTML = '<span class="rub slam" style="--t:-9deg;font-size:15px;padding:6px 14px"><small>GHOST</small><b style="font-size:22px">BEATEN</b></span>'; }
+  }, 90);
+});
+
+/* 4: scratch card */
+{
+  const cv = $('#scv'), x = cv.getContext('2d');
+  const paint = () => { const g = x.createLinearGradient(0, 0, 472, 472); g.addColorStop(0, '#b9bcc2'); g.addColorStop(.5, '#e7e9ec'); g.addColorStop(1, '#a6a9b0'); x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(0, 0, 472, 472); x.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 900; i++) x.fillRect(Math.random() * 472, Math.random() * 472, 2, 2); x.fillStyle = '#6d7077'; x.font = '700 34px Inter, sans-serif'; x.textAlign = 'center'; x.fillText('Scratch', 236, 246); x.font = '500 22px Inter, sans-serif'; x.fillText('to reveal', 236, 280); };
+  paint(); let down = false, done = false;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 472, (e.clientY - r.top) / r.height * 472]; };
+  const scr = e => { if (!down || done) return; const [px, py] = pos(e); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(px, py, 34, 0, 7); x.fill(); };
+  const check = () => { const d = x.getImageData(0, 0, 472, 472).data; let c = 0; for (let i = 3; i < d.length; i += 64) if (d[i] === 0) c++; if (c / (d.length / 64) > .5 && !done) { done = true; cv.style.transition = 'opacity .4s'; cv.style.opacity = 0; $('#rv').innerHTML = '<b>Gold</b>Your 4th gold. It went into your stamp book.'; $('#sc .stp').classList.add('slam'); } };
+  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); scr(e); });
+  cv.addEventListener('pointermove', scr);
+  cv.addEventListener('pointerup', () => { down = false; check(); });
+}
+
+/* 5: stamp Thursday -> seal the week */
+$('#tdy').addEventListener('click', () => {
+  const b = $('#tdy'); if (b.dataset.done) return; b.dataset.done = 1;
+  b.outerHTML = '<span class="stp slam" style="--s:38px;--t:7deg"><i class="fc"></i></span>';
+  $('#seg').innerHTML = '<i class="on"></i>'.repeat(4); $('#wc').textContent = '4 of 4';
+  setTimeout(() => { $('#pass').insertAdjacentHTML('beforeend', '<div class="seal"><div class="bigseal slam" style="--t:-10deg"><div><span>WEEK 51</span><b>SEALED</b><span>7 IN A ROW</span></div></div></div>'); $('#wh').textContent = 'Week sealed. Your gold odds are up for Friday.'; $('#cn').textContent = '7'; $('#wks').innerHTML = wks(7); }, 450);
+});
+}
+</script>
+</body>
+</html>
