@@ -121,6 +121,9 @@ section.grp>p{margin:0 0 18px;color:var(--ink2);font-size:15px}
 .lock .pr{position:absolute;inset:-4px;width:76px;height:76px;transform:rotate(-90deg)}
 .lock .pr circle{fill:none;stroke-width:3}
 .ringt{font:700 7.4px Inter,sans-serif;letter-spacing:.09em;fill:var(--bg)}
+.lock.lp{border:none}
+.lock.lp .pr{inset:0;width:68px;height:68px}
+.lock.lp .pr .tk{stroke:light-dark(#cfcfcf,#444);stroke-width:1.5;stroke-dasharray:4 3.4}
 footer{max-width:1240px;margin:0 auto;padding:12px 20px 60px;color:var(--mute);font-size:13px}
 header.top .pick p{color:inherit}
 .aim{font-size:12.5px;color:var(--ink2);margin:2px 0 6px}
@@ -365,18 +368,25 @@ body{font-size:15px}
 .cbar .ic{width:16px;height:16px}
 .pkd .day{cursor:pointer}
 .pkd .day.pk .stp,.pkd .day.pk .slot{outline:2px solid var(--ink);outline-offset:2px;border-radius:50%}
-.car{user-select:none;-webkit-user-select:none;cursor:grab;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scroll-padding:0 18px;scrollbar-width:none}
+.car{user-select:none;-webkit-user-select:none;cursor:grab;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -18px 0;padding:0 24px;scroll-padding:0 24px;scrollbar-width:none}
 .car::-webkit-scrollbar{display:none}
-.rc{flex:none;width:262px;scroll-snap-align:start;border-radius:24px;background:var(--soft);padding:14px 10px 12px 18px;display:grid;grid-template-columns:minmax(0,1fr) 112px;align-content:center;min-height:124px}
-.rc h3{font-size:26px;font-weight:800;letter-spacing:-.025em;margin:2px 0 0;line-height:1.1}
-.rc p{margin:4px 0 0;font-size:13.5px;color:#6a6a66;font-weight:500}
-.rc .td3{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
-.rc .td3 i{width:7px;height:7px;border-radius:50%;background:var(--red)}
-.rc .mini{grid-column:2;grid-row:1/5;width:112px;align-self:center}
+.rc{flex:none;width:100%;scroll-snap-align:center;border-radius:24px;background:var(--soft);padding:16px 8px 14px 18px;display:grid;grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:auto 1fr;column-gap:4px;min-height:168px;box-sizing:border-box}
+.rc .rh{grid-column:1}
+.rc h3{font-size:27px;font-weight:800;letter-spacing:-.025em;margin:0;line-height:1.1}
+.rc p{margin:3px 0 0;font-size:13.5px;color:#6a6a66;font-weight:500}
 .rc h3 .dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:7px;vertical-align:middle;position:relative;top:-3px}
+.rc .rx{grid-column:1;align-self:end;display:grid;gap:3px;text-align:left;padding:0;margin-top:12px;font:inherit;color:var(--ink);background:none;border:0;cursor:pointer}
+.rc .rx span{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px;border-left:2px solid #d6d6d2;line-height:1.35}
+.rc .rx .more{border-left-color:transparent;font-size:13px;font-weight:600;color:#6a6a66;display:flex;align-items:center;gap:2px;margin-top:1px}
+.rc .rx .more .ic{width:14px;height:14px}
+.rc .mini{grid-column:2;grid-row:1/3;width:128px;align-self:center}
 #bd9{width:84%;margin:0 auto}
-.rc.nw{background:none;box-shadow:inset 0 0 0 1.5px #d4d4d0;grid-template-columns:1fr}
-.rc.nw .ic{width:26px;height:26px;margin-bottom:10px}
+.rc.nw{background:none;box-shadow:inset 0 0 0 1.5px #d4d4d0;grid-template-columns:1fr 1fr;grid-template-rows:1fr;padding:0;column-gap:0}
+.rc.nw button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:0 18px;background:none;border:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.rc.nw button+button{border-left:1.5px solid #e2e2de}
+.rc.nw .ic{width:24px;height:24px;margin-bottom:8px}
+.rc.nw b{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.rc.nw span{font-size:12.5px;color:#6a6a66;font-weight:500}
 .mini .sil{fill:#e2e2de}
 .mini .mm{fill:var(--ink);stroke:var(--soft);stroke-width:1.6}
 .dt2{display:flex;gap:6px;justify-content:center;margin:12px 0 12px}
@@ -447,11 +457,22 @@ const week = (vals, id) => `<div class="days">${vals.map((v, i) => cell(v, i, id
 
 /* 1 gym page */
 const LEGS = [['Squat', '3 × 6'], ['Romanian deadlift', '3 × 8'], ['Leg press', '3 × 10'], ['Walking lunge', '2 × 12'], ['Leg curl', '3 × 12'], ['Calf raise', '3 × 15']];
-const sheet1 = `<div class="ov" id="ov1"><div class="shx"><div class="grab"></div><div class="shh"><div><b>Legs</b><span>6 exercises · 17 sets</span></div><button id="cl1" aria-label="Close">${ic('x')}</button></div>${LEGS.map((e, i) => `<div class="exr"><i>${i + 1}</i><b>${e[0]}</b><span>${e[1]}</span></div>`).join('')}<button class="btn lt" style="margin-top:14px">Edit routine</button></div></div>`;
+const RT = {
+  Legs: LEGS,
+  Push: [['Bench press', '3 × 5'], ['Incline dumbbell', '3 × 8'], ['Shoulder press', '3 × 8'], ['Cable fly', '3 × 12'], ['Triceps pushdown', '3 × 12']],
+  Pull: [['Pull-up', '3 × 8'], ['Barbell row', '3 × 6'], ['Lat pulldown', '3 × 10'], ['Face pull', '3 × 15'], ['Curl', '3 × 12']],
+  Upper: [['Bench press', '3 × 5'], ['Pull-up', '3 × 8'], ['Shoulder press', '3 × 8'], ['Seated row', '3 × 10'], ['Incline dumbbell', '3 × 10'], ['Curl', '2 × 12'], ['Triceps pushdown', '2 × 12']]
+};
+const RN = Object.keys(RT);
+const setsOf = n => RT[n].reduce((t, e) => t + +e[1].split(' ')[0], 0);
+const sheetRows = n => RT[n].map((e, i) => `<div class="exr"><i>${i + 1}</i><b>${e[0]}</b><span>${e[1]}</span></div>`).join('');
+const sheet1 = `<div class="ov" id="ov1"><div class="shx"><div class="grab"></div><div class="shh"><div><b id="shT">Legs</b><span id="shS">6 exercises · ${setsOf('Legs')} sets</span></div><button id="cl1" aria-label="Close">${ic('x')}</button></div><div id="shL">${sheetRows('Legs')}</div><button class="btn lt" style="margin-top:14px">Edit routine</button></div></div>`;
+const rcard = (n, i) => `<div class="rc"><div class="rh"><h3>${n}${i ? '' : '<i class="dt" title="Planned today"></i>'}</h3><p>${RT[n].length} exercises</p></div><button class="rx" data-n="${n}">${RT[n].slice(0, 3).map(e => `<span>${e[0]}</span>`).join('')}<span class="more">+${RT[n].length - 3} more${ic('chev')}</span></button>${mini(MINI[n])}</div>`;
 const s1 = () => phone(`
-${tsw('gym')}
-<div class="nx"><h3>Legs</h3><button class="exn tapme2" id="exo1">6 exercises${ic('chev')}</button><button class="btn">Start Legs</button><div class="aft">Last time <b>Mon, Dec 7</b></div></div>
-<div class="acts"><button>${ic('swap')}Switch</button><button>${ic('bolt')}Custom</button><button>${ic('calendar')}Plan week</button><button>${ic('listplus')}New routine</button></div>
+<div class="tbar">${tsw('gym')}<div class="hic"><button aria-label="Plan week">${ic('calendar')}</button></div></div>
+<div class="car" id="carD">${RN.map(rcard).join('')}<div class="rc nw"><button>${ic('bolt')}<b>Custom</b><span>Pick as you go</span></button><button>${ic('listplus')}<b>New routine</b><span>Save one you repeat</span></button></div></div>
+<div class="dt2" id="dtD">${[0, 1, 2, 3, 4].map(i => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+<button class="btn" id="bD">Start Legs</button>
 <div class="hr"></div>
 <div class="rowh"><b>This week</b><span><b>3</b> of 4 planned</span></div>
 ${week(['k', 'silver', 'rest', 'red', 'tdL', 'rest', 'rest'])}`, { over: sheet1 });
@@ -505,7 +526,7 @@ ${week(['k', 'silver', 'rest', 'red', 'tdL', 'rest', 'rest'], 'td5')}
 
 /* 6 stamp book */
 const ring = (txt, id) => `<svg class="rt" viewBox="0 0 76 76"><defs><path id="${id}" d="M38 38m-29 0a29 29 0 1 1 58 0a29 29 0 1 1-58 0"/></defs><text class="ringt"><textPath href="#${id}">${txt}</textPath></text></svg>`;
-const lockP = (p, lbl) => `<span class="lock"><svg class="pr" viewBox="0 0 76 76"><circle cx="38" cy="38" r="35" stroke="var(--faint)"/><circle cx="38" cy="38" r="35" stroke="var(--ink)" stroke-dasharray="${(p * 2.2).toFixed(1)} 300" stroke-linecap="round"/></svg>${lbl}</span>`;
+const lockP = (p, lbl) => `<span class="lock lp"><svg class="pr" viewBox="0 0 68 68"><circle cx="34" cy="34" r="33" class="tk"/><circle cx="34" cy="34" r="33" stroke="var(--ink)" stroke-width="3" stroke-dasharray="${(p * 2.073).toFixed(1)} 300" stroke-linecap="round"/></svg>${lbl}</span>`;
 const badge = (t, inner) => `<span class="bdg" style="--t:${t}deg"><svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg></span>`;
 const BOOK = [
   [stp('gold', 76, -6), 'Week sealed', '× 48, last Dec 12'],
@@ -564,31 +585,31 @@ const P = (m, d) => `<path class="m" data-m="${m}" d="${d}"/>`;
 const RR = (m, x, y, w, h, rx) => `<rect class="m" data-m="${m}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
 /* each side drawn once, then mirrored around x = 70 */
 const both = h => `${h}<g transform="matrix(-1 0 0 1 140 0)">${h}</g>`;
-const SIL = both(`<path class="sil" d="M70 31H64.5C64 36 62 39 57 41C49 43 40 44 35 49C30 54 28.5 62 28 70C26.5 80 25.5 90 24.5 100C23 112 21.5 123 21 133C20.5 139 21 144 23.5 148C26.5 150 29 147 29.5 141C31 130 33 119 36 109C38 101 40 92 42 83L43.5 77C44.5 91 45.5 104 46.5 116C45.5 129 46 150 48 170C49.5 186 49.5 200 50.5 214C51 225 51.5 233 52.5 239C52.5 243 56 245 62 244.5C64.5 243 64.5 240 64.5 236C65.5 221 66.5 206 66.5 192C67.5 176 68.5 158 69.5 140L70 131Z"/>`) + '<circle class="sil" cx="70" cy="18.5" r="12.5"/>';
+const SIL = both(`<path class="sil" d="M70 30H62C62 35 60 38 55 40C47 42 36 44 28 49C21 53 18 61 18 70C17 80 17 90 18 100C17 108 14 116 14 124C14 132 16 138 18 144C18 148 19 152 22 153C25 153 27 150 27 146C27 140 26 136 27 130C29 122 32 112 33 104C35 96 37 86 38 78C40 90 44 104 48 116C48 124 46 132 45 140C42 156 42 174 45 188C43 200 43 214 46 224C48 232 50 238 50 242C50 246 56 247 63 246C65 244 65 240 64 236C66 222 67 208 66 196C67 180 68 160 69 146L70 140Z"/>`) + '<circle class="sil" cx="70" cy="17" r="12"/>';
 const FRONT = SIL + both(
-  P('shoulders', 'M50 44C42 44 35.5 48 32.5 55.5C30.5 61 30.5 67 31.5 72.5C34.5 67.5 38.5 63 43.5 60C47.5 57 50 52.5 51 47.5Z') +
-  P('chest', 'M69 47.5V72C61 76.5 51.5 75.5 46.5 70.5C43.5 66.5 43.5 60.5 45.5 56C50.5 50 58.5 46.5 69 47.5Z') +
-  P('biceps', 'M38.5 64C33.5 66 30.5 73 29.5 81.5C29 88.5 29.5 93.5 31.5 97C35.5 94 39 88 40.5 80.5C41.5 73.5 40.5 67.5 38.5 64Z') +
-  P('forearms', 'M30.5 101.5C26.5 107.5 24.5 115.5 23.5 125.5C23 131.5 23.5 136.5 25 139.5H28C31 130 34 120 36 110.5C36.5 106.5 34.5 102.5 30.5 101.5Z') +
-  [77, 89, 101].map(y => RR('abs', 61, y, 8, 10.5, 3)).join('') + RR('abs', 61.5, 113, 7.5, 12, 3.5) +
-  P('abs', 'M58.5 77C53.5 80 49.5 87 48.5 97C48.5 107 50.5 114.5 55.5 121C57.5 112 58.5 100 58.5 89Z') +
-  P('quads', 'M60 124C53.5 126 49.5 134 48.5 146C47.5 160 48.5 172 51.5 182C54 184 57 184 59 182C59 170 60 156 62 142C63 134 62.5 128 60 124Z') +
-  P('quads', 'M65.5 128C63 134 62.5 146 61.5 160C60.5 170 60.5 178 61.5 184C64.5 186 67 184 68 180C69 168 69 150 69 138C69 133 68 130 65.5 128Z') +
-  P('calves', 'M55.5 194C51.5 200 50.5 210 51.5 220C52.5 228 54.5 233 57 235C59 227 60 216 60 206C60 200 58.5 196 55.5 194Z') +
-  P('calves', 'M61.5 196C60.5 206 60.5 218 61.5 230C63.5 226 65 216 65 206C65 201 63.5 198 61.5 196Z')
+  P('shoulders', 'M48 43C38 44 27 47 22 54C18 60 18 68 19 75C23 70 28 65 33 62C39 59 44 54 47 48Z') +
+  P('chest', 'M69 46V74C60 79 47 78 41 72C37 67 37 60 40 56C46 49 57 46 69 46Z') +
+  P('biceps', 'M33 64C25 67 20 75 19 85C18 93 20 99 22 102C28 99 33 92 35 84C36 76 35 69 33 64Z') +
+  P('forearms', 'M20 106C16 112 14 120 15 128C16 135 18 140 20 143H24C27 134 30 124 31 114C31 109 27 106 20 106Z') +
+  [80, 92, 104].map(y => RR('abs', 61, y, 8, 10.5, 3)).join('') + RR('abs', 61.5, 116, 7.5, 12, 3.5) +
+  P('abs', 'M58 80C52 84 48 92 48 102C49 110 51 116 55 121C57 112 58 100 58 90Z') +
+  P('quads', 'M59 128C50 132 44 142 43 156C42 170 44 180 48 188C52 190 56 189 58 186C58 172 60 156 62 144C63 136 62 130 59 128Z') +
+  P('quads', 'M65 134C62 142 61 154 60 168C60 176 61 184 62 188C65 190 67 186 67 180C68 168 68 152 68 142C68 138 67 135 65 134Z') +
+  P('calves', 'M50 198C45 204 45 214 47 222C49 230 52 234 55 236C57 226 58 214 58 206C58 201 54 198 50 198Z') +
+  P('calves', 'M61 200C60 210 60 222 61 232C64 228 65 218 65 208C65 204 63 201 61 200Z')
 ) + '<text x="70" y="256">Front</text>';
 const BACK = SIL + both(
-  P('traps', 'M70 29.5L66 33.5C64.5 38 60.5 41 52.5 44C58.5 47.5 62.5 52.5 65 60C67 68 69 76 70 84Z') +
-  P('shoulders', 'M50 45C43 45 36.5 49 33.5 56C31.5 61 31.5 66 32.5 70.5C36.5 65.5 41 61.5 46 59C49 56 50 51 50 45Z') +
-  P('triceps', 'M38.5 62C33.5 64 30.5 71 29.5 80C29 88 29.5 93.5 31.5 97C35.5 93 39 87 40.5 79C41.5 71 40.5 65 38.5 62Z') +
-  P('forearms', 'M30.5 101.5C26.5 107.5 24.5 115.5 23.5 125.5C23 131.5 23.5 136.5 25 139.5H28C31 130 34 120 36 110.5C36.5 106.5 34.5 102.5 30.5 101.5Z') +
-  P('lats', 'M62.5 62C55.5 60 48.5 61 45 64C45 78 48 92 54 102C57 107 60.5 110 64 112C63 100 63 84 62.5 62Z') +
-  P('lower', 'M69 87C66 89 65.5 97 65.5 106C65.5 113 67 118 69 121Z') +
-  P('glutes', 'M69 122C61 120 53.5 123 50.5 131C48.5 140 53 147.5 61 148.5C65 148.5 68 146.5 69 143Z') +
-  P('hams', 'M58.5 152C53.5 154 50.5 160 50.5 170C50.5 178 52.5 184 55.5 188C57.5 178 58.5 166 59.5 156Z') +
-  P('hams', 'M62.5 152C61.5 162 60.5 174 60.5 186C63.5 188 66 184 67 176C68 168 69 160 68.5 153Z') +
-  P('calves', 'M56 192C51 197 50 206 51 214C52 220 55 224 58 225C59 216 60 205 60 198C60 195 58 193 56 192Z') +
-  P('calves', 'M62.5 193C61.5 202 61.5 214 62.5 226C65.5 224 67 216 67 208C67 200 65.5 195 62.5 193Z')
+  P('traps', 'M70 28L63 32C62 37 57 40 48 43C55 47 60 53 63 61C66 70 68 80 70 90Z') +
+  P('shoulders', 'M47 44C37 45 27 48 22 55C18 61 18 68 19 74C24 69 30 64 36 61C41 58 45 52 47 44Z') +
+  P('triceps', 'M33 62C25 65 20 73 19 83C18 92 20 98 22 102C28 98 33 91 35 82C36 74 35 67 33 62Z') +
+  P('forearms', 'M20 106C16 112 14 120 15 128C16 135 18 140 20 143H24C27 134 30 124 31 114C31 109 27 106 20 106Z') +
+  P('lats', 'M62 62C53 59 44 60 39 64C39 80 43 96 50 108C54 114 59 118 64 120C63 104 63 86 62 62Z') +
+  P('lower', 'M69 92C66 95 65.5 103 65.5 111C65.5 118 67 123 69 126Z') +
+  P('glutes', 'M69 126C60 124 51 128 48 137C46 146 51 153 60 154C65 154 68 151 69 147Z') +
+  P('hams', 'M57 158C51 161 47 168 47 178C47 184 49 189 52 192C55 182 57 170 58 162Z') +
+  P('hams', 'M62 158C61 168 60 180 60 191C63 192 66 188 67 180C68 172 68 164 68 159Z') +
+  P('calves', 'M53 196C46 200 45 210 46 218C48 225 52 229 56 230C57 220 58 208 58 202C58 199 56 197 53 196Z') +
+  P('calves', 'M62 197C61 206 61 218 62 230C65 228 67 220 67 212C67 204 65 199 62 197Z')
 ) + '<text x="70" y="256">Back</text>';
 const body = id => `<svg class="bodyv" id="${id}" viewBox="0 0 290 258"><g>${FRONT}</g><g transform="translate(150 0)">${BACK}</g></svg>`;
 
@@ -636,44 +657,11 @@ ${body('bd9')}
 /* top-of-page options */
 const WEEK0 = ['k', 'silver', 'rest', 'red', 'tdL', 'rest', 'rest'];
 const weekBlock = (vals, n, extra = '') => `<div class="hr"></div><div class="rowh"><b>This week</b><span><b>3</b> of ${n} planned${extra}</span></div>${week(vals)}`;
-const sA = () => phone(`
-<div class="tbar">${tsw('gym')}<div class="hic"><button aria-label="Plan week">${ic('calendar')}</button><button id="plA" aria-label="New">${ic('plus')}</button></div></div>
-<div class="nx"><div class="nxh"><h3>Legs</h3><button class="swl">${ic('swap')}Switch</button></div>
-<button class="exline">Squat, Romanian deadlift, Leg press <span>+3</span>${ic('chev')}</button>
-<button class="btn">Start Legs</button>
-<div class="aft">Last time <b>Mon, Dec 7</b></div></div>
-${weekBlock(WEEK0, 4)}
-<div class="mnu" id="mnA"><button>${ic('bolt')}Custom workout<span>Pick exercises as you go</span></button><button>${ic('listplus')}New routine<span>Save a workout you repeat</span></button></div>`);
-const sB = () => phone(`
-${tsw('gym')}
-<div class="nx"><div class="nxh"><h3>Legs</h3><button class="swl">Switch${ic('down')}</button></div>
-<div class="exl2">${LEGS.map(e => `<div>${e[0]}<span>${e[1]}</span></div>`).join('')}</div>
-<button class="btn" style="margin-top:12px">Start Legs</button></div>
-<div class="tool"><button>${ic('bolt')}Custom</button><i></i><button>${ic('calendar')}Plan week</button><i></i><button>${ic('listplus')}New routine</button></div>
-${weekBlock(WEEK0, 4)}`);
-const sC = () => phone(`
-${tsw('gym')}
-<div class="rowh"><b>This week</b><span><b>3</b> of 5 planned</span></div>
-<div class="pkd" id="wkC">${week(['k', 'silver', 'rest', 'red', 'tdL', 'rest', 'U'])}</div>
-<div class="nx" style="margin-top:16px"><h3 id="tC">Legs</h3><button class="exn" id="eC">6 exercises${ic('chev')}</button><button class="btn" id="bC">Start Legs</button>
-<div class="cbar"><button>${ic('swap')}Switch</button><button>${ic('calendar')}Plan</button><button>${ic('plus')}New</button></div></div>`);
 const MINI = { Legs: { quads: .95, calves: .55, glutes: .95, hams: .6, lower: .3 }, Push: { chest: .95, shoulders: .8, triceps: .7 }, Pull: { lats: .95, biceps: .8, traps: .6, forearms: .4, shoulders: .3 }, Upper: { chest: .7, lats: .7, shoulders: .7, biceps: .5, triceps: .5, traps: .4 } };
 const mini = lv => `<svg class="mini" viewBox="0 0 290 258" aria-hidden="true"><g>${FRONT}</g><g transform="translate(150 0)">${BACK}</g></svg>`.replace(/class="m" data-m="(\w+)"/g, (_, m) => `class="mm" style="fill-opacity:${lv[m] || .06}"`).replace(/<text[^>]*>[^<]*<\/text>/g, '');
-const RCS = [['Legs', '6 exercises', 'Start Legs'], ['Push', '5 exercises', 'Start Push'], ['Pull', '5 exercises', 'Start Pull'], ['Upper', '7 exercises', 'Start Upper']];
-const sD = () => phone(`
-<div class="tbar">${tsw('gym')}<div class="hic"><button aria-label="Plan week">${ic('calendar')}</button></div></div>
-<div class="car" id="carD">${RCS.map((r, i) => `<div class="rc"><h3>${r[0]}${i ? '' : '<i class="dt" title="Planned today"></i>'}</h3><p>${r[1]}</p>${mini(MINI[r[0]])}</div>`).join('')}<div class="rc nw">${ic('bolt')}<h3 style="font-size:21px">Custom</h3><p>Pick exercises as you go</p></div><div class="rc nw">${ic('listplus')}<h3 style="font-size:21px">New routine</h3><p>Save a workout you repeat</p></div></div>
-<div class="dt2" id="dtD">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
-<button class="btn" id="bD">Start Legs</button>
-${weekBlock(WEEK0, 4)}`);
 const GROUPS = [
-  ['Top of the Gym page, pick one', 'Four ways to lay out the top half. Each keeps today\'s workout and Start up front. Pick one, or mix parts.', [
-    ['A', 'Actions in the header', 'Plan week and + sit next to the title, so the card holds only the workout. + opens Custom workout and New routine. Tap +.', sA],
-    ['B', 'List in the card', 'The whole routine shows in the card, so there is nothing to open. Switch sits by the name, and the other three share one strip.', sB],
-    ['C', 'Week first', 'The week leads, and the card shows the day you tap. Switch, Plan and New sit along the bottom of the card. Tap Saturday.', sC],
-    ['D', 'Swipe to switch', 'Each routine is a card with the muscles it works, and the red dot marks today\'s plan. Swipe to switch. Custom and New routine wait at the end. Swipe the cards.', sD]]],
   ['The Gym page', 'Open it, see today, start. Everything else stays small.', [
-    [1, 'Today (current)', 'The version you have now, for comparison. Just the workout and Start. Tap “6 exercises” to see the list. Switch, a custom workout, planning the week and a new routine sit right under it.', s1],
+    [1, 'Today', 'Swipe between routines, and the red dot marks today\'s plan. Each card shows its muscles and first exercises; tap the list for all of them. Custom and New routine share the last card, and Plan week sits up top. Swipe the cards.', s1],
     [2, 'Missed a day', 'Never miss twice, as one small line instead of a card. The missed workout moves to today, and you can still pick anything else. Tap a workout.', s2],
     [3, 'Plan the week', 'Set your weekly goal and which routine goes on which day. On the day you can still switch.', s3]]],
   ['During and after', 'Records get their moment, and every workout ends with a stamp.', [
@@ -688,30 +676,27 @@ const GROUPS = [
 ];
 $('#m').innerHTML = GROUPS.map(([h, p, items]) => `<section class="grp"><h2>${h}</h2><p>${p}</p><div class="row">${items.map(([n, t, d, f]) => `<div class="item"><div class="cap"><span class="n">${n}</span><h3>${t}</h3><p>${d}</p></div>${f()}</div>`).join('')}</div></section>`).join('');
 
-/* top options */
-$('#plA').addEventListener('click', e => { e.currentTarget.classList.toggle('on'); $('#mnA').classList.toggle('on'); });
-const DC = { 4: ['Legs', '6 exercises', 'Start Legs'], 6: ['Upper', '7 exercises', 'Start Upper early'] };
-const wkC = $('#wkC'); wkC.querySelectorAll('.day')[4].classList.add('pk');
-wkC.addEventListener('click', e => {
-  const d = e.target.closest('.day'); if (!d) return; const i = [...wkC.querySelectorAll('.day')].indexOf(d); if (!DC[i]) return;
-  wkC.querySelectorAll('.day').forEach(x => x.classList.toggle('pk', x === d));
-  $('#tC').textContent = DC[i][0]; $('#eC').firstChild.textContent = DC[i][1]; $('#bC').textContent = DC[i][2];
-});
+/* 1: swipe cards + exercise list */
 const carD = $('#carD');
+const step = () => carD.children[0].offsetWidth + 8;
+const curI = () => Math.round(carD.scrollLeft / step());
 carD.addEventListener('scroll', () => {
-  const i = Math.round(carD.scrollLeft / 266);
+  const i = curI();
   $('#dtD').querySelectorAll('i').forEach((x, k) => x.classList.toggle('on', k === i));
-  $('#bD').textContent = i < 4 ? RCS[i][2] : i === 4 ? 'Start a custom workout' : 'Make a routine';
+  $('#bD').textContent = i < RN.length ? 'Start ' + RN[i] : 'Start a custom workout';
 }, { passive: true });
 /* mouse drag + dots, so the swipe also works on a computer */
-let dgx = null, dsl = 0;
-carD.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; dgx = e.clientX; dsl = carD.scrollLeft; carD.style.scrollSnapType = 'none'; carD.setPointerCapture(e.pointerId); });
-carD.addEventListener('pointermove', e => { if (dgx !== null) carD.scrollLeft = dsl - (e.clientX - dgx); });
-const dgEnd = () => { if (dgx === null) return; dgx = null; const i = Math.round(carD.scrollLeft / 266); carD.style.scrollSnapType = ''; carD.scrollTo({ left: i * 266, behavior: 'smooth' }); };
+let dgx = null, dsl = 0, moved = 0;
+carD.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; dgx = e.clientX; dsl = carD.scrollLeft; moved = 0; });
+carD.addEventListener('pointermove', e => { if (dgx === null) return; const d = e.clientX - dgx; if (Math.abs(d) > 4 && !moved) { moved = 1; carD.style.scrollSnapType = 'none'; carD.setPointerCapture(e.pointerId); } if (moved) carD.scrollLeft = dsl - d; });
+const dgEnd = () => { if (dgx === null) return; dgx = null; if (!moved) return; carD.style.scrollSnapType = ''; carD.scrollTo({ left: curI() * step(), behavior: 'smooth' }); };
 carD.addEventListener('pointerup', dgEnd); carD.addEventListener('pointercancel', dgEnd);
-$('#dtD').addEventListener('click', e => { const k = [...$('#dtD').children].indexOf(e.target); if (k >= 0) carD.scrollTo({ left: k * 266, behavior: 'smooth' }); });
-/* 1: exercise list */
-$('#exo1').addEventListener('click', () => $('#ov1').classList.add('on'));
+$('#dtD').addEventListener('click', e => { const k = [...$('#dtD').children].indexOf(e.target); if (k >= 0) carD.scrollTo({ left: k * step(), behavior: 'smooth' }); });
+carD.addEventListener('click', e => {
+  const b = e.target.closest('.rx'); if (!b || moved) return; const n = b.dataset.n;
+  $('#shT').textContent = n; $('#shS').textContent = `${RT[n].length} exercises · ${setsOf(n)} sets`; $('#shL').innerHTML = sheetRows(n);
+  $('#ov1').classList.add('on');
+});
 $('#ov1').addEventListener('click', e => { if (e.target.id === 'ov1' || e.target.closest('#cl1')) $('#ov1').classList.remove('on'); });
 /* 2: switch */
 $('#sw2').addEventListener('click', e => {
