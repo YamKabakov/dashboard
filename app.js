@@ -698,7 +698,7 @@ function taskRow(s, showProject, o = {}) {
   if (p) sub.push(`<i style="background:${esc(pColor(p))}"></i>${esc(p.name || 'Untitled')}`);
   if (s.notes) sub.push('Notes');
   if (safeUrl(s.link)) sub.push('Link');
-  const tm = o.cur ? 'doing' : s.due ? (isLate(s) ? lateTxt(s) : dueLabel(s.due, s.time)) : '';
+  const tm = s.due ? (isLate(s) ? lateTxt(s) : dueLabel(s.due, s.time)) : '';
   return `<li class="task${s.done ? ' done' : ''}${o.cur ? ' cur' : ''}" data-id="${s.id}" data-sdel="step|${s.id}"${p ? ` style="--c:${esc(pColor(p))}"` : ''}>${showProject ? '' : '<span class="grip" aria-hidden="true">⋮⋮</span>'}<input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${tm ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(tm)}</span>` : ''}</li>`;
 }
 const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
