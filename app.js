@@ -1302,6 +1302,43 @@ function vGym(r) {
   if (r.sub === 'book') return vGymBook();
   return vGymHome();
 }
+/* weight graphs per lift */
+const svgE = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function liftLog(ex) {
+  /* every finished session of a lift: the heaviest weight done at each rep count (0 counts, for body weight sets with nothing added) */
+  const out = [];
+  for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) {
+    if (it.ex !== ex) continue;
+    const by = {};
+    for (const s of doneSets(it)) { const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r > 0) by[r] = Math.max(by[r] ?? 0, kg); }
+    if (Object.keys(by).length) out.push({ t: w.start, d: wDay(w), by });
+  }
+  return out;
+}
+function liftChart(log, rep) {
+  const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 210, L = 38, R = 16, T = 22, B = 26;
+  const reps = [...new Set(log.flatMap(e => Object.keys(e.by).map(Number)))];
+  const ws = log.flatMap(e => Object.values(e.by));
+  let lo = Math.min(...ws), hi = Math.max(...ws);
+  const raw = Math.max(hi - lo, 4) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
+  lo = Math.floor((lo - st * 0.4) / st) * st; hi = Math.ceil((hi + st * 0.4) / st) * st; if (lo < 0) lo = 0; if (hi === lo) hi = lo + st;
+  const t0 = log[0].t, t1 = log[log.length - 1].t, span = Math.max(t1 - t0, 1);
+  const x = t => log.length === 1 ? L + (W - L - R) / 2 : L + (t - t0) / span * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let g = '';
+  for (let v = lo; v <= hi + 1e-9; v += st) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="yl" x="${L - 8}" y="${(y(v) + 4).toFixed(1)}">${fmtN(v)}</text>`;
+  const ticks = log.length === 1 ? [log[0]] : [log[0], log[Math.floor((log.length - 1) / 2)], log[log.length - 1]];
+  const seenT = new Set();
+  for (const e of ticks) { if (seenT.has(e.d)) continue; seenT.add(e.d); const a = e === log[0] && log.length > 1 ? 'start' : e === log[log.length - 1] && log.length > 1 ? 'end' : 'middle'; g += `<text class="xl" x="${x(e.t).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${svgE(fmtDay(e.d))}</text>`; }
+  const line = r => log.filter(e => e.by[r] != null).map(e => [x(e.t), y(e.by[r]), e]);
+  for (const r of reps) if (r !== rep) { const pts = line(r); if (pts.length > 1) g += `<polyline class="ol" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`; }
+  const pts = line(rep);
+  if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+  g += pts.map(p => `<circle class="md" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6"><title>${svgE(fmtDay(p[2].d))}: ${fmtN(p[2].by[rep])} ${unit()} × ${rep}</title></circle>`).join('');
+  const last = pts[pts.length - 1];
+  if (last) g += `<text class="lv" x="${Math.min(last[0], W - R).toFixed(1)}" y="${(last[1] - 10).toFixed(1)}" text-anchor="${last[0] > W - 60 ? 'end' : 'middle'}">${fmtN(last[2].by[rep])}</text>`;
+  return `<svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight over time at ${rep} reps">${g}</svg>`;
+}
 /* a workout, live or finished: each set is weight and reps, with last time's numbers in grey */
 function setRow(w, ii, si, rec = -1) {
   const it = w.items[ii], s = it.sets[si], k = exOf(it.ex).kind, prev = lastOf(it.ex, w.start), ps = prev ? doneSets(prev.it)[si] || null : null;
@@ -1693,7 +1730,8 @@ function monthGrid(off) {
   if (off === 0) {
     const pm = new Date(y, mo - 1, 1), cut = Math.min(parseDay(td).getDate(), new Date(y, mo, 0).getDate()), pf = ymd(pm), pt = ymd(new Date(pm.getFullYear(), pm.getMonth(), cut + 1));
     const pn = done.filter(w => { const d = wDay(w); return d >= pf && d < pt; }).length, nowN = done.filter(w => { const d = wDay(w); return d >= first && d <= td; }).length, df = nowN - pn;
-    vs = pn || nowN ? `<span class="${df > 0 ? 'up' : ''}">${df > 0 ? '+' : ''}${df} vs ${MONTHS[pm.getMonth()]} so far</span>` : '';
+    const pmn = MONTHS[pm.getMonth()].slice(0, 3);
+    vs = pn || nowN ? `<span class="${df > 0 ? 'up' : ''}">${df > 0 ? `${df} more than ${pmn}` : df < 0 ? `${-df} fewer than ${pmn}` : `Same as ${pmn}`} so far</span>` : '';
   }
   return { title: MONTHS[mo] + (y !== new Date().getFullYear() ? ' ' + y : ''), grid: h, n, recs, seals, vs };
 }
