@@ -2369,7 +2369,7 @@ function drMove() {
     r.style.transform = sh ? `translateY(${sh}px)` : '';
   });
   d.to = to; d.dy = dy;
-  d.row.style.transform = `translateY(${dy.toFixed(1)}px) scale(1.02)`;
+  d.row.style.transform = `translateY(${dy.toFixed(1)}px) scale(1.015)`;
 }
 function drLoop() {
   const d = dr; if (!d || !d.on) return;
