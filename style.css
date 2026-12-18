@@ -1158,8 +1158,7 @@ button.lbl2:hover span{color:var(--ink)}
 .dlen{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;margin-left:auto}
 @media (max-width:370px){.dlen{display:none!important}}
 
-/* ======================================================================
-   Drag to reorder: a held row lifts as a soft card, the others slide out of its way
+/* ===============================================================   Drag to reorder: a held row lifts as a soft card, the others slide out of its way
    ====================================================================== */
 [data-sort] [data-rid]{-webkit-touch-callout:none}
 [data-sort] .task,[data-sort] .wait,[data-sort] .slot{-webkit-user-select:none;user-select:none}
@@ -1184,3 +1183,9 @@ button.lbl2:hover span{color:var(--ink)}
 .csws{display:grid;grid-template-columns:repeat(6,30px);justify-content:space-between;row-gap:12px}
 .csw{width:30px;height:30px;border-radius:50%;background:var(--sw);position:relative;flex:none}
 .csw.on{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--sw)}
+=======
+/* Ideas: one list of loose to-dos, written ideas and voice ideas, each with a tick circle */
+.ideas.mix li.task{gap:12px;align-items:center;padding:11px 0}
+.ideas.mix li.vi .ck{flex:none}
+.ideas.mix li.vi.done .vb{opacity:.5}
+.sh-acts .txt.nx{color:var(--ink)}

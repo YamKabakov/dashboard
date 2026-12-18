@@ -113,8 +113,8 @@ function newProject(fields = {}) {
   return put('projects', Object.assign({ id: uid(), name: '', status: 'next', area: '', priority: '', mark: '', tags: [], color: COLORS[Math.floor(Math.random() * 8)], pinned: false, order: Math.max(0, ...inStatus.map(p => p.order || 0)) + 10, summary: '', now: '', links: [], notes: '', start: '', target: '', createdAt: now() }, fields));
 }
 function addStep(pid, text, due = '') {
-  const s = projSteps(pid);
-  return put('steps', { id: uid(), project: pid, text, done: false, due, notes: '', link: '', order: Math.max(0, ...s.map(x => x.order || 0)) + 10, createdAt: now(), doneAt: 0 });
+  const s = projSteps(pid), o = s.map(x => x.order || 0);
+  return put('steps', { id: uid(), project: pid, text, done: false, due, notes: '', link: '', order: pid === INBOX ? Math.min(0, ...o) - 10 : Math.max(0, ...o) + 10, createdAt: now(), doneAt: 0 });
 }
 
 /* ---------- toast / undo ---------- */
@@ -177,6 +177,7 @@ async function sync() {
       if (!r.ok) throw new Error(`Your Mac answered with an error (${r.status}).`);
       const remote = fromFile(JSON.parse(await r.text())), rs = stable(remote), merged = merge(D, remote);
       if (stable(merged) !== stable(D)) { D = merged; saveData(); render(); }
+      if (migrateIdeas()) { again = true; render(); }
       store.set('ws-sent', fnv(rs)); cfg.rev = (r.headers.get('ETag') || '').replace(/"/g, ''); saveCfg();
       if (stable(D) !== rs) again = true;
     }
@@ -670,6 +671,7 @@ const ALIAS = { upcoming: 'calendar', board: 'projects' };
 /* ---------- routing ---------- */
 const route = () => {
   const h = decodeURIComponent(location.hash.slice(1));
+  if (h === 'p/' + INBOX) return { v: 'ideas', raw: h };
   if (h.startsWith('p/')) return { v: 'project', id: h.slice(2) };
   { const m = h.match(/^gym\/([wrfx])\/(.+)$/); if (m) return { v: 'gym', sub: m[1], id: m[2], raw: h }; }
   if (h === 'gym/data' || h === 'gym/plan' || h === 'gym/book') return { v: 'gym', sub: h.slice(4), raw: h };
@@ -687,7 +689,7 @@ function render(force) {
 view.addEventListener('focusout', e => { if (pendingRender && !view.contains(e.relatedTarget)) { pendingRender = false; setTimeout(renderView, 0); } });
 
 const openSteps = () => live('steps').filter(s => !s.done && (s.project === INBOX || get('projects', s.project)));
-const projName = pid => pid === INBOX ? 'Inbox' : (get('projects', pid)?.name || 'Untitled');
+const projName = pid => pid === INBOX ? 'Ideas' : (get('projects', pid)?.name || 'Untitled');
 function renderSide() {
   const r = route(), q = $('#q').value.trim().toLowerCase();
   const late = openSteps().filter(s => s.due && s.due < today()).length;
@@ -695,8 +697,8 @@ function renderSide() {
   $('.side-foot a[data-v=settings]').classList.toggle('on', r.v === 'settings');
   let ps = live('projects');
   if (q) ps = ps.filter(p => [p.name, p.area].join(' ').toLowerCase().includes(q));
-  const inboxN = live('steps').filter(s => !s.done && s.project === INBOX).length;
-  $('#folders').innerHTML = (q ? '' : `<div class="grp"><a class="folder${r.v === 'project' && r.id === INBOX ? ' on' : ''}" href="#p/${INBOX}"><span class="name">Inbox</span><span class="muted small">${inboxN || ''}</span></a></div>`) + STATUSES.map(([k, l]) => {
+  const inboxN = looseOpen();
+  $('#folders').innerHTML = (q ? '' : `<div class="grp"><a class="folder${r.v === 'ideas' ? ' on' : ''}" href="#ideas"><span class="name">Ideas</span><span class="muted small">${inboxN || ''}</span></a></div>`) + STATUSES.map(([k, l]) => {
     const list = ps.filter(p => p.status === k).sort(byOrder);
     if (!list.length && (q || k === 'done')) return '';
     const col = !q && ui.collapsed[k];
@@ -778,24 +780,21 @@ function vHome() {
   const open = openSteps(), byTime = (a, b) => (a.due || '9').localeCompare(b.due || '9') || (a.time ? hm2m(a.time) : 9999) - (b.time ? hm2m(b.time) : 9999) || (a.createdAt || 0) - (b.createdAt || 0);
   const late = open.filter(s => s.due && s.due < t).sort(byTime);
   const due = open.filter(s => s.due === t).sort(byTime);
-  const seen = new Set([...late, ...due].map(x => x.id));
-  const doing = live('projects').filter(p => p.status === 'doing').sort(byOrder).map(p => nextStep(p.id)).filter(x => x && !seen.has(x.id));
-  const inbox = open.filter(s => !s.due && s.project === INBOX).sort(byTime);
   const doneToday = live('steps').filter(s => s.done && s.due === t && (s.project === INBOX || get('projects', s.project))).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
 
   /* the card on top: what is on now, else what is next, else where to start */
   const aftRows = (lab, list) => list.length ? `<div class="aft"><small>${lab}</small>${list.slice(0, 3).map(o => `<button class="af" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><time>${o.allDay ? 'All day' : fmtS(o.s)}</time><i></i><span>${esc(o.title)}</span></button>`).join('')}</div>` : '';
   const tmr = occsOn(addDays(t, 1)).filter(o => !o.allDay).sort((a, b) => a.s - b.s);
   const head = (act, k, b, title, w, late) => `<button class="nxh" ${act}><span class="k"><span>${k}</span>${b ? `<b${late === false ? ' class="mu"' : ''}>${b}</b>` : ''}</span><span class="h3">${title}</span>${w ? `<span class="w">${w}</span>` : ''}</button>`;
-  const first = late[0] || due[0] || doing[0] || inbox[0];
+  const first = late[0] || due[0];
   let card;
   if (cur) card = head(`data-act="open-event" data-k="${esc(cur.key)}"`, 'NOW', `${fmtDur((cur.e - n) / 60e3)} left`, esc(cur.title), [fmtT2(cur.s, cur.e), cur.place ? esc(cur.place) : ''].filter(Boolean).join(' · ')) + aftRows('AFTER THAT', later);
   else if (later[0]) { const nx = later[0]; card = head(`data-act="open-event" data-k="${esc(nx.key)}"`, 'NEXT', `in ${fmtDur((nx.s - n) / 60e3)}`, esc(nx.title), [fmtT2(nx.s, nx.e), nx.place ? esc(nx.place) : ''].filter(Boolean).join(' · ')) + aftRows('AFTER THAT', later.slice(1)); }
-  else if (first) card = head(`data-act="open-task" data-id="${first.id}"`, 'START WITH', first.due ? esc(isLate(first) ? lateTxt(first) : dueLabel(first.due, first.time)) : '', esc(first.text || 'Untitled task'), esc(projName(first.project)), isLate(first) ? true : false) + aftRows('TOMORROW', tmr);
+  else if (first) card = head(`data-act="open-task" data-id="${first.id}"`, 'START WITH', first.due ? esc(isLate(first) ? lateTxt(first) : dueLabel(first.due, first.time)) : '', esc(first.text || 'Untitled task'), first.project === INBOX ? '' : esc(projName(first.project)), isLate(first) ? true : false) + aftRows('TOMORROW', tmr);
   else card = `<div class="nxh"><span class="k"><span>TODAY</span></span><span class="h3">Your day is clear</span><span class="w">Nothing planned</span></div>` + aftRows('TOMORROW', tmr);
 
   const grp = (label, list, red, o) => list.length ? `<div class="lbl2${red ? ' red' : ''}">${label}<span>${list.length}</span></div><ul class="tasks">${list.map(s => taskRow(s, true, o)).join('')}</ul>` : '';
-  const todayList = due.map(s => taskRow(s, true)).concat(doing.map(s => taskRow(s, true, { cur: true })), doneToday.map(s => taskRow(s, true)));
+  const todayList = due.map(s => taskRow(s, true)).concat(doneToday.map(s => taskRow(s, true)));
   const d = new Date();
   return `<div class="home">
   <div class="hero"><div><div class="dn">${WDAY[d.getDay()].slice(0, 3).toUpperCase()} · ${MON[d.getMonth()].toUpperCase()} ${d.getDate()}</div><h1>${greet()}</h1></div><button class="ibtn" data-act="go-settings" aria-label="Settings">${icon('settings')}</button></div>
@@ -803,8 +802,7 @@ function vHome() {
   ${gBanner()}
   <div class="nx2">${card}</div>
   ${grp('LATE', late, true)}
-  ${todayList.length ? `<div class="lbl2">TODAY<span>${due.length + doing.length}</span></div><ul class="tasks">${todayList.join('')}</ul>` : ''}
-  ${grp('INBOX', inbox)}
+  ${todayList.length ? `<div class="lbl2">TODAY<span>${due.length}</span></div><ul class="tasks">${todayList.join('')}</ul>` : ''}
   </div>`;
 }
 const upDay = d => dayDiff(d) === 1 ? 'Tmrw' : `${WDAY[parseDay(d).getDay()].slice(0, 3)} ${parseDay(d).getDate()}`;
@@ -825,7 +823,7 @@ const ageOf = ms => { const d = Math.floor((now() - (ms || now())) / 864e5); ret
 const flowStage = () => ['next', 'doing', 'done'].includes(ui.flow) ? ui.flow : 'doing';
 function flowHead(stage, q) {
   const ps = live('projects'), c = k => ps.filter(p => p.status === k).length;
-  const n = { ideas: live('ideas').length, next: c('next') + c('someday'), doing: c('doing'), done: c('done') };
+  const n = { ideas: looseOpen(), next: c('next') + c('someday'), doing: c('doing'), done: c('done') };
   const st = [['ideas', 'Ideas', ''], ['next', 'Next', 'next'], ['doing', 'Now', 'now'], ['done', 'Done', 'done']];
   return `<div class="ftop"><h1>Flow</h1><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div>
   ${ui.psearch || q ? `<input type="search" class="search" placeholder="Search projects, tasks and ideas" value="${esc(ui.pq || '')}" data-pq autocomplete="off">` : ''}
@@ -846,19 +844,18 @@ function vFlow(stage) {
   let h = flowHead(stage, q);
   if (q) {
     const hit = ps.filter(p => [p.name, p.area, ...projSteps(p.id).map(s => s.text)].join(' ').toLowerCase().includes(q)).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
-    const ih = live('ideas').filter(i => [i.text, i.notes].join(' ').toLowerCase().includes(q));
-    return h + (hit.length ? `<div class="lbl2">PROJECTS<span>${hit.length}</span></div>${hit.map(p => waitRow(p)).join('')}` : '') + (ih.length ? `<div class="lbl2">IDEAS<span>${ih.length}</span></div><ul class="ideas">${ih.map(ideaRow).join('')}</ul>` : '') + (hit.length || ih.length ? '' : '<p class="empty">No matches.</p>');
+    const ih = projSteps(INBOX).filter(s => !s.done && [s.text, s.notes].join(' ').toLowerCase().includes(q)).map(s => taskRow(s)).concat(voiceOpen().filter(i => [i.text, i.notes].join(' ').toLowerCase().includes(q)).map(ideaRow));
+    return h + (hit.length ? `<div class="lbl2">PROJECTS<span>${hit.length}</span></div>${hit.map(p => waitRow(p)).join('')}` : '') + (ih.length ? `<div class="lbl2">IDEAS<span>${ih.length}</span></div><ul class="tasks ideas mix">${ih.join('')}</ul>` : '') + (hit.length || ih.length ? '' : '<p class="empty">No matches.</p>');
   }
   const of = k => ps.filter(p => p.status === k).sort(byOrder);
   if (stage === 'ideas') {
-    const ideas = live('ideas').sort(ideaSort);
-    return h + `<div class="flow-ideas">${ideaAddLine()}<ul class="ideas" data-sort="idea|">${ideas.map(ideaRow).join('') || '<li class="empty">Type an idea above, or tap the mic and say it.</li>'}</ul></div>`;
+    return h + ideasPage();
   }
   if (stage === 'doing') {
-    const nx = of('next'), ib = projSteps(INBOX).filter(x => !x.done).length;
+    const nx = of('next');
     h += of('doing').length ? `${sortHead('', 'proj|doing')}<div data-sort="proj|doing">${of('doing').map(slot).join('')}</div>` : `<div class="slot empty">${stDot('')}<span><b>Nothing in Now.</b> ${nx.length ? 'Start a project from Up next.' : 'Move a project here to start it.'}</span></div>`;
     if (nx.length) h += `${sortHead('UP NEXT', 'proj|next')}<div data-sort="proj|next">${nx.map(p => waitRow(p, 'doing')).join('')}</div>`;
-    return h + `<div class="lbl2">LOOSE TO-DOS</div><div class="wait"><a href="#p/${INBOX}">${stDot('')}<span>Inbox</span><small>${ib ? plural(ib, 'to-do') : 'Empty'}</small></a></div>`;
+    return h;
   }
   if (stage === 'next') {
     const nx = of('next'), sd = of('someday');
@@ -962,15 +959,42 @@ function vDay() {
   return h;
 }
 
-const ideaAddLine = () => rec ? recLine() : `<form class="line-add cap" data-form="idea"><input type="text" name="t" placeholder="Catch an idea…" autocomplete="off" aria-label="New idea"><button type="button" class="mic" data-act="rec-start" aria-label="Record an idea">${icon('mic')}</button></form>`;
+const ideaAddLine = () => rec ? recLine() : `<form class="line-add cap" data-form="idea"><input type="text" name="t" placeholder="Add an idea or a to-do…" autocomplete="off" aria-label="New idea or to-do"><button type="button" class="mic" data-act="rec-start" aria-label="Record an idea">${icon('mic')}</button></form>`;
 const recLine = () => `<div class="rec"><span class="rd"></span><span class="tm">${rec && rec.t0 ? fmtClock((now() - rec.t0) / 1000) : '0:00'}</span><span class="wave live">${'<i></i>'.repeat(40)}</span><button type="button" class="cx" data-act="rec-cancel">Cancel</button><button type="button" class="stop" data-act="rec-stop" aria-label="Stop and save"><b></b></button></div>`;
-const voiceName = i => `Voice idea · ${relDay(ymd(new Date(i.createdAt || now())))} ${fmtT(i.createdAt || now())}`;
+const voiceName = i => { const d = ymd(new Date(i.createdAt || now())), n = dayDiff(d); return `Voice idea · ${n === 0 ? 'Today' : n === -1 ? 'Yesterday' : fmtDay(d)} ${fmtT(i.createdAt || now())}`; };
 function ideaRow(i) {
-  const acts = `<span class="acts"><button class="go" data-act="idea-next" data-id="${i.id}" aria-label="Move to Next">Next${icon('right')}</button><button class="ibtn sm idel" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span>`;
+  const acts = `<span class="acts">${i.audio ? '' : `<button class="go" data-act="idea-next" data-id="${i.id}" aria-label="Move to Next">Next${icon('right')}</button>`}<button class="ibtn sm idel" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span>`;
   const age = `<small class="age">${esc(ageOf(i.createdAt))}</small>`;
   if (!i.audio) return `<li data-idea="${i.id}" data-rid="${i.id}" data-sdel="idea|${i.id}">${stDot('')}<span class="ib"><textarea class="bare ta one" rows="1" data-bind="ideas|${i.id}|text" aria-label="Idea">${esc(i.text)}</textarea>${i.notes ? `<textarea class="bare inote ta" rows="1" data-bind="ideas|${i.id}|notes" aria-label="More about the idea">${esc(i.notes)}</textarea>` : ''}${age}</span>${acts}${GRIP}</li>`;
   const on = playing === i.id && player && !player.paused;
-  return `<li class="vi" data-idea="${i.id}" data-rid="${i.id}" data-sdel="idea|${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><textarea class="bare ta one" rows="1" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea">${esc(i.text)}</textarea><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span>${age}</span>${acts}${GRIP}</li>`;
+  return `<li class="vi${i.done ? ' done' : ''}" data-idea="${i.id}"${i.done ? '' : ` data-rid="${i.id}"`} data-sdel="idea|${i.id}"><input type="checkbox" class="ck" data-act="idea-done" data-id="${i.id}"${i.done ? ' checked' : ''} aria-label="Done"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><textarea class="bare ta one" rows="1" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea">${esc(i.text)}</textarea><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span>${age}</span>${acts}${i.done ? '' : GRIP}</li>`;
+}
+/* Ideas is one list: written ideas and to-dos with no project are both steps in the inbox list (newest on top),
+   voice ideas stay in the ideas list because their recordings belong to them. Every row can be ticked off. */
+// An idea's place in the one Ideas list: its own drag order if it has one (kept above the rest, in that order), else newest first
+const ideaKey = i => typeof i.order === 'number' ? i.order - 1e13 : -(i.createdAt || 0);
+const voiceOpen = () => live('ideas').filter(i => i.audio && !i.done);
+const looseOpen = () => projSteps(INBOX).filter(s => !s.done).length + voiceOpen().length;
+function ideasPage() {
+  const all = projSteps(INBOX), open = all.filter(s => !s.done), show = ui.showDone[INBOX];
+  const rows = open.map(s => [s.order ?? 0, s.createdAt || 0, taskRow(s)]).concat(voiceOpen().map(i => [ideaKey(i), i.createdAt || 0, ideaRow(i)])).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const done = all.filter(s => s.done).map(s => [s.doneAt || 0, taskRow(s)]).concat(live('ideas').filter(i => i.audio && i.done).map(i => [i.doneAt || 0, ideaRow(i)])).sort((a, b) => b[0] - a[0]);
+  const fold = done.length ? `<button class="lbl2 fold" data-act="toggle-done" data-id="${INBOX}">DONE<span>${done.length} · ${show ? 'hide' : 'show'}</span></button>${show ? `<ul class="tasks ideas mix">${done.map(r => r[1]).join('')}</ul>` : ''}` : '';
+  return `<div class="flow-ideas">${ideaAddLine()}<ul class="tasks ideas mix" data-steps="${INBOX}" data-sort="inbox|">${rows.map(r => r[2]).join('') || '<li class="empty">Type an idea or a to-do above, or tap the mic and say it.</li>'}</ul>${fold}</div>`;
+}
+/* written ideas from before become inbox steps once, under a fixed id so two devices doing this at once make the same step */
+function migrateIdeas() {
+  let n = 0;
+  for (const i of Object.values(D.ideas)) {
+    if (i.deleted || i.audio) continue;
+    const sid = 'i' + i.id, ex = D.steps[sid];
+    if (!ex) D.steps[sid] = { id: sid, project: INBOX, text: i.text || '', done: !!i.done, due: i.due || '', notes: i.notes || '', link: '', order: ideaKey(i), createdAt: i.createdAt || now(), doneAt: i.doneAt || 0, updatedAt: i.updatedAt || i.createdAt || now() };
+    else if ((i.updatedAt || 0) > (ex.updatedAt || 0)) Object.assign(ex, { text: i.text || '', notes: i.notes || '', updatedAt: i.updatedAt });
+    Object.assign(i, { deleted: true, updatedAt: Math.max(now(), (i.updatedAt || 0) + 1) });
+    n++;
+  }
+  if (n) saveData();
+  return n;
 }
 const waveHtml = (w, cls = '') => `<span class="wave ${cls}">${String(w || '3'.repeat(32)).split('').map(c => `<i style="height:${(2 + (+c || 1) * 1.55).toFixed(1)}px"></i>`).join('')}</span>`;
 /* keep play buttons and the played part of each waveform up to date without redrawing the page */
@@ -1020,14 +1044,14 @@ function renderSheet() {
   if (kind === 'task') {
     const s = get('steps', id); if (!s) return closeSheet();
     const u = safeUrl(s.link);
-    el.innerHTML = `<div class="grab"></div><a class="small muted" href="#p/${esc(s.project)}" data-act="close-sheet">${esc(projName(s.project))}</a>
+    el.innerHTML = `<div class="grab"></div><a class="small muted" href="${s.project === INBOX ? '#ideas' : '#p/' + esc(s.project)}" data-act="close-sheet">${esc(projName(s.project))}</a>
     <textarea class="sh-title ta" rows="1" data-bind="steps|${id}|text" aria-label="Task">${esc(s.text)}</textarea>
     <label class="fld"><span>List</span><select data-bind="steps|${id}|project">${listOpts(s.project)}</select></label>
     <label class="fld"><span>Due</span><input type="date" value="${esc(s.due)}" data-bind="steps|${id}|due"></label>
     <label class="fld"><span>Time</span><input type="time" value="${esc(s.time || '')}" data-bind="steps|${id}|time">${s.time ? `<button type="button" class="txt" data-act="clear-time" data-id="${id}">Clear</button>` : ''}</label>
     <label class="fld"><span>Link</span><input type="url" value="${esc(s.link || '')}" data-bind="steps|${id}|link" placeholder="Paste a link" autocomplete="off">${u ? `<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open link">${icon('ext')}</a>` : ''}</label>
     <textarea class="sh-notes ta" rows="3" data-bind="steps|${id}|notes" placeholder="Notes" aria-label="Notes">${esc(s.notes || '')}</textarea>
-    <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button><button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
+    <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button>${s.project === INBOX && !s.done ? `<button class="txt nx" data-act="step-next" data-id="${id}">Move to Next</button>` : ''}<button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
   } else if (kind === 'project') {
     const p = get('projects', id); if (!p) return closeSheet();
     const b = f => `data-bind="projects|${id}|${f}"`;
@@ -1119,7 +1143,7 @@ const nowClock = () => { const d = new Date(), h23 = /h2[34]/.test(new Intl.Date
 const nextHalfHour = () => { const d = new Date(); return m2hm(Math.min(Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30, 23 * 60)); };
 function listOpts(sel) {
   const ps = live('projects').filter(p => p.status !== 'done' || p.id === sel).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
-  return opts([[INBOX, 'Inbox'], ...ps.map(p => [p.id, p.name || 'Untitled'])], sel || INBOX);
+  return opts([[INBOX, 'Ideas'], ...ps.map(p => [p.id, p.name || 'Untitled'])], sel || INBOX);
 }
 /* ---------- settings, phone first ---------- */
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -2076,6 +2100,8 @@ document.addEventListener('click', e => {
     case 'rec-from-sheet': recStart(); closeSheet(); if (route().v !== 'ideas' && route().v !== 'home') go('#ideas'); break;
     case 'rec-stop': recStop(); break;
     case 'rec-cancel': recCancel(); break;
+    case 'idea-done': { patch('ideas', id, { done: a.checked, doneAt: a.checked ? now() : 0 }); const li = a.closest('li'); if (li) li.classList.toggle('done', a.checked); setTimeout(() => { renderView(); renderSide(); }, a.checked ? 300 : 0); break; }
+    case 'step-next': { const s = D.steps[id]; patch('steps', id, { deleted: true }); closeSheet(); const p = newProject({ name: s.text || '', notes: s.notes || '', status: 'next' }); renderView(); toast('Moved to Next', () => { patch('projects', p.id, { deleted: true }); patch('steps', id, { deleted: false }, { view: true }); }); break; }
     case 'del-idea': patch('ideas', id, { deleted: true }, { view: true }); toast('Idea deleted', () => patch('ideas', id, { deleted: false }, { view: true })); break;
     case 'flow': ui.flow = a.dataset.v === 'ideas' ? ui.flow : a.dataset.v; ui.pq = ''; saveUi(); if (a.dataset.v === 'ideas') go('#ideas'); else if (route().v !== 'projects') go('#projects'); else renderView(); break;
     case 'p-move': { const p = D.projects[id], was = p.status, wo = p.order, v = a.dataset.v; if (was === v) break; const col = live('projects').filter(x => x.status === v); patch('projects', id, { status: v, order: Math.max(0, ...col.map(x => x.order || 0)) + 10 }, { view: true }); toast(`Moved to ${FL[v]}`, () => patch('projects', id, { status: was, order: wo }, { view: true })); break; }
@@ -2163,7 +2189,7 @@ document.addEventListener('submit', e => {
   const f = e.target, kind = f.dataset.form; if (!kind) return;
   e.preventDefault();
   const v = n => (f.elements[n]?.value || '').trim();
-  if (kind === 'idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }, { view: true }); toast('Idea saved'); focusForm(kind); }
+  if (kind === 'idea' && v('t')) { addStep(INBOX, v('t')); changed({ view: true }); focusForm(kind); }
   if (kind === 'step' && v('t')) { addStep(f.dataset.id, v('t')); touchProject(f.dataset.id); changed({ view: true }); focusForm(kind); }
   if (kind === 'link' && v('u')) { const u = safeUrl(v('u')) || safeUrl('https://' + v('u')); if (!u) return toast('That link doesn\'t look right'); const p = D.projects[f.dataset.id]; patch('projects', p.id, { links: [...(p.links || []), { t: v('t'), u }] }); closeSheet(); }
   if (kind === 'qa-task' && v('t')) { const pid = v('p') || INBOX, st = addStep(pid, v('t'), v('d')); if (v('n')) { st.notes = f.elements.n.value.trim(); put('steps', st); } if (v('tm')) { st.time = v('tm'); if (!st.due) st.due = today(); put('steps', st); } touchProject(pid); changed(); closeSheet(); toast(`Added to ${projName(pid)}`); }
@@ -2181,7 +2207,7 @@ document.addEventListener('submit', e => {
   }
   if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next', first = (f.elements.f?.value || '').split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); closeSheet(); const p = newProject({ name: v('t'), status: st }); first.forEach(t => addStep(p.id, t)); if (first.length) changed(); go('#p/' + p.id); }
   if (kind === 'gy-new-ex' && ui.gyq) { const x = put('exercises', { id: uid(), name: ui.gyq.trim(), muscle: v('m') || 'Chest', kind: v('k') || 'w', createdAt: now() }); addExTo(f.dataset.id, x.id, !!f.dataset.r); }
-  if (kind === 'qa-idea' && v('t')) { put('ideas', Object.assign({ id: uid(), text: v('t'), createdAt: now() }, v('n') ? { notes: f.elements.n.value.trim() } : {})); changed(); closeSheet(); toast('Idea saved'); }
+  if (kind === 'qa-idea' && v('t')) { const st = addStep(INBOX, v('t')); if (v('n')) { st.notes = f.elements.n.value.trim(); put('steps', st); } changed(); closeSheet(); toast('Idea saved'); }
   if (kind === 'mac') { const l = parseLink(v('l')); if (!l) return toast('That does not look like the sync link from your Mac'); Object.assign(cfg, l, { rev: '' }); saveCfg(); store.set('ws-sent', ''); renderView(); sync().then(() => toast(sync$.state === 'ok' ? `Connected to ${macName()}` : sync$.state === 'offline' ? `Saved. It syncs once ${macName()} is in reach` : sync$.msg || 'Sync problem')); }
 });
 async function saveEvent(f) {
@@ -2310,7 +2336,6 @@ async function importFile(file) {
 const GRIP = '<span class="rg" aria-hidden="true"></span>';
 const HOLD_MS = 300;
 let dr = null, drClickBlock = 0, cpOpen = null;
-const ideaSort = (a, b) => (a.order ?? -Infinity) - (b.order ?? -Infinity) || (b.createdAt || 0) - (a.createdAt || 0);
 const sortRows = l => [...l.children].filter(x => x.dataset.rid !== undefined);
 const sortHead = (label, key, keep) => label || keep ? `<div class="lbl2">${label}</div>` : '';
 
@@ -2457,6 +2482,7 @@ window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!sheet
 setTheme();
 /* Open to: a fresh launch lands on the start page picked in Settings */
 if (['', '#', '#home'].includes(location.hash) && openTo() !== 'home') history.replaceState(null, '', '#' + openTo());
+migrateIdeas();
 render(true);
 setSync(cfg.mac ? 'ok' : 'local');
 if (cfg.mac) sync();
