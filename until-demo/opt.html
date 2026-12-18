@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+#sheet-wrap{position:fixed}
+.bgcal{padding:18px 22px;color:var(--ink)}
+.bgcal h1{font-size:28px;margin:0 0 14px}
+.bgcal .r{height:46px;border-bottom:1px solid var(--line)}
+/* option B and C: one Date row that holds the range */
+.drng{flex:1;display:flex;align-items:center;gap:8px;min-height:44px}
+.dbx{position:relative;display:inline-flex;align-items:center}
+.dbx input{position:absolute;inset:0;opacity:0}
+.dbx b{font-weight:400;font-size:15px;white-space:nowrap}
+.dlen{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;margin-left:auto}
+/* option C: the small month inside the window */
+.fld.on .dbx b,.fld.on .drng{color:var(--ink)}
+.mm{padding:6px 0 12px}
+.mm .mh{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
+.mm .mh b{font-size:14px;font-weight:600}
+.mm .mh span{display:flex;gap:2px}
+.mm .mh button{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;color:var(--ink2)}
+.mm .mh svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mm .g{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
+.mm .wd{font-size:11px;font-weight:600;color:var(--mute);text-align:center;height:22px;line-height:22px}
+.mm .d{position:relative;height:38px;display:grid;place-items:center;font-size:14px}
+.mm .d.out{color:var(--faint)}
+.mm .d.past{color:var(--mute)}
+.mm .d.in::before,.mm .d.a::before,.mm .d.z::before{content:"";position:absolute;top:3px;bottom:3px;left:0;right:0;background:var(--card)}
+.mm .d.a::before{left:50%}.mm .d.z::before{right:50%}
+.mm .d.a span,.mm .d.z span{position:relative;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600}
+.mm .d span{position:relative}
+.mm .d.td span{font-weight:700}
+</style>
+</head>
+<body>
+<div class="bgcal"><h1>Dec 18 <small style="font-size:15px;color:var(--mute)">Fri</small></h1><div class="r"></div><div class="r"></div><div class="r"></div></div>
+<div id="sheet-wrap"><div class="dim"></div><div id="sheet" role="dialog"><div class="grab"></div>
+<div class="kinds"><button class="txt">Task</button><button class="txt on">Event</button><button class="txt">Idea</button><button class="txt">Project</button></div>
+<div class="kpanes"><div class="kpane on"><form class="sh-form evf allday" onsubmit="return false">
+<input type="text" class="big" placeholder="Event" value="Ski trip">
+<label class="fld"><span>All day</span><input type="checkbox" class="ck" checked></label>
+<div id="dates"></div>
+<label class="fld"><span>Repeat</span><button type="button" class="sel"><span class="sv">Does not repeat</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></label>
+<label class="fld"><span>Where</span><input type="text" placeholder="Optional"></label>
+<textarea class="sh-notes ta" rows="2" placeholder="Notes"></textarea>
+<div class="sh-acts"><span></span><button class="txt strong">Add event</button></div>
+</form></div></div></div></div>
+<script>
+const o = new URLSearchParams(location.search).get('o') || 'a';
+const d = document.getElementById('dates');
+const rng = `<span class="drng"><span class="dbx"><b>Fri, Dec 18</b><input type="date" value="2026-12-18"></span><span class="muted">to</span><span class="dbx"><b>Sun, Dec 20</b><input type="date" value="2026-12-20"></span></span><em class="dlen">3 days</em>`;
+if (o === 'a') d.innerHTML = `<label class="fld"><span>Starts</span><span class="drng"><span class="dbx"><b>Fri, Dec 18</b><input type="date"></span></span></label><label class="fld"><span>Ends</span><span class="drng"><span class="dbx"><b>Sun, Dec 20</b><input type="date"></span></span><em class="dlen">3 days</em></label>`;
+if (o === 'b') d.innerHTML = `<label class="fld"><span>Date</span>${rng}</label>`;
+if (o === 'c') {
+  const cells = [];
+  for (const w of 'SMTWTFS') cells.push(`<div class="wd">${w}</div>`);
+  // December 2026 starts on Tuesday
+  for (const n of [29, 30]) cells.push(`<div class="d out"><span>${n}</span></div>`);
+  for (let n = 1; n <= 31; n++) cells.push(`<div class="d${n < 18 ? ' past' : ''}${n === 18 ? ' a td' : n === 20 ? ' z' : n === 19 ? ' in' : ''}"><span>${n}</span></div>`);
+  for (const n of [1, 2]) cells.push(`<div class="d out"><span>${n}</span></div>`);
+  d.innerHTML = `<div class="fld on"><span>Date</span>${rng}</div><div class="mm"><div class="mh"><b>December 2026</b><span><button type="button"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></span></div><div class="g">${cells.join('')}</div></div>`;
+}
+</script>
+</body>
+</html>
