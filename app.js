@@ -992,7 +992,7 @@ function renderSheet() {
     <label class="fld"><span>Time</span><input type="time" value="${esc(s.time || '')}" data-bind="steps|${id}|time">${s.time ? `<button type="button" class="txt" data-act="clear-time" data-id="${id}">Clear</button>` : ''}</label>
     <label class="fld"><span>Link</span><input type="url" value="${esc(s.link || '')}" data-bind="steps|${id}|link" placeholder="Paste a link" autocomplete="off">${u ? `<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open link">${icon('ext')}</a>` : ''}</label>
     <textarea class="sh-notes ta" rows="3" data-bind="steps|${id}|notes" placeholder="Notes" aria-label="Notes">${esc(s.notes || '')}</textarea>
-    <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button>${s.project === INBOX && !s.done ? `<button class="txt" data-act="step-next" data-id="${id}">Move to Next</button>` : ''}<button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
+    <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button>${s.project === INBOX && !s.done ? `<button class="txt nx" data-act="step-next" data-id="${id}">Move to Next</button>` : ''}<button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
   } else if (kind === 'project') {
     const p = get('projects', id); if (!p) return closeSheet();
     const b = f => `data-bind="projects|${id}|${f}"`;
