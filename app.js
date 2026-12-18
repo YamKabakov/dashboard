@@ -453,12 +453,39 @@ function localOccs(from, to) {
   return out;
 }
 
-/* Google Calendar, both ways. The token lives on this device only and lasts about an hour. */
+/* Google Calendar, both ways. Everything lives on this device only.
+   With the Client secret saved, connecting once gives a long-lived refresh token, and a new hour-long
+   access token is fetched quietly whenever one runs out, so the calendar keeps syncing with no tap.
+   Without the secret it falls back to the hour-long token and the "Tap to update" bar. */
 const GSCOPE = 'https://www.googleapis.com/auth/calendar';
-const G = { tok: store.get('ws-gtok', null), cache: store.get('ws-gcal', { cals: [], events: [], from: '', to: '', at: 0 }), colors: store.get('ws-gcolors', null), loading: false, err: '' };
+const GTOKEN = 'https://oauth2.googleapis.com/token';
+const G = { tok: store.get('ws-gtok', null), rt: store.get('ws-grt', ''), cache: store.get('ws-gcal', { cals: [], events: [], from: '', to: '', at: 0 }), colors: store.get('ws-gcolors', null), loading: false, err: '' };
 const gOn = () => !!cfg.gClient && !!store.get('ws-gon', false);
 const gValid = () => !!(G.tok && G.tok.exp > now() + 60e3);
-const gNeedsTap = () => gOn() && !gValid();
+const gNeedsTap = () => gOn() && !gValid() && !G.rt;
+const gAuto = () => !!(cfg.gSecret && G.rt);
+function gSetTok(r) { G.tok = { t: r.access_token, exp: now() + (Number(r.expires_in) || 3600) * 1000 }; store.set('ws-gtok', G.tok); }
+async function gPost(body) {
+  const r = await fetch(GTOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.gClient, client_secret: cfg.gSecret || '' }, body)) });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw Object.assign(new Error(j.error_description || j.error || 'Google error ' + r.status), { code: j.error || '', status: r.status });
+  return j;
+}
+/* a fresh access token from the refresh token, one request at a time; false when it can't get one now */
+let gEnsuring = null;
+function gEnsure() {
+  if (gValid()) return Promise.resolve(true);
+  if (!gOn() || !gAuto() || !navigator.onLine) return Promise.resolve(false);
+  if (!gEnsuring) gEnsuring = gPost({ grant_type: 'refresh_token', refresh_token: G.rt })
+    .then(j => { gSetTok(j); if (j.refresh_token) { G.rt = j.refresh_token; store.set('ws-grt', G.rt); } G.err = ''; return true; })
+    .catch(e => {
+      if (e.code === 'invalid_grant') { G.rt = ''; store.set('ws-grt', ''); G.err = ''; renderIfIdle(); }
+      else if (e.code === 'invalid_client' || e.code === 'unauthorized_client') { G.err = 'Check the Client secret in Settings'; renderIfIdle(); }
+      return false;
+    })
+    .finally(() => { gEnsuring = null; });
+  return gEnsuring;
+}
 let gisLoading = null;
 function loadGis() {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -468,29 +495,53 @@ function loadGis() {
 function gAuth(first) {
   if (!cfg.gClient) { toast('Add your Google Client ID in Settings first'); go('#settings'); return; }
   if (!window.google?.accounts?.oauth2) { loadGis().then(() => toast('Ready. Tap once more to connect Google')).catch(e => toast(e.message)); return; }
+  if (cfg.gSecret) return gAuthCode();
   const tc = google.accounts.oauth2.initTokenClient({
     client_id: cfg.gClient, scope: GSCOPE,
     callback: r => {
       if (r.error) { G.err = r.error_description || r.error; renderIfIdle(); return toast('Google: ' + G.err); }
-      G.tok = { t: r.access_token, exp: now() + (Number(r.expires_in) || 3600) * 1000 }; store.set('ws-gtok', G.tok);
-      const wasOn = store.get('ws-gon', false); store.set('ws-gon', true); G.err = '';
-      if (!wasOn) { for (const e of live('events')) if (!e.toGoogle) { e.toGoogle = 'primary'; e.updatedAt = now(); } saveData(); scheduleSync(); }
-      toast('Google Calendar connected'); gRefresh(true);
+      gSetTok(r); gConnected('Google Calendar connected');
     },
     error_callback: e => toast(e && e.type === 'popup_closed' ? 'Google sign-in was closed' : 'Google sign-in did not finish')
   });
   tc.requestAccessToken({ prompt: first ? 'consent' : '' });
 }
+function gConnected(msg) {
+  const wasOn = store.get('ws-gon', false); store.set('ws-gon', true); G.err = '';
+  if (!wasOn) { for (const e of live('events')) if (!e.toGoogle) { e.toGoogle = 'primary'; e.updatedAt = now(); } saveData(); scheduleSync(); }
+  toast(msg); if (sheet) renderSheet(); gRefresh(true);
+}
+/* the code flow always asks for offline access, so Google hands back a refresh token every time */
+function gAuthCode() {
+  const cc = google.accounts.oauth2.initCodeClient({
+    client_id: cfg.gClient, scope: GSCOPE, ux_mode: 'popup',
+    callback: async r => {
+      if (r.error) { G.err = r.error_description || r.error; renderIfIdle(); return toast('Google: ' + G.err); }
+      let j;
+      try { j = await gPost({ grant_type: 'authorization_code', code: r.code, redirect_uri: 'postmessage' }); }
+      catch (e) {
+        if (e.code !== 'redirect_uri_mismatch') { G.err = e.code === 'invalid_client' ? 'Check the Client secret in Settings' : e.message; renderIfIdle(); return toast('Google: ' + G.err); }
+        try { j = await gPost({ grant_type: 'authorization_code', code: r.code, redirect_uri: location.origin }); }
+        catch (e2) { G.err = e2.message; renderIfIdle(); return toast('Google: ' + G.err); }
+      }
+      gSetTok(j);
+      if (j.refresh_token) { G.rt = j.refresh_token; store.set('ws-grt', G.rt); }
+      gConnected(G.rt ? 'Google Calendar connected. It syncs on its own now' : 'Google Calendar connected');
+    },
+    error_callback: e => toast(e && e.type === 'popup_closed' ? 'Google sign-in was closed' : 'Google sign-in did not finish')
+  });
+  cc.requestCode();
+}
 function gDisconnect() {
-  try { if (G.tok && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(G.tok.t, () => {}); } catch {}
-  G.tok = null; G.cache = { cals: [], events: [], from: '', to: '', at: 0 }; store.set('ws-gtok', null); store.set('ws-gcal', G.cache); store.set('ws-gon', false);
+  /* no revoke: that would cut every other device off too */
+  G.tok = null; G.rt = ''; store.set('ws-grt', ''); G.cache = { cals: [], events: [], from: '', to: '', at: 0 }; store.set('ws-gtok', null); store.set('ws-gcal', G.cache); store.set('ws-gon', false);
   render(true); toast('Google Calendar disconnected on this device');
 }
-async function gapi(path, opt = {}) {
-  if (!gValid()) throw Object.assign(new Error('Google needs a tap to reconnect'), { expired: true });
+async function gapi(path, opt = {}, again) {
+  if (!gValid() && !(await gEnsure())) throw Object.assign(new Error(gAuto() ? 'Google Calendar is out of reach right now' : 'Google needs a tap to reconnect'), { expired: !gAuto() });
   const h = { Authorization: 'Bearer ' + G.tok.t }; if (opt.body) h['Content-Type'] = 'application/json';
   const r = await fetch('https://www.googleapis.com/calendar/v3' + path, Object.assign({}, opt, { headers: h }));
-  if (r.status === 401) { G.tok = null; store.set('ws-gtok', null); throw Object.assign(new Error('Google needs a tap to reconnect'), { expired: true }); }
+  if (r.status === 401) { G.tok = null; store.set('ws-gtok', null); if (!again && gAuto()) return gapi(path, opt, true); throw Object.assign(new Error('Google needs a tap to reconnect'), { expired: true }); }
   if (!r.ok) { let m = 'Google error ' + r.status; try { m = (await r.json()).error.message || m; } catch {} throw Object.assign(new Error(m), { status: r.status }); }
   return r.status === 204 ? null : r.json();
 }
@@ -528,11 +579,12 @@ async function gPushPending() {
 }
 let gTimer;
 async function gRefresh(force) {
-  if (!gOn() || !gValid() || G.loading) return;
+  if (!gOn() || G.loading) return;
   const [from, to] = gRange();
   if (!force && G.cache.from && G.cache.from <= from && G.cache.to >= to && now() - G.cache.at < 5 * 60e3) return;
   G.loading = true;
   try {
+    if (!gValid() && !(await gEnsure())) return;
     if (!G.colors) { try { G.colors = (await gapi('/colors')).event || {}; store.set('ws-gcolors', G.colors); } catch { G.colors = {}; } }
     const cl = (await gapi('/users/me/calendarList?maxResults=250')).items || [];
     const cals = cl.map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: okColor(c.backgroundColor), primary: !!c.primary, write: c.accessRole === 'owner' || c.accessRole === 'writer', selected: c.selected !== false }));
@@ -1063,7 +1115,7 @@ function stSync() {
 }
 function stG() {
   const on = gOn(), cals = (G.cache.cals || []).filter(c => c.selected), n = cals.filter(c => !(ui.gHide || {})[c.id]).length;
-  return { on, cals, tone: !on ? 'off' : G.err ? 'err' : gValid() ? 'ok' : 'warn', line: !on ? (cfg.gClient ? 'Ready to connect' : 'Not set up') : G.err ? 'Needs a look' : `${n} calendar${n === 1 ? '' : 's'}` };
+  return { on, cals, tone: !on ? 'off' : G.err ? 'err' : gValid() || gAuto() ? 'ok' : 'warn', line: !on ? (cfg.gClient ? 'Ready to connect' : 'Not set up') : G.err ? 'Needs a look' : `${n} calendar${n === 1 ? '' : 's'}` };
 }
 const sdot = (t, live) => `<i class="sdot${live ? ' js-sdot' : ''} ${t}" aria-hidden="true"></i>`;
 const chv = () => icon('back', 'ic chv');
@@ -1086,10 +1138,12 @@ const SYNC_STEPS = () => [
   ['Paste the sync link', `<form class="pastef" data-form="mac"><input type="text" name="l" placeholder="Sync link from your Mac" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go" aria-label="Sync link"><button type="button" data-act="paste-link">Paste</button></form>`]];
 const G_STEPS = () => [
   ['Make a Google Cloud project', `Then turn on the <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Calendar API</a> for it. <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Open Google Cloud</a>`],
-  ['Set up the consent screen', 'External, and add your Gmail as a test user.'],
+  ['Set up the consent screen', 'External, then Publish app under Audience, so the connection never runs out. Google calls the app unverified once: tap Advanced and go on.'],
   ['Create a Web client', `With this origin ${copyBox(location.origin)}`],
   cfg.gClient ? ['Connect', `<span class="sacts"><button type="button" class="strong" data-act="g-auth" data-first="1">Connect Google</button><button type="button" data-act="g-forget">Change Client ID</button></span>`]
-    : ['Paste the Client ID', `<form class="pastef" data-form="gcfg"><input type="text" name="gc" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Client ID"><button>Save</button></form>`]];
+    : ['Paste the Client ID and secret', gCfgForm(true)]];
+/* the secret stays on this device; with it the calendar syncs on its own */
+const gCfgForm = withId => `<form class="pastef gcf" data-form="gcfg">${withId ? '<input type="text" name="gc" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Client ID">' : ''}<input type="text" name="gs" placeholder="Client secret" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Client secret"><button>Save</button></form>`;
 const steps = list => `<ol class="steps">${list.map(([h, b]) => `<li><b>${h}</b><div>${b}</div></li>`).join('')}</ol>`;
 
 function syncBody() {
@@ -1106,7 +1160,8 @@ function gSetBody() {
   return `${G.err ? `<p class="small late">${esc(G.err)}</p>` : ''}
     <div class="scals">${g.cals.map(c => `<label class="calrow"><input type="checkbox" class="ck" data-act-change="g-cal" data-c="${esc(c.id)}"${(ui.gHide || {})[c.id] ? '' : ' checked'}><i style="background:${esc(c.color)}"></i>${esc(c.name)}</label>`).join('')}</div>
     <label class="fld"><span>New events</span><select data-act-change="g-default">${opts(g.cals.filter(c => c.write).map(c => [c.id, c.name, c.color]), ui.gDefault || (g.cals.find(c => c.primary) || {}).id)}</select></label>
-    <div class="sacts">${gValid() ? '' : '<button type="button" class="strong" data-act="g-auth">Reconnect</button>'}<button type="button" class="danger" data-act="g-off">Disconnect</button></div>`;
+    ${gAuto() ? '<p class="small muted">Syncs on its own, whenever the app is open.</p>' : cfg.gSecret ? '<p class="small muted">Connect once more so it syncs on its own from now on.</p>' : `<p class="small muted">Syncs after a tap every hour. Paste the Client secret from Google Cloud to make it sync on its own.</p>${gCfgForm(false)}`}
+    <div class="sacts">${gAuto() ? '' : `<button type="button" class="strong" data-act="g-auth"${cfg.gSecret ? ' data-first="1"' : ''}>${cfg.gSecret ? 'Connect once more' : 'Reconnect'}</button>`}<button type="button" class="danger" data-act="g-off">Disconnect</button></div>`;
 }
 function setSheet(kind) {
   if (kind === 'set-sync') { const s = stSync(); return `<div class="grab"></div><h3>Mac sync</h3>${s.on ? '' : '<p class="small muted ssub">One-time setup on your Mac. Nothing goes to the cloud.</p>'}${syncBody()}`; }
@@ -2039,7 +2094,7 @@ document.addEventListener('click', e => {
     case 'set-open': openSheet(a.dataset.k); break;
     case 'copy': navigator.clipboard?.writeText(a.dataset.copy).then(() => { a.textContent = 'Copied'; setTimeout(() => { a.textContent = 'Copy'; }, 1500); }, () => toast('Long-press the text to copy it')); break;
     case 'paste-link': { const f = a.closest('form'); navigator.clipboard?.readText ? navigator.clipboard.readText().then(t => { f.elements.l.value = t.trim(); f.requestSubmit(); }, () => { f.elements.l.focus(); toast('Long-press the box and tap Paste'); }) : f.elements.l.focus(); break; }
-    case 'g-forget': cfg.gClient = ''; saveCfg(); if (sheet) renderSheet(); renderView(); break;
+    case 'g-forget': cfg.gClient = ''; cfg.gSecret = ''; G.rt = ''; store.set('ws-grt', ''); saveCfg(); if (sheet) renderSheet(); renderView(); break;
     case 'theme': cfg.theme = a.dataset.t; saveCfg(); setTheme(); renderView(); break;
     case 'wk0': cfg.wk0 = +a.dataset.w; saveCfg(); renderView(); break;
     case 'open-to': cfg.openTo = a.dataset.v; saveCfg(); renderView(); break;
@@ -2098,7 +2153,14 @@ document.addEventListener('submit', e => {
   if (kind === 'event' && v('t')) saveEvent(f);
   if (kind === 'cal-add' && v('t')) { const t = v('t'), d = f.dataset.d; f.reset(); quickAdd(d, t).then(() => focusCalAdd(d)); }
   if (kind === 'ghost') { const g = ghost, t = v('t'); if (!g) return; closeGhost(); if (t) addEvent({ title: t, date: g.d, endDate: g.d, start: g.s, end: g.e }).then(m => { toast(m); renderView(); }).catch(err => { toast(err.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not save: ' + err.message); renderView(); }); }
-  if (kind === 'gcfg') { const c = v('gc'); if (c && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(c)) return toast('That does not look like a Client ID'); cfg.gClient = c; saveCfg(); if (c) loadGis().catch(() => {}); renderView(); toast(c ? 'Saved. Now tap Connect Google' : 'Removed'); }
+  if (kind === 'gcfg') {
+    const c = f.elements.gc ? v('gc') : cfg.gClient, sec = v('gs');
+    if (c && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(c)) return toast('That does not look like a Client ID');
+    if (sec && !/^[\w-]{16,}$/.test(sec)) return toast('That does not look like a Client secret');
+    if (f.elements.gc && !c) return toast('Paste the Client ID first');
+    cfg.gClient = c; if (sec) cfg.gSecret = sec; saveCfg(); if (c) loadGis().catch(() => {});
+    if (sheet) renderSheet(); renderView(); toast(gOn() ? 'Saved. Now tap Connect once more' : 'Saved. Now tap Connect Google');
+  }
   if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next', first = (f.elements.f?.value || '').split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); closeSheet(); const p = newProject({ name: v('t'), status: st }); first.forEach(t => addStep(p.id, t)); if (first.length) changed(); go('#p/' + p.id); }
   if (kind === 'gy-new-ex' && ui.gyq) { const x = put('exercises', { id: uid(), name: ui.gyq.trim(), muscle: v('m') || 'Chest', kind: v('k') || 'w', createdAt: now() }); addExTo(f.dataset.id, x.id, !!f.dataset.r); }
   if (kind === 'qa-idea' && v('t')) { put('ideas', Object.assign({ id: uid(), text: v('t'), createdAt: now() }, v('n') ? { notes: f.elements.n.value.trim() } : {})); changed(); closeSheet(); toast('Idea saved'); }
@@ -2122,7 +2184,7 @@ async function saveEvent(f) {
 async function addEvent(x, cal) {
   x = Object.assign({ date: today(), endDate: x.date || today(), allDay: false, start: '09:00', end: '', repeat: '', place: '', notes: '' }, x);
   if (!x.allDay && hm2m(x.end) <= hm2m(x.start)) x.end = m2hm(Math.min(hm2m(x.start) + 60, 1439));
-  if (gOn() && gValid()) {
+  if (gOn() && (gValid() || await gEnsure())) {
     cal = cal || ui.gDefault || 'primary';
     await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(gBody(x)) });
     gRefresh(true); return 'Added to Google Calendar';
@@ -2292,7 +2354,8 @@ setSync(cfg.mac ? 'ok' : 'local');
 if (cfg.mac) sync();
 setInterval(() => { if (sync$.state === 'ok') setSync('ok'); const v = route().v; if ((v === 'home' || v === 'calendar') && document.visibilityState === 'visible') renderIfIdle(); }, 30000);
 setInterval(() => { if (document.visibilityState === 'visible') gRefresh(); }, 5 * 60e3);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { gRefresh(); renderIfIdle(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { gRefresh(now() - G.cache.at > 60e3); renderIfIdle(); } });
+window.addEventListener('online', () => gRefresh(true));
 if (cfg.gClient) loadGis().catch(() => {});
 gRefresh();
 window.__dashOK = true;

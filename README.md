@@ -11,6 +11,7 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - Add and delete right on the pages: tap "Add to today" under a day or an empty time in the calendar to open the event window, tap an empty time on Home's timeline to name an event right there, swipe a task, idea or event left to delete it
 - Voice ideas: the mic at the end of a New idea line records up to 5 minutes. The recording is kept on the device, then copied to the Mac, and other devices play it from there. A deleted voice idea's file is removed from the Mac a day later
 - Light mode by default (Settings > Look to change it)
+- Google Calendar, both ways: with the Client ID and Client secret saved under Settings > Google Calendar and the consent screen published (Audience > Publish app), connecting once per device keeps it syncing on its own. The app swaps its hour-long Google sign-in for a new one quietly, so there's no tap. The secret and the sign-in stay on that device
 
 ## Sync with your Mac
 
