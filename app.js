@@ -110,8 +110,8 @@ function newProject(fields = {}) {
   return put('projects', Object.assign({ id: uid(), name: '', status: 'next', area: '', priority: '', mark: '', tags: [], color: COLORS[Math.floor(Math.random() * 8)], pinned: false, order: Math.max(0, ...inStatus.map(p => p.order || 0)) + 10, summary: '', now: '', links: [], notes: '', start: '', target: '', createdAt: now() }, fields));
 }
 function addStep(pid, text, due = '') {
-  const s = projSteps(pid);
-  return put('steps', { id: uid(), project: pid, text, done: false, due, notes: '', link: '', order: Math.max(0, ...s.map(x => x.order || 0)) + 10, createdAt: now(), doneAt: 0 });
+  const s = projSteps(pid), o = s.map(x => x.order || 0);
+  return put('steps', { id: uid(), project: pid, text, done: false, due, notes: '', link: '', order: pid === INBOX ? Math.min(0, ...o) - 10 : Math.max(0, ...o) + 10, createdAt: now(), doneAt: 0 });
 }
 
 /* ---------- toast / undo ---------- */
@@ -174,6 +174,7 @@ async function sync() {
       if (!r.ok) throw new Error(`Your Mac answered with an error (${r.status}).`);
       const remote = fromFile(JSON.parse(await r.text())), rs = stable(remote), merged = merge(D, remote);
       if (stable(merged) !== stable(D)) { D = merged; saveData(); render(); }
+      if (migrateIdeas()) { again = true; render(); }
       store.set('ws-sent', fnv(rs)); cfg.rev = (r.headers.get('ETag') || '').replace(/"/g, ''); saveCfg();
       if (stable(D) !== rs) again = true;
     }
@@ -641,7 +642,7 @@ function renderSide() {
   $('.side-foot a[data-v=settings]').classList.toggle('on', r.v === 'settings');
   let ps = live('projects');
   if (q) ps = ps.filter(p => [p.name, p.area].join(' ').toLowerCase().includes(q));
-  const inboxN = live('steps').filter(s => !s.done && s.project === INBOX).length + live('ideas').length;
+  const inboxN = looseOpen();
   $('#folders').innerHTML = (q ? '' : `<div class="grp"><a class="folder${r.v === 'ideas' ? ' on' : ''}" href="#ideas"><span class="name">Ideas</span><span class="muted small">${inboxN || ''}</span></a></div>`) + STATUSES.map(([k, l]) => {
     const list = ps.filter(p => p.status === k).sort(byOrder);
     if (!list.length && (q || k === 'done')) return '';
@@ -766,7 +767,7 @@ const ageOf = ms => { const d = Math.floor((now() - (ms || now())) / 864e5); ret
 const flowStage = () => ['next', 'doing', 'done'].includes(ui.flow) ? ui.flow : 'doing';
 function flowHead(stage, q) {
   const ps = live('projects'), c = k => ps.filter(p => p.status === k).length;
-  const n = { ideas: live('ideas').length + projSteps(INBOX).filter(x => !x.done).length, next: c('next') + c('someday'), doing: c('doing'), done: c('done') };
+  const n = { ideas: looseOpen(), next: c('next') + c('someday'), doing: c('doing'), done: c('done') };
   const st = [['ideas', 'Ideas', ''], ['next', 'Next', 'next'], ['doing', 'Now', 'now'], ['done', 'Done', 'done']];
   return `<div class="ftop"><h1>Flow</h1><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div>
   ${ui.psearch || q ? `<input type="search" class="search" placeholder="Search projects, tasks and ideas" value="${esc(ui.pq || '')}" data-pq autocomplete="off">` : ''}
@@ -787,8 +788,8 @@ function vFlow(stage) {
   let h = flowHead(stage, q);
   if (q) {
     const hit = ps.filter(p => [p.name, p.area, ...projSteps(p.id).map(s => s.text)].join(' ').toLowerCase().includes(q)).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
-    const ih = live('ideas').filter(i => [i.text, i.notes].join(' ').toLowerCase().includes(q));
-    return h + (hit.length ? `<div class="lbl2">PROJECTS<span>${hit.length}</span></div>${hit.map(p => waitRow(p)).join('')}` : '') + (ih.length ? `<div class="lbl2">IDEAS<span>${ih.length}</span></div><ul class="ideas">${ih.map(ideaRow).join('')}</ul>` : '') + (hit.length || ih.length ? '' : '<p class="empty">No matches.</p>');
+    const ih = projSteps(INBOX).filter(s => !s.done && [s.text, s.notes].join(' ').toLowerCase().includes(q)).map(s => taskRow(s)).concat(voiceOpen().filter(i => [i.text, i.notes].join(' ').toLowerCase().includes(q)).map(ideaRow));
+    return h + (hit.length ? `<div class="lbl2">PROJECTS<span>${hit.length}</span></div>${hit.map(p => waitRow(p)).join('')}` : '') + (ih.length ? `<div class="lbl2">IDEAS<span>${ih.length}</span></div><ul class="tasks ideas mix">${ih.join('')}</ul>` : '') + (hit.length || ih.length ? '' : '<p class="empty">No matches.</p>');
   }
   const of = k => ps.filter(p => p.status === k).sort(byOrder);
   if (stage === 'ideas') {
@@ -902,31 +903,40 @@ function vDay() {
   return h;
 }
 
-const ideaAddLine = () => rec ? recLine() : `<form class="line-add cap" data-form="idea"><input type="text" name="t" placeholder="Catch an idea…" autocomplete="off" aria-label="New idea"><button type="button" class="mic" data-act="rec-start" aria-label="Record an idea">${icon('mic')}</button></form>`;
+const ideaAddLine = () => rec ? recLine() : `<form class="line-add cap" data-form="idea"><input type="text" name="t" placeholder="Add an idea or a to-do…" autocomplete="off" aria-label="New idea or to-do"><button type="button" class="mic" data-act="rec-start" aria-label="Record an idea">${icon('mic')}</button></form>`;
 const recLine = () => `<div class="rec"><span class="rd"></span><span class="tm">${rec && rec.t0 ? fmtClock((now() - rec.t0) / 1000) : '0:00'}</span><span class="wave live">${'<i></i>'.repeat(40)}</span><button type="button" class="cx" data-act="rec-cancel">Cancel</button><button type="button" class="stop" data-act="rec-stop" aria-label="Stop and save"><b></b></button></div>`;
 const voiceName = i => { const d = ymd(new Date(i.createdAt || now())), n = dayDiff(d); return `Voice idea · ${n === 0 ? 'Today' : n === -1 ? 'Yesterday' : fmtDay(d)} ${fmtT(i.createdAt || now())}`; };
 function ideaRow(i) {
-  const acts = `<span class="acts"><button class="go" data-act="idea-next" data-id="${i.id}" aria-label="Move to Next">Next${icon('right')}</button><button class="ibtn sm idel" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span>`;
+  const acts = `<span class="acts">${i.audio ? '' : `<button class="go" data-act="idea-next" data-id="${i.id}" aria-label="Move to Next">Next${icon('right')}</button>`}<button class="ibtn sm idel" data-act="del-idea" data-id="${i.id}" aria-label="Delete idea">✕</button></span>`;
   const age = `<small class="age">${esc(ageOf(i.createdAt))}</small>`;
   if (!i.audio) return `<li data-idea="${i.id}" data-sdel="idea|${i.id}">${stDot('')}<span class="ib"><textarea class="bare ta one" rows="1" data-bind="ideas|${i.id}|text" aria-label="Idea">${esc(i.text)}</textarea>${i.notes ? `<textarea class="bare inote ta" rows="1" data-bind="ideas|${i.id}|notes" aria-label="More about the idea">${esc(i.notes)}</textarea>` : ''}${age}</span>${acts}</li>`;
   const on = playing === i.id && player && !player.paused;
-  return `<li class="vi" data-idea="${i.id}" data-sdel="idea|${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><textarea class="bare ta one" rows="1" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea">${esc(i.text)}</textarea><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span>${age}</span>${acts}</li>`;
+  return `<li class="vi${i.done ? ' done' : ''}" data-idea="${i.id}" data-sdel="idea|${i.id}"><input type="checkbox" class="ck" data-act="idea-done" data-id="${i.id}"${i.done ? ' checked' : ''} aria-label="Done"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><textarea class="bare ta one" rows="1" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea">${esc(i.text)}</textarea><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span>${age}</span>${acts}</li>`;
 }
-/* the Ideas page also holds to-dos that are not part of a project (they stay steps in the inbox list, so nothing moves in the data) */
-const MIXW = () => ui.imix === 'a' ? 'a' : 'b';
-const mixAddLine = () => { if (rec) return recLine(); const td = ui.mixKind === 'todo'; return `<form class="line-add cap mixadd" data-form="mix"><button type="button" class="mk${td ? ' td' : ''}" data-act="mix-kind" aria-label="${td ? 'Adding a to-do, tap for an idea' : 'Adding an idea, tap for a to-do'}"><i></i></button><input type="text" name="t" placeholder="${td ? 'Add a to-do' : 'Catch an idea…'}" autocomplete="off" aria-label="${td ? 'New to-do' : 'New idea'}"><button type="button" class="mic" data-act="rec-start" aria-label="Record an idea">${icon('mic')}</button></form>`; };
+/* Ideas is one list: written ideas and to-dos with no project are both steps in the inbox list (newest on top),
+   voice ideas stay in the ideas list because their recordings belong to them. Every row can be ticked off. */
+const voiceOpen = () => live('ideas').filter(i => i.audio && !i.done);
+const looseOpen = () => projSteps(INBOX).filter(s => !s.done).length + voiceOpen().length;
 function ideasPage() {
-  const ideas = live('ideas').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const all = projSteps(INBOX), open = all.filter(s => !s.done), done = all.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)), show = ui.showDone[INBOX];
-  const fold = done.length ? `<button class="lbl2 fold" data-act="toggle-done" data-id="${INBOX}">DONE<span>${done.length} · ${show ? 'hide' : 'show'}</span></button>${show ? `<ul class="tasks">${done.map(s => taskRow(s)).join('')}</ul>` : ''}` : '';
-  if (MIXW() === 'a') {
-    const rows = open.map(s => [s.createdAt || 0, taskRow(s)]).concat(ideas.map(i => [i.createdAt || 0, ideaRow(i)])).sort((a, b) => b[0] - a[0]);
-    return `<div class="flow-ideas">${mixAddLine()}<ul class="ideas mix">${rows.map(r => r[1]).join('') || '<li class="empty">Type a to-do or an idea above, or tap the mic and say it.</li>'}</ul>${fold}</div>`;
+  const all = projSteps(INBOX), open = all.filter(s => !s.done), show = ui.showDone[INBOX];
+  const rows = open.map(s => [s.order ?? 0, s.createdAt || 0, taskRow(s)]).concat(voiceOpen().map(i => [-(i.createdAt || 0), i.createdAt || 0, ideaRow(i)])).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const done = all.filter(s => s.done).map(s => [s.doneAt || 0, taskRow(s)]).concat(live('ideas').filter(i => i.audio && i.done).map(i => [i.doneAt || 0, ideaRow(i)])).sort((a, b) => b[0] - a[0]);
+  const fold = done.length ? `<button class="lbl2 fold" data-act="toggle-done" data-id="${INBOX}">DONE<span>${done.length} · ${show ? 'hide' : 'show'}</span></button>${show ? `<ul class="tasks ideas mix">${done.map(r => r[1]).join('')}</ul>` : ''}` : '';
+  return `<div class="flow-ideas">${ideaAddLine()}<ul class="tasks ideas mix" data-steps="${INBOX}">${rows.map(r => r[2]).join('') || '<li class="empty">Type an idea or a to-do above, or tap the mic and say it.</li>'}</ul>${fold}</div>`;
+}
+/* written ideas from before become inbox steps once, under a fixed id so two devices doing this at once make the same step */
+function migrateIdeas() {
+  let n = 0;
+  for (const i of Object.values(D.ideas)) {
+    if (i.deleted || i.audio) continue;
+    const sid = 'i' + i.id, ex = D.steps[sid];
+    if (!ex) D.steps[sid] = { id: sid, project: INBOX, text: i.text || '', done: !!i.done, due: i.due || '', notes: i.notes || '', link: '', order: -(i.createdAt || 0), createdAt: i.createdAt || now(), doneAt: i.doneAt || 0, updatedAt: i.updatedAt || i.createdAt || now() };
+    else if ((i.updatedAt || 0) > (ex.updatedAt || 0)) Object.assign(ex, { text: i.text || '', notes: i.notes || '', updatedAt: i.updatedAt });
+    Object.assign(i, { deleted: true, updatedAt: Math.max(now(), (i.updatedAt || 0) + 1) });
+    n++;
   }
-  return `<div class="flow-ideas"><div class="lbl2">TO DO<span>${open.length || ''}</span></div>
-  <ul class="tasks" data-steps="${INBOX}">${open.map(s => taskRow(s)).join('')}</ul>
-  <form class="line-add" data-form="step" data-id="${INBOX}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a to-do" autocomplete="off"></form>${fold}
-  <div class="lbl2">IDEAS<span>${ideas.length || ''}</span></div>${ideaAddLine()}<ul class="ideas">${ideas.map(ideaRow).join('') || '<li class="empty">Type an idea above, or tap the mic and say it.</li>'}</ul></div>`;
+  if (n) saveData();
+  return n;
 }
 const waveHtml = (w, cls = '') => `<span class="wave ${cls}">${String(w || '3'.repeat(32)).split('').map(c => `<i style="height:${(2 + (+c || 1) * 1.55).toFixed(1)}px"></i>`).join('')}</span>`;
 /* keep play buttons and the played part of each waveform up to date without redrawing the page */
@@ -982,7 +992,7 @@ function renderSheet() {
     <label class="fld"><span>Time</span><input type="time" value="${esc(s.time || '')}" data-bind="steps|${id}|time">${s.time ? `<button type="button" class="txt" data-act="clear-time" data-id="${id}">Clear</button>` : ''}</label>
     <label class="fld"><span>Link</span><input type="url" value="${esc(s.link || '')}" data-bind="steps|${id}|link" placeholder="Paste a link" autocomplete="off">${u ? `<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Open link">${icon('ext')}</a>` : ''}</label>
     <textarea class="sh-notes ta" rows="3" data-bind="steps|${id}|notes" placeholder="Notes" aria-label="Notes">${esc(s.notes || '')}</textarea>
-    <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button><button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
+    <div class="sh-acts"><button class="txt danger" data-act="del-step" data-id="${id}">Delete</button>${s.project === INBOX && !s.done ? `<button class="txt" data-act="step-next" data-id="${id}">Move to Next</button>` : ''}<button class="txt strong" data-act="step-toggle" data-id="${id}">${s.done ? 'Mark not done' : 'Mark done'}</button></div>`;
   } else if (kind === 'project') {
     const p = get('projects', id); if (!p) return closeSheet();
     const b = f => `data-bind="projects|${id}|${f}"`;
@@ -1064,7 +1074,7 @@ const nowClock = () => { const d = new Date(), h23 = /h2[34]/.test(new Intl.Date
 const nextHalfHour = () => { const d = new Date(); return m2hm(Math.min(Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30, 23 * 60)); };
 function listOpts(sel) {
   const ps = live('projects').filter(p => p.status !== 'done' || p.id === sel).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
-  return opts([[INBOX, 'No project'], ...ps.map(p => [p.id, p.name || 'Untitled'])], sel || INBOX);
+  return opts([[INBOX, 'Ideas'], ...ps.map(p => [p.id, p.name || 'Untitled'])], sel || INBOX);
 }
 /* ---------- settings, phone first ---------- */
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -2008,10 +2018,11 @@ document.addEventListener('click', e => {
     case 'play-idea': togglePlay(id); break;
     case 'swipe-del': swipeDelete(a.closest('[data-sdel]')); break;
     case 'rec-start': recStart(); break;
-    case 'mix-kind': ui.mixKind = ui.mixKind === 'todo' ? 'idea' : 'todo'; saveUi(); renderView(); focusForm('mix'); break;
     case 'rec-from-sheet': recStart(); closeSheet(); if (route().v !== 'ideas' && route().v !== 'home') go('#ideas'); break;
     case 'rec-stop': recStop(); break;
     case 'rec-cancel': recCancel(); break;
+    case 'idea-done': { patch('ideas', id, { done: a.checked, doneAt: a.checked ? now() : 0 }); const li = a.closest('li'); if (li) li.classList.toggle('done', a.checked); setTimeout(() => { renderView(); renderSide(); }, a.checked ? 300 : 0); break; }
+    case 'step-next': { const s = D.steps[id]; patch('steps', id, { deleted: true }); closeSheet(); const p = newProject({ name: s.text || '', notes: s.notes || '', status: 'next' }); renderView(); toast('Moved to Next', () => { patch('projects', p.id, { deleted: true }); patch('steps', id, { deleted: false }, { view: true }); }); break; }
     case 'del-idea': patch('ideas', id, { deleted: true }, { view: true }); toast('Idea deleted', () => patch('ideas', id, { deleted: false }, { view: true })); break;
     case 'flow': ui.flow = a.dataset.v === 'ideas' ? ui.flow : a.dataset.v; ui.pq = ''; saveUi(); if (a.dataset.v === 'ideas') go('#ideas'); else if (route().v !== 'projects') go('#projects'); else renderView(); break;
     case 'p-move': { const p = D.projects[id], was = p.status, wo = p.order, v = a.dataset.v; if (was === v) break; const col = live('projects').filter(x => x.status === v); patch('projects', id, { status: v, order: Math.max(0, ...col.map(x => x.order || 0)) + 10 }, { view: true }); toast(`Moved to ${FL[v]}`, () => patch('projects', id, { status: was, order: wo }, { view: true })); break; }
@@ -2096,11 +2107,10 @@ document.addEventListener('submit', e => {
   const f = e.target, kind = f.dataset.form; if (!kind) return;
   e.preventDefault();
   const v = n => (f.elements[n]?.value || '').trim();
-  if (kind === 'idea' && v('t')) { put('ideas', { id: uid(), text: v('t'), createdAt: now() }, { view: true }); toast('Idea saved'); focusForm(kind); }
+  if (kind === 'idea' && v('t')) { addStep(INBOX, v('t')); changed({ view: true }); focusForm(kind); }
   if (kind === 'step' && v('t')) { addStep(f.dataset.id, v('t')); touchProject(f.dataset.id); changed({ view: true }); focusForm(kind); }
   if (kind === 'link' && v('u')) { const u = safeUrl(v('u')) || safeUrl('https://' + v('u')); if (!u) return toast('That link doesn\'t look right'); const p = D.projects[f.dataset.id]; patch('projects', p.id, { links: [...(p.links || []), { t: v('t'), u }] }); closeSheet(); }
   if (kind === 'qa-task' && v('t')) { const pid = v('p') || INBOX, st = addStep(pid, v('t'), v('d')); if (v('n')) { st.notes = f.elements.n.value.trim(); put('steps', st); } if (v('tm')) { st.time = v('tm'); if (!st.due) st.due = today(); put('steps', st); } touchProject(pid); changed(); closeSheet(); toast(`Added to ${projName(pid)}`); }
-  if (kind === 'mix' && v('t')) { if (ui.mixKind === 'todo') { addStep(INBOX, v('t')); changed({ view: true }); } else { put('ideas', { id: uid(), text: v('t'), createdAt: now() }, { view: true }); toast('Idea saved'); } focusForm(kind); }
   if (kind === 'todo' && v('t')) { addStep(INBOX, v('t')); changed({ view: true }); focusForm(kind); }
   if (kind === 'event' && v('t')) saveEvent(f);
   if (kind === 'cal-add' && v('t')) { const t = v('t'), d = f.dataset.d; f.reset(); quickAdd(d, t).then(() => focusCalAdd(d)); }
@@ -2108,7 +2118,7 @@ document.addEventListener('submit', e => {
   if (kind === 'gcfg') { const c = v('gc'); if (c && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(c)) return toast('That does not look like a Client ID'); cfg.gClient = c; saveCfg(); if (c) loadGis().catch(() => {}); renderView(); toast(c ? 'Saved. Now tap Connect Google' : 'Removed'); }
   if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next', first = (f.elements.f?.value || '').split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); closeSheet(); const p = newProject({ name: v('t'), status: st }); first.forEach(t => addStep(p.id, t)); if (first.length) changed(); go('#p/' + p.id); }
   if (kind === 'gy-new-ex' && ui.gyq) { const x = put('exercises', { id: uid(), name: ui.gyq.trim(), muscle: v('m') || 'Chest', kind: v('k') || 'w', createdAt: now() }); addExTo(f.dataset.id, x.id, !!f.dataset.r); }
-  if (kind === 'qa-idea' && v('t')) { put('ideas', Object.assign({ id: uid(), text: v('t'), createdAt: now() }, v('n') ? { notes: f.elements.n.value.trim() } : {})); changed(); closeSheet(); toast('Idea saved'); }
+  if (kind === 'qa-idea' && v('t')) { const st = addStep(INBOX, v('t')); if (v('n')) { st.notes = f.elements.n.value.trim(); put('steps', st); } changed(); closeSheet(); toast('Idea saved'); }
   if (kind === 'mac') { const l = parseLink(v('l')); if (!l) return toast('That does not look like the sync link from your Mac'); Object.assign(cfg, l, { rev: '' }); saveCfg(); store.set('ws-sent', ''); renderView(); sync().then(() => toast(sync$.state === 'ok' ? `Connected to ${macName()}` : sync$.state === 'offline' ? `Saved. It syncs once ${macName()} is in reach` : sync$.msg || 'Sync problem')); }
 });
 async function saveEvent(f) {
@@ -2294,6 +2304,7 @@ window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!sheet
 setTheme();
 /* Open to: a fresh launch lands on the start page picked in Settings */
 if (['', '#', '#home'].includes(location.hash) && openTo() !== 'home') history.replaceState(null, '', '#' + openTo());
+migrateIdeas();
 render(true);
 setSync(cfg.mac ? 'ok' : 'local');
 if (cfg.mac) sync();
