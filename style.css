@@ -246,7 +246,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .tin:not(.has) input{color:transparent;-webkit-text-fill-color:transparent}
 .tin:not(.has) input::-webkit-datetime-edit{color:transparent}
 @media (pointer:fine){.tin:focus-within .tph{display:none}.tin:focus-within input,.tin:focus-within input::-webkit-datetime-edit{color:inherit;-webkit-text-fill-color:currentColor}}
-.evf .alld{display:none}.evf.allday .alld{display:flex}.evf.allday .timed{display:none}
+.evf .ad-only{display:none}.evf.allday .ad-only{display:inline-flex}.evf.allday .timed{display:none}
 .evf input:disabled,.evf textarea:disabled{color:var(--ink2);opacity:1;-webkit-text-fill-color:var(--ink2)}
 .fld input.ck{margin-top:0;border:1.6px solid light-dark(#bdbdbd,#555);min-height:0;height:18px;flex:none}.fld input.ck:checked{border-color:var(--ink)}
 .cals{margin-top:10px}
@@ -1150,3 +1150,10 @@ button.lbl2:hover span{color:var(--ink)}
 .pastef.gcf{flex-wrap:wrap;column-gap:8px;row-gap:0}
 .pastef.gcf input{flex:1 1 0}
 .pastef.gcf input[name=gc]{flex-basis:100%;border-bottom:1px solid var(--line)!important}
+/* event window: one Date row, all-day events show "to" the last day and how many days */
+.drng{flex:1;display:flex;align-items:center;gap:8px;min-height:44px}
+.dbx{position:relative;display:inline-flex;align-items:center;min-height:44px}
+.dbx b{font-weight:400;font-size:15px;white-space:nowrap}
+#sheet .dbx input{position:absolute;inset:0;width:100%;min-height:0;opacity:0;padding:0}
+.dlen{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;margin-left:auto}
+@media (max-width:370px){.dlen{display:none!important}}

@@ -1075,6 +1075,17 @@ function renderSheet() {
   closeMenu(); enhanceSelects(el);
 }
 
+/* the event window's Date row: "Fri, Dec 18", and for all-day events "to Sun, Dec 20" and the number of days */
+const evDay = s => { if (!s) return ''; const d = parseDay(s); return `${WDAY[d.getDay()].slice(0, 3)}, ${fmtDay(s)}`; };
+const evLen = (a, b) => { const n = b && b > a ? Math.round((dayMs(b) - dayMs(a)) / DAY) + 1 : 1; return `${n} day${n === 1 ? '' : 's'}`; };
+function evDates(f, moved) {
+  const d = f.elements.d, ed = f.elements.ed; if (!d || !ed) return;
+  if (moved === d && d.value) { const len = Math.max(0, Math.round((dayMs(ed.dataset.prev) - dayMs(d.dataset.prev)) / DAY)); ed.value = addDays(d.value, len); }
+  if (!d.value) d.value = d.dataset.prev || today();
+  if (!ed.value || ed.value < d.value) ed.value = d.value;
+  d.dataset.prev = d.value; ed.dataset.prev = ed.value;
+  f.querySelector('.js-d').textContent = evDay(d.value); f.querySelector('.js-ed').textContent = evDay(ed.value); f.querySelector('.js-dlen').textContent = evLen(d.value, ed.value);
+}
 function eventForm(o, preset) {
   const isNew = !o, ro = o && o.ro, loc = o && o.src === 'l' ? get('events', o.id) : null;
   const f = loc ? { title: loc.title, date: loc.date, endDate: loc.endDate || loc.date, allDay: !!loc.allDay, start: loc.start || '09:00', end: loc.end || '10:00', repeat: loc.repeat || '', place: loc.place || '', notes: loc.notes || '' }
@@ -1086,9 +1097,8 @@ function eventForm(o, preset) {
   return `<form class="sh-form evf${f.allDay ? ' allday' : ''}" data-form="event" data-k="${esc(o ? o.key : '')}">
     <input type="text" name="t" class="big" placeholder="Event" value="${esc(f.title)}" autocomplete="off"${isNew ? ' data-autofocus' : ''} required${dis}>
     <label class="fld"><span>All day</span><input type="checkbox" class="ck" name="ad"${f.allDay ? ' checked' : ''} data-act-change="ev-allday"${dis}></label>
-    <label class="fld"><span>Date</span><input type="date" name="d" value="${esc(f.date)}" required${dis}></label>
+    <div class="fld evdate"><span>Date</span><span class="drng"><span class="dbx"><b class="js-d">${esc(evDay(f.date))}</b><input type="date" name="d" value="${esc(f.date)}" data-prev="${esc(f.date)}" aria-label="Date" data-act-change="ev-date" required${dis}></span><span class="ad-only muted">to</span><span class="dbx ad-only"><b class="js-ed">${esc(evDay(f.endDate && f.endDate >= f.date ? f.endDate : f.date))}</b><input type="date" name="ed" value="${esc(f.endDate && f.endDate >= f.date ? f.endDate : f.date)}" data-prev="${esc(f.endDate && f.endDate >= f.date ? f.endDate : f.date)}" aria-label="Until" data-act-change="ev-date"${dis}></span></span><em class="dlen ad-only js-dlen">${esc(evLen(f.date, f.endDate))}</em></div>
     <label class="fld timed"><span>Time</span><input type="time" name="s" value="${esc(f.start)}"${dis}><span class="muted">to</span><input type="time" name="e" value="${esc(f.end)}"${dis}></label>
-    <label class="fld alld"><span>Until</span><input type="date" name="ed" value="${esc(f.endDate || f.date)}"${dis}></label>
     ${!o || o.src === 'l' ? `<label class="fld"><span>Repeat</span><select name="r">${opts(REPEATS, f.repeat)}</select></label>` : ''}
     <label class="fld"><span>Where</span><input type="text" name="w" value="${esc(f.place)}" placeholder="Optional" autocomplete="off"${dis}></label>
     ${isNew && cals.length ? `<label class="fld"><span>Calendar</span><select name="c">${opts(cals.map(c => [c.id, c.name, c.color]), (cals.find(c => c.id === ui.gDefault) || cals.find(c => c.primary) || cals[0]).id)}</select></label>` : ''}
@@ -2121,6 +2131,7 @@ document.addEventListener('change', e => {
   if (t.dataset.bind && (t.type === 'date' || t.type === 'time' || t.tagName === 'SELECT' || t.matches('[list]'))) { bindWrite(t); if (sheet) { if (t.type === 'time' || t.dataset.bind.endsWith('|project')) renderSheet(); } else renderView(); return; }
   const act = t.dataset.actChange;
   if (act === 'ev-allday') { t.closest('form').classList.toggle('allday', t.checked); return; }
+  if (act === 'ev-date') { evDates(t.closest('form'), t); return; }
   if (act === 'g-cal') { ui.gHide = Object.assign({}, ui.gHide, { [t.dataset.c]: !t.checked }); saveUi(); return; }
   if (act === 'gy-pick-r') { ui.gyPick = t.value; saveUi(); renderView(); return; }
   if (act === 'gy-plan-day') { const p = gyPlan(), days = p.days.slice(); days[+t.dataset.d] = t.value; savePlan({ days }); return; }
