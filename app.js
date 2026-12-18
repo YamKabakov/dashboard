@@ -1259,7 +1259,11 @@ function lastOf(ex, before = Infinity) {
   for (const wo of doneWorkouts()) { if ((wo.start || 0) >= before) continue; const it = (wo.items || []).find(i => i.ex === ex && doneSets(i).length); if (it) return { wo, it }; }
   return null;
 }
-const setTxt = (k, s) => k === 't' ? [s.t ? `${fmtN(num(s.t))} min` : '', s.d ? `${fmtN(num(s.d))} ${dist()}` : ''].filter(Boolean).join(' · ') : (num(s.w) ? `${fmtN(num(s.w))} × ${fmtN(num(s.r))}` : `${fmtN(num(s.r))} reps`);
+const setTxt = (k, s) => k === 't' ? [s.t ? `${fmtN(num(s.t))} min` : '', s.d ? `${fmtN(num(s.d))} ${dist()}` : ''].filter(Boolean).join(' · ')
+  : k === 'b' ? `${fmtN(num(s.r))} reps${num(s.w) > 0 ? ` +${fmtN(num(s.w))}` : ''}`
+  : (num(s.w) ? `${fmtN(num(s.w))} × ${fmtN(num(s.r))}` : `${fmtN(num(s.r))} reps`);
+/* the boxes a set row shows: weight and reps, reps only for body weight, minutes and distance for cardio */
+const setFields = k => k === 't' ? ['t', 'd'] : k === 'b' ? ['r'] : ['w', 'r'];
 function lastDone(rid) { const w = doneWorkouts().find(x => x.routine === rid); return w ? w.start : 0; }
 const agoDay = ms => { if (!ms) return 'Not done yet'; const d = ymd(new Date(ms)), n = -dayDiff(d); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? WDAY[parseDay(d).getDay()] : fmtDay(d); };
 const lastLow = ms => { if (!ms) return 'Not done yet'; const a = agoDay(ms); return 'Last done ' + (/^(Today|Yesterday)$/.test(a) ? a.toLowerCase() : a); };
@@ -1305,21 +1309,25 @@ function vGym(r) {
 const svgE = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const GY_RANGES = { '3M': 91, '6M': 182, '1Y': 365, All: Infinity };
 function liftLog(ex) {
-  /* every finished session of a lift: its heaviest set (most reps on a tie; body weight sets with nothing added count as 0) */
-  const out = [];
+  /* every finished session of a lift: its heaviest set (most reps on a tie); for body weight lifts, the set with the most reps. v is what the graph plots */
+  const out = [], bw = exOf(ex).kind === 'b';
   for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) {
     if (it.ex !== ex) continue;
     let b = null;
-    for (const s of doneSets(it)) { const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r > 0 && (!b || kg > b.w || (kg === b.w && r > b.r))) b = { w: kg, r }; }
-    if (b) out.push({ t: w.start, d: wDay(w), w: b.w, r: b.r });
+    for (const s of doneSets(it)) {
+      const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r <= 0) continue;
+      if (!b || (bw ? r > b.r || (r === b.r && kg > b.w) : kg > b.w || (kg === b.w && r > b.r))) b = { w: kg, r };
+    }
+    if (b) out.push({ t: w.start, d: wDay(w), w: b.w, r: b.r, v: bw ? b.r : b.w });
   }
   return out;
 }
-function liftChart(log) {
+function liftChart(log, k = 'w') {
   const W = matchMedia('(max-width: 820px)').matches ? 380 : 640, H = 200, L = 38, R = 16, T = 14, B = 26;
-  let lo = Math.min(...log.map(e => e.w)), hi = Math.max(...log.map(e => e.w));
+  let lo = Math.min(...log.map(e => e.v)), hi = Math.max(...log.map(e => e.v));
   const raw = Math.max(hi - lo, 4) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
+  /* reps are whole numbers, so their grid skips 2.5 steps */
+  const st = (k === 'b' ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map(m => m * mag).find(v => v >= raw);
   lo = Math.floor((lo - st * 0.4) / st) * st; hi = Math.ceil((hi + st * 0.4) / st) * st; if (lo < 0) lo = 0; if (hi === lo) hi = lo + st;
   const t0 = log[0].t, t1 = log[log.length - 1].t, span = Math.max(t1 - t0, 1);
   const x = t => log.length === 1 ? L + (W - L - R) / 2 : L + (t - t0) / span * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
@@ -1329,12 +1337,12 @@ function liftChart(log) {
   const seenT = new Set();
   for (const e of ticks) { if (seenT.has(e.d)) continue; seenT.add(e.d); const a = e === log[0] && log.length > 1 ? 'start' : e === log[log.length - 1] && log.length > 1 ? 'end' : 'middle'; g += `<text class="xl" x="${x(e.t).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${svgE(fmtDay(e.d))}</text>`; }
   /* each point: x, y, the set, the day; read back by the drag readout */
-  const pts = log.map(e => [+x(e.t).toFixed(1), +y(e.w).toFixed(1), setTxt('w', e), fmtDay(e.d)]);
+  const pts = log.map(e => [+x(e.t).toFixed(1), +y(e.v).toFixed(1), setTxt(k, e), fmtDay(e.d)]);
   if (pts.length > 1) g += `<polyline class="ml" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
   const last = pts[pts.length - 1];
   g += `<line class="cx" x1="${last[0]}" x2="${last[0]}" y1="${T}" y2="${H - B}" opacity="0"/><circle class="cd" cx="${last[0]}" cy="${last[1]}" r="4.6"/>`;
   return `<div class="gy-rdo"><b>${esc(last[2])}</b><span>${esc(last[3])}</span></div>
-    <svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heaviest set each session, latest ${svgE(last[2])}" data-pts="${esc(JSON.stringify(pts))}">${g}</svg>`;
+    <svg class="gy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${k === 'b' ? 'Most reps' : 'Heaviest set'} each session, latest ${svgE(last[2])}" data-pts="${esc(JSON.stringify(pts))}">${g}</svg>`;
 }
 /* drag or hover across a lift graph to read any session; letting go goes back to the latest */
 function gyScrub(svg, cx) {
@@ -1359,10 +1367,11 @@ function setRow(w, ii, si, rec = -1) {
   const beat = s.done && ps && k !== 't' && gyScore(k, s) > gyScore(k, ps) + 1e-9, key = `${w.id}|${ii}|${si}|${s.w}|${s.r}`;
   const recH = rec === si ? `<span class="g-rec${gyRecSeen.has(key) || w.end ? '' : ' slam'}" aria-label="New record">RECORD<b>${esc(setTxt(k, s))}</b></span>` : '';
   if (recH) gyRecSeen.add(key);
-  const ph1 = k === 't' ? (ps ? fmtN(num(ps.t)) : 'min') : k === 'b' ? (ps && num(ps.w) ? fmtN(num(ps.w)) : '+0') : ps ? fmtN(num(ps.w)) : unit();
-  const ph2 = k === 't' ? (ps ? fmtN(num(ps.d)) : dist()) : ps ? fmtN(num(ps.r)) : (repTop(it.target) || 'reps');
-  const f1 = k === 't' ? 't' : 'w', f2 = k === 't' ? 'd' : 'r', b = f => `data-gy="${w.id}|${ii}|${si}|${f}"`;
-  return `<div class="gy-set${s.done ? ' on' : ''}${beat ? ' beat' : ''}" data-sdel="set|${w.id}|${ii}|${si}">${recH}<span class="gy-sn"${beat ? ' title="Beat last time"' : ''}>${si + 1}</span><span class="gy-prev">${ps ? esc(setTxt(k, ps)) : '—'}</span><input class="gy-in" inputmode="decimal" enterkeyhint="next" value="${esc(s[f1] ?? '')}" placeholder="${esc(ph1)}" ${b(f1)} aria-label="${k === 't' ? 'Minutes' : unit()}"><input class="gy-in" inputmode="${k === 't' ? 'decimal' : 'numeric'}" enterkeyhint="done" value="${esc(s[f2] ?? '')}" placeholder="${esc(ph2)}" ${b(f2)} aria-label="${k === 't' ? dist() : 'Reps'}"><span class="gy-ck"><input type="checkbox" class="ck" data-act="gy-done" ${b('done')}${s.done ? ' checked' : ''} aria-label="Set done"></span></div>`;
+  const b = f => `data-gy="${w.id}|${ii}|${si}|${f}"`, fs = setFields(k);
+  const ph = { t: ps ? fmtN(num(ps.t)) : 'min', d: ps ? fmtN(num(ps.d)) : dist(), w: ps ? fmtN(num(ps.w)) : unit(), r: ps ? fmtN(num(ps.r)) : (repTop(it.target) || 'reps') };
+  const lbl = { t: 'Minutes', d: dist(), w: unit(), r: 'Reps' };
+  const ins = fs.map((f, i) => `<input class="gy-in${fs.length === 1 ? ' w2' : ''}" inputmode="${f === 'r' ? 'numeric' : 'decimal'}" enterkeyhint="${i < fs.length - 1 ? 'next' : 'done'}" value="${esc(s[f] ?? '')}" placeholder="${esc(ph[f])}" ${b(f)} aria-label="${lbl[f]}">`).join('');
+  return `<div class="gy-set${s.done ? ' on' : ''}${beat ? ' beat' : ''}" data-sdel="set|${w.id}|${ii}|${si}">${recH}<span class="gy-sn"${beat ? ' title="Beat last time"' : ''}>${si + 1}</span><span class="gy-prev">${ps ? esc(setTxt(k, ps)) : '—'}</span>${ins}<span class="gy-ck"><input type="checkbox" class="ck" data-act="gy-done" ${b('done')}${s.done ? ' checked' : ''} aria-label="Set done"></span></div>`;
 }
 const gyRecSeen = new Set();
 function exBlock(w, ii) {
@@ -1380,7 +1389,7 @@ function exBlock(w, ii) {
     if (hb > 0) { let bs = hb; it.sets.forEach((s, i) => { if (s.done && gyScore(k, s) > bs + 1e-9) { bs = gyScore(k, s); rec = i; } }); }
   }
   return `<section class="gy-ex" data-ii="${ii}"><div class="gy-exh"><button class="gy-exn" data-act="gy-ex" data-id="${esc(it.ex)}">${esc(x.name)}</button>${it.target && !meter ? `<span class="muted small">${it.sets.length} × ${esc(it.target)}</span>` : ''}${meter}<button class="ibtn sm gy-exm" data-act="gy-ex-menu" data-id="${w.id}" data-i="${ii}" aria-label="Exercise options">${icon('more')}</button></div>${aim}
-  <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Last time</span><span>${k === 't' ? 'Min' : k === 'b' ? '+' + unit() : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span><span></span></div>${it.sets.map((_, si) => setRow(w, ii, si, rec)).join('')}</div>
+  <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Last time</span>${k === 'b' ? '<span class="w2">Reps</span>' : `<span>${k === 't' ? 'Min' : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span>`}<span></span></div>${it.sets.map((_, si) => setRow(w, ii, si, rec)).join('')}</div>
   <button class="txt gy-add" data-act="gy-add-set" data-id="${w.id}" data-i="${ii}">+ Add set</button></section>`;
 }
 function vWorkout(id) {
@@ -1802,7 +1811,7 @@ function vGymData() {
     const opt = exs.slice().sort((a, b) => exOf(a).name.localeCompare(exOf(b).name)).map(id => `<option value="${esc(id)}"${id === ex ? ' selected' : ''}>${esc(exOf(id).name)}</option>`).join('');
     prog = `<select class="gy-sel" data-act-change="gy-ex-pick" data-search="Search exercises" aria-label="Exercise">${opt}</select>
     <div class="gy-rng" role="tablist" aria-label="Time range">${Object.keys(GY_RANGES).map(k => `<button type="button" role="tab" aria-selected="${k === rg}" class="${k === rg ? 'on' : ''}" data-act="gy-range" data-r="${k}">${k}</button>`).join('')}</div>
-    ${log.length ? liftChart(log) : `<p class="empty">No ${esc(exOf(ex).name)} in the last ${{ '3M': '3 months', '6M': '6 months', '1Y': 'year' }[rg]}.</p>`}
+    ${log.length ? liftChart(log, exOf(ex).kind) : `<p class="empty">No ${esc(exOf(ex).name)} in the last ${{ '3M': '3 months', '6M': '6 months', '1Y': 'year' }[rg]}.</p>`}
     <div class="g-rowh" style="margin-top:16px"><b>Works</b><span>tap to change</span></div>
     ${bodySvg(lv, { act: 'gy-ex-mus' }).replace(/data-act="gy-ex-mus"/g, `data-act="gy-ex-mus" data-id="${esc(ex)}"`)}`;
   }
@@ -1897,13 +1906,11 @@ function gySetWrite(t) {
 }
 function gyDone(t) {
   const [wid, ii, si] = t.dataset.gy.split('|'), w = D.workouts[wid], it = w && w.items[+ii], s = it && it.sets[+si]; if (!s) return;
-  const row = t.closest('.gy-set'), ins = row ? $$('input.gy-in', row) : [], k = exOf(it.ex).kind, f1 = k === 't' ? 't' : 'w', f2 = k === 't' ? 'd' : 'r';
+  const row = t.closest('.gy-set'), k = exOf(it.ex).kind, box = f => row && row.querySelector(`input.gy-in[data-gy$="|${f}"]`);
   if (t.checked) {
     /* empty boxes take last time's numbers shown in grey */
-    const ph = i => (ins[i] && /^[\d.]+$/.test(ins[i].placeholder) ? ins[i].placeholder : '');
-    if (s[f1] === '' || s[f1] == null) s[f1] = ph(0);
-    if (s[f2] === '' || s[f2] == null) s[f2] = ph(1);
-    if (k !== 't' && !num(s.r)) { t.checked = false; toast('Add the reps first'); ins[1] && ins[1].focus(); return; }
+    for (const f of setFields(k)) { const el = box(f); if ((s[f] === '' || s[f] == null) && el && /^[\d.]+$/.test(el.placeholder)) s[f] = el.placeholder; }
+    if (k !== 't' && !num(s.r)) { t.checked = false; toast('Add the reps first'); box('r') && box('r').focus(); return; }
   }
   s.done = t.checked; put('workouts', w, { view: true });
 }
