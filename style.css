@@ -1171,7 +1171,7 @@ button.lbl2:hover span{color:var(--ink)}
 .dr-list>.dr-lift.slot{background:var(--bg)}
 .dr-list>.dr-drop{transition:transform .17s cubic-bezier(.2,.7,.3,1)}
 /* the grip: six small dots at the end of a row (shown by the option picked) */
-.rg{display:none;flex:none;width:22px;height:30px;margin-right:-4px;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--ring) 1.4px,transparent 1.7px) center/6px 6px;background-size:6px 6px;-webkit-mask:linear-gradient(#000 0 0) center/10px 16px no-repeat;mask:linear-gradient(#000 0 0) center/10px 16px no-repeat}
+.rg{display:none;flex:none;width:22px;height:30px;margin-right:-4px;cursor:grab;touch-action:none;background:var(--ring);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16'%3E%3Cg fill='%23000'%3E%3Ccircle cx='2' cy='2' r='1.5'/%3E%3Ccircle cx='8' cy='2' r='1.5'/%3E%3Ccircle cx='2' cy='8' r='1.5'/%3E%3Ccircle cx='8' cy='8' r='1.5'/%3E%3Ccircle cx='2' cy='14' r='1.5'/%3E%3Ccircle cx='8' cy='14' r='1.5'/%3E%3C/g%3E%3C/svg%3E") center/10px 16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16'%3E%3Cg fill='%23000'%3E%3Ccircle cx='2' cy='2' r='1.5'/%3E%3Ccircle cx='8' cy='2' r='1.5'/%3E%3Ccircle cx='2' cy='8' r='1.5'/%3E%3Ccircle cx='8' cy='8' r='1.5'/%3E%3Ccircle cx='2' cy='14' r='1.5'/%3E%3Ccircle cx='8' cy='14' r='1.5'/%3E%3C/g%3E%3C/svg%3E") center/10px 16px no-repeat}
 .slot .rg{position:absolute;right:10px;top:50%;transform:translateY(-50%);margin:0}
 .slot:has(.rg) .h em{margin-right:0}
 html[data-drag=b] [data-sort]>[data-rid]>.rg{display:block}
