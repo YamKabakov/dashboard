@@ -2380,6 +2380,9 @@ function drCommit(key, ids) {
   if (kind === 'step') { set('steps'); touchProject(scope); }
   else if (kind === 'proj') set('projects');
   else if (kind === 'idea') set('ideas');
+  /* the one Ideas list mixes loose to-dos (steps) and voice ideas: both get the same position numbers.
+     A voice idea's order sits 1e13 higher, because the Ideas list reads it back as order - 1e13 */
+  else if (kind === 'inbox') ids.forEach((id, k) => { const st = D.steps[id], x = st || D.ideas[id], o = st ? k * 10 : k * 10 + 1e13; if (x && x.order !== o) { x.order = o; x.updatedAt = now(); } });
   else if (kind === 'ritem') { const r = D.routines[scope]; if (!r) return renderView(); const old = r.items || []; r.items = ids.map(k => old[+k]).filter(Boolean); put('routines', r); }
   changed({ view: true });
 }
