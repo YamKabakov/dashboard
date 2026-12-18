@@ -10,15 +10,10 @@ const PR = Object.fromEntries(PRIOS);
 const PRANK = { urgent: 0, high: 1, med: 2, low: 3 };
 const MARKS = ['Waiting', 'Blocked', 'Needs check'];
 const AREAS = ['Build', 'Content', 'Startup', 'Career', 'School', 'Personal'];
-/* project colors. OPT holds the choices still to be picked (drag: a hold, b grip, c reorder mode; pick: a row, b details, c row + any color; pal: a bright, b calm, c deep) */
-const OPT = Object.assign({ drag: 'a', pick: 'a', pal: 'b' }, Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => ['drag', 'pick', 'pal'].includes(k))));
-const PALS = {
-  a: ['#2f6feb', '#0b9aa5', '#1f9d55', '#c99700', '#e8710a', '#d93025', '#d63384', '#7c4dff', '#6b7280'],
-  b: ['#5b7bb5', '#3e5c8a', '#3e8e8a', '#6f9a6a', '#8f8a45', '#c19a3e', '#c7744d', '#b85450', '#c06c8a', '#8a5c9e', '#8b85c9', '#7d7a74'],
-  c: ['#1f4fbf', '#0f6e7a', '#1e7a46', '#b07d0a', '#b8501a', '#b3261e', '#a8235f', '#5b3cc4', '#24594a', '#6b4226', '#3d4450', '#1c2333']
-};
-const COLORS = PALS[OPT.pal] || PALS.b;
-document.documentElement.dataset.drag = OPT.drag;
+/* project colors: 12 calm tones that sit quietly on white */
+const COLORS = ['#5b7bb5', '#3e5c8a', '#3e8e8a', '#6f9a6a', '#8f8a45', '#c19a3e', '#c7744d', '#b85450', '#c06c8a', '#8a5c9e', '#8b85c9', '#7d7a74'];
+/* projects made before the calm set keep a bright color in their data; show its calm match until a new one is picked */
+const OLD_COLORS = { '#2f6feb': '#5b7bb5', '#0b9aa5': '#3e8e8a', '#1f9d55': '#6f9a6a', '#c99700': '#c19a3e', '#e8710a': '#c7744d', '#d93025': '#b85450', '#d63384': '#c06c8a', '#7c4dff': '#8a5c9e', '#6b7280': '#7d7a74' };
 const DAY = 864e5;
 const TOMB_DAYS = 30;
 
@@ -105,7 +100,7 @@ function changed({ view = false } = {}) { saveData(); scheduleSync(); renderSide
 const projSteps = pid => live('steps').filter(s => s.project === pid).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.createdAt || 0) - (b.createdAt || 0));
 function progress(pid) { const s = projSteps(pid); const done = s.filter(x => x.done).length; return { done, total: s.length, pct: s.length ? Math.round(done / s.length * 100) : 0 }; }
 const nextStep = pid => projSteps(pid).find(s => !s.done);
-const pColor = p => p.color || COLORS[[...(p.id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const pColor = p => OLD_COLORS[String(p.color).toLowerCase()] || p.color || COLORS[[...(p.id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const initial = p => { const n = (p.name || '?').trim(); const ch = [...n][0] || '?'; return /\p{L}|\p{N}/u.test(ch) ? ch.toUpperCase() : ch; };
 const av = (p, cls = '') => `<span class="av ${cls}" style="background:${esc(pColor(p))}" aria-hidden="true">${esc(initial(p))}</span>`;
 const byOrder = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0) || (a.name || '').localeCompare(b.name || '');
@@ -721,7 +716,7 @@ function renderView() {
   const title = r.v === 'project' ? (r.id === INBOX ? 'Inbox' : get('projects', r.id)?.name || 'Project') : (VIEWS.find(x => x[0] === r.v)?.[1] || 'Settings');
   $('#top-title').textContent = title;
   document.title = title + ' · Dashboard';
-  view.innerHTML = fn(r); markSort();
+  view.innerHTML = fn(r);
   closeMenu(); enhanceSelects(view);
   if (r.v === 'gym' && !r.sub) wireCarousel();
   if (sheet && String(sheet.kind).startsWith('set-')) renderSheet();
@@ -997,7 +992,7 @@ function vProject({ id }) {
   const inbox = id === INBOX, c = inbox ? '' : pColor(p), show = ui.showDone[id];
   return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Flow</a>${inbox ? '' : `<button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button>`}</div>
   ${inbox ? '<h1 class="ptitle">Inbox</h1><p class="psub">To-dos that are not part of a project.</p>' : `<div class="pt"><button type="button" class="pmark${cpOpen === id ? ' on' : ''}" data-act="p-mark" data-id="${id}" style="--c:${esc(c)}" aria-label="Project color" aria-expanded="${cpOpen === id}"></button><input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off"></div>
-  ${cpOpen === id && OPT.pick !== 'b' ? colorRow(p) : ''}
+  ${cpOpen === id ? colorRow(p) : ''}
   ${links ? `<div class="links">${links}</div>` : ''}
   <div class="mini" role="group" aria-label="Stage">${[['someday', ''], ['next', 'next'], ['doing', 'now'], ['done', 'done']].map(([k, d]) => `<button class="${p.status === k ? 'on' : ''}" data-act="p-move" data-id="${id}" data-v="${k}"${p.status === k ? ' aria-pressed="true"' : ''}>${stDot(d)}${FL[k]}</button>`).join('')}</div>`}
   ${sortHead(`TO DO<span>${open.length || ''}</span>`, 'step|' + id, true)}
@@ -1037,7 +1032,6 @@ function renderSheet() {
     const p = get('projects', id); if (!p) return closeSheet();
     const b = f => `data-bind="projects|${id}|${f}"`;
     el.innerHTML = `<div class="grab"></div><h3>Project details</h3>
-    ${OPT.pick === 'b' ? `<div class="fld top"><span>Color</span>${colorRow(p, true)}</div>` : ''}
     <label class="fld"><span>Group</span><select ${b('status')}>${opts(STATUSES, p.status)}</select></label>
     <label class="fld"><span>Area</span><input type="text" list="areas" ${b('area')} value="${esc(p.area)}" placeholder="Optional"><datalist id="areas">${allAreas().map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
     <div class="fld"><span>Links</span><button class="txt" data-act="add-link" data-id="${id}">Add a link</button></div>
@@ -2092,9 +2086,8 @@ document.addEventListener('click', e => {
     case 'del-project': deleteProject(id); break;
     case 'dup': { const p = D.projects[id]; const c = newProject({ ...p, id: uid(), name: (p.name || 'Untitled') + ' copy', pinned: false, createdAt: now(), links: [...(p.links || [])], tags: [...(p.tags || [])] }); for (const s of projSteps(id)) put('steps', { ...s, id: uid(), project: c.id, done: false, doneAt: 0, createdAt: now() }); closeSheet(); go('#p/' + c.id); break; }
     case 'p-more': openSheet('project', id); break;
-    case 'p-mark': if (OPT.pick === 'b') openSheet('project', id); else { cpOpen = cpOpen === id ? null : id; renderView(); } break;
-    case 'p-color': { patch('projects', id, { color: a.dataset.c }, { view: true }); if (OPT.pick === 'a') { cpOpen = null; renderView(); } if (sheet) renderSheet(); break; }
-    case 'reorder': reordering = reordering === a.dataset.k ? '' : a.dataset.k; renderView(); break;
+    case 'p-mark': cpOpen = cpOpen === id ? null : id; renderView(); break;
+    case 'p-color': cpOpen = null; patch('projects', id, { color: a.dataset.c }, { view: true }); break;
     case 'add-link': openSheet('link', id); break;
     case 'quick-add': openSheet('add'); break;
     case 'cal-add-open': openEventSheet(a.dataset.d); break;
@@ -2316,26 +2309,17 @@ async function importFile(file) {
    never starts once a drag has. The new order is saved as `order` with a fresh `updatedAt`, so it syncs. */
 const GRIP = '<span class="rg" aria-hidden="true"></span>';
 const HOLD_MS = 300;
-let dr = null, drClickBlock = 0, cpOpen = null, reordering = '';
+let dr = null, drClickBlock = 0, cpOpen = null;
 const ideaSort = (a, b) => (a.order ?? -Infinity) - (b.order ?? -Infinity) || (b.createdAt || 0) - (a.createdAt || 0);
 const sortRows = l => [...l.children].filter(x => x.dataset.rid !== undefined);
-const sortHead = (label, key, keep) => OPT.drag === 'c' ? `<div class="lbl2">${label}<button class="txt" data-act="reorder" data-k="${esc(key)}">${reordering === key ? 'Done' : 'Reorder'}</button></div>` : label || keep ? `<div class="lbl2">${label}</div>` : '';
-function markSort() { $$('[data-sort]', view).forEach(l => l.classList.toggle('ro', OPT.drag === 'c' && l.dataset.sort === reordering)); }
+const sortHead = (label, key, keep) => label || keep ? `<div class="lbl2">${label}</div>` : '';
 
-/* project colors: a row of swatches, and with option c a slider for any color */
-const hsl2hex = (h, s = 48, l = 50) => { s /= 100; l /= 100; const f = n => { const k = (n + h / 30) % 12, c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
-const hueOf = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 210; const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round((h * 60 + 360) % 360); };
-function colorRow(p, inSheet) {
+/* project color: a row of swatches under the name */
+function colorRow(p) {
   const cur = String(pColor(p)).toLowerCase();
   const sw = COLORS.map(c => `<button type="button" class="csw${c === cur ? ' on' : ''}" style="--sw:${c}" data-act="p-color" data-id="${p.id}" data-c="${c}" aria-label="Use this color"></button>`).join('');
-  const any = OPT.pick === 'c' ? `<div class="chue"><input type="range" min="0" max="359" value="${hueOf(cur)}" data-hue="${p.id}" aria-label="Any color"></div>` : '';
-  return `<div class="cpick${inSheet ? ' in' : ''}"><div class="csws" role="group" aria-label="Project color">${sw}</div>${any}</div>`;
+  return `<div class="cpick"><div class="csws" role="group" aria-label="Project color">${sw}</div></div>`;
 }
-document.addEventListener('input', e => {
-  const t = e.target; if (!t.matches || !t.matches('[data-hue]')) return;
-  const c = hsl2hex(+t.value); $$('.pmark').forEach(m => m.style.setProperty('--c', c)); $$('.csw.on').forEach(b => b.classList.remove('on'));
-});
-document.addEventListener('change', e => { const t = e.target; if (t.matches && t.matches('[data-hue]')) patch('projects', t.dataset.hue, { color: hsl2hex(+t.value) }, { view: true }); });
 
 function drArm(row, x0, y, touch) {
   const list = row.parentElement;
@@ -2399,12 +2383,10 @@ function drCommit(key, ids) {
   else if (kind === 'ritem') { const r = D.routines[scope]; if (!r) return renderView(); const old = r.items || []; r.items = ids.map(k => old[+k]).filter(Boolean); put('routines', r); }
   changed({ view: true });
 }
-/* where a drag may start: with a hold anywhere on the row (a), on the grip (b), or on the grip in Reorder (c) */
+/* where a drag may start: a hold anywhere on the row, or at once from the grip a mouse sees on hover */
 const drFrom = t => {
   const row = t.closest && t.closest('[data-rid]'); if (!row || !row.parentElement?.dataset.sort || t.closest('.swdel')) return null;
   const grip = !!t.closest('.rg');
-  if (OPT.drag === 'b') return grip ? { row, now: true } : null;
-  if (OPT.drag === 'c') return grip && row.parentElement.classList.contains('ro') ? { row, now: true } : null;
   return { row, now: grip };
 };
 document.addEventListener('touchstart', e => {

@@ -8,6 +8,8 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - A page per project: status, priority, area, mark, tags, dates, color, what it is, where it stands, steps with due dates, an updates log, links and notes
 - Data is saved on the device first, so the app works fully offline. Devices sync over your own Wi-Fi through a small program on your Mac (`sync/`, see below). No data goes to GitHub or any cloud
 - Export and import as JSON
+- Reorder any list by holding a row for a moment and moving it: a project's to-dos, the Flow lists (Now, Up next, Next, Later, Done), Ideas and a routine's exercises. The new place is saved as `order` with a fresh `updatedAt`, so it syncs. Today and Calendar stay in time order
+- Project color: tap the small square by a project's name for a row of 12 calm colors
 - Add and delete right on the pages: tap "Add to today" under a day or an empty time in the calendar to open the event window, tap an empty time on Home's timeline to name an event right there, swipe a task, idea or event left to delete it
 - Voice ideas: the mic at the end of a New idea line records up to 5 minutes. The recording is kept on the device, then copied to the Mac, and other devices play it from there. A deleted voice idea's file is removed from the Mac a day later
 - Light mode by default (Settings > Look to change it)
