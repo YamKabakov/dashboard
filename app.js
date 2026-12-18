@@ -2373,8 +2373,9 @@ function drMove() {
     if (j === d.i) return;
     const m = d.tops[j] + d.hs[j] / 2;
     let sh = 0;
-    if (j < d.i && mid < m) { sh = d.pitch; to--; }
-    if (j > d.i && mid > m) { sh = -d.pitch; to++; }
+    /* the row stops at the list's ends, so held against an end it passes every row on that side */
+    if (j < d.i && (mid < m || dy <= d.min + 0.5)) { sh = d.pitch; to--; }
+    if (j > d.i && (mid > m || dy >= d.max - 0.5)) { sh = -d.pitch; to++; }
     r.style.transform = sh ? `translateY(${sh}px)` : '';
   });
   d.to = to; d.dy = dy;
