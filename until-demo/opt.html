@@ -13,7 +13,7 @@
 /* option B and C: one Date row that holds the range */
 .drng{flex:1;display:flex;align-items:center;gap:8px;min-height:44px}
 .dbx{position:relative;display:inline-flex;align-items:center}
-.dbx input{position:absolute;inset:0;opacity:0}
+#sheet .dbx input{position:absolute;inset:0;opacity:0;width:100%;min-height:0}
 .dbx b{font-weight:400;font-size:15px;white-space:nowrap}
 .dlen{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;margin-left:auto}
 /* option C: the small month inside the window */
@@ -31,6 +31,7 @@
 .mm .d.past{color:var(--mute)}
 .mm .d.in::before,.mm .d.a::before,.mm .d.z::before{content:"";position:absolute;top:3px;bottom:3px;left:0;right:0;background:var(--card)}
 .mm .d.a::before{left:50%}.mm .d.z::before{right:50%}
+.mm .d.re::before{border-radius:0 19px 19px 0}.mm .d.rs::before{border-radius:19px 0 0 19px}.mm .d.a.re::before,.mm .d.z.rs::before{display:none}
 .mm .d.a span,.mm .d.z span{position:relative;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600}
 .mm .d span{position:relative}
 .mm .d.td span{font-weight:700}
@@ -60,7 +61,7 @@ if (o === 'c') {
   for (const w of 'SMTWTFS') cells.push(`<div class="wd">${w}</div>`);
   // December 2026 starts on Tuesday
   for (const n of [29, 30]) cells.push(`<div class="d out"><span>${n}</span></div>`);
-  for (let n = 1; n <= 31; n++) cells.push(`<div class="d${n < 18 ? ' past' : ''}${n === 18 ? ' a td' : n === 20 ? ' z' : n === 19 ? ' in' : ''}"><span>${n}</span></div>`);
+  for (let n = 1; n <= 31; n++) cells.push(`<div class="d${(n + 1) % 7 === 6 ? ' re' : (n + 1) % 7 === 0 ? ' rs' : ''}${n < 18 ? ' past' : ''}${n === 18 ? ' a td' : n === 20 ? ' z' : n === 19 ? ' in' : ''}"><span>${n}</span></div>`);
   for (const n of [1, 2]) cells.push(`<div class="d out"><span>${n}</span></div>`);
   d.innerHTML = `<div class="fld on"><span>Date</span>${rng}</div><div class="mm"><div class="mh"><b>December 2026</b><span><button type="button"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></span></div><div class="g">${cells.join('')}</div></div>`;
 }
