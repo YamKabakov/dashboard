@@ -1146,3 +1146,13 @@ button.lbl2:hover span{color:var(--ink)}
 .gy-set.beat .gy-sn{background:var(--ink);color:var(--bg)}
 .g-rec{position:absolute;left:40px;top:50%;margin-top:-17px;z-index:2;border:2px solid var(--red2);color:var(--red2);background:var(--bg);border-radius:6px;padding:1px 7px 0;font-size:9.5px;font-weight:800;letter-spacing:.06em;line-height:1.25;--t:-5deg;transform:rotate(-5deg);text-align:center;pointer-events:none}
 .g-rec b{display:block;font-size:12.5px;letter-spacing:0;font-variant-numeric:tabular-nums}
+
+/* Ideas page with loose to-dos: one mixed list (A) */
+.ideas.mix li.task{gap:12px;align-items:center;padding:11px 0}
+.ideas.mix li:not(.task):not(.vi)>.st{border:0;background:none;width:18px;height:18px;margin-top:13px}
+.ideas.mix li:not(.task):not(.vi)>.st::after{content:"";position:absolute;left:6px;top:6px;width:6px;height:6px;border-radius:50%;background:var(--ring)}
+.ideas.mix li:not(.task):not(.vi){gap:12px}
+.mixadd .mk{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:50%;position:relative}
+.mixadd .mk i{width:6px;height:6px;border-radius:50%;background:var(--mute)}
+.mixadd .mk.td i{width:18px;height:18px;background:none;border:1.8px dashed var(--ring)}
+.mixadd .mk::before{content:"";position:absolute;inset:-12px}
