@@ -1262,8 +1262,8 @@ function lastOf(ex, before = Infinity) {
 const setTxt = (k, s) => k === 't' ? [s.t ? `${fmtN(num(s.t))} min` : '', s.d ? `${fmtN(num(s.d))} ${dist()}` : ''].filter(Boolean).join(' · ')
   : k === 'b' ? `${fmtN(num(s.r))} reps${num(s.w) > 0 ? ` +${fmtN(num(s.w))}` : ''}`
   : (num(s.w) ? `${fmtN(num(s.w))} × ${fmtN(num(s.r))}` : `${fmtN(num(s.r))} reps`);
-/* the boxes a set row shows: weight and reps, reps only for body weight, minutes and distance for cardio */
-const setFields = k => k === 't' ? ['t', 'd'] : k === 'b' ? ['r'] : ['w', 'r'];
+/* the boxes a set row shows: weight and reps (body weight: weight added, optional), minutes and distance for cardio */
+const setFields = k => k === 't' ? ['t', 'd'] : ['w', 'r'];
 function lastDone(rid) { const w = doneWorkouts().find(x => x.routine === rid); return w ? w.start : 0; }
 const agoDay = ms => { if (!ms) return 'Not done yet'; const d = ymd(new Date(ms)), n = -dayDiff(d); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? WDAY[parseDay(d).getDay()] : fmtDay(d); };
 const lastLow = ms => { if (!ms) return 'Not done yet'; const a = agoDay(ms); return 'Last done ' + (/^(Today|Yesterday)$/.test(a) ? a.toLowerCase() : a); };
@@ -1368,9 +1368,9 @@ function setRow(w, ii, si, rec = -1) {
   const recH = rec === si ? `<span class="g-rec${gyRecSeen.has(key) || w.end ? '' : ' slam'}" aria-label="New record">RECORD<b>${esc(setTxt(k, s))}</b></span>` : '';
   if (recH) gyRecSeen.add(key);
   const b = f => `data-gy="${w.id}|${ii}|${si}|${f}"`, fs = setFields(k);
-  const ph = { t: ps ? fmtN(num(ps.t)) : 'min', d: ps ? fmtN(num(ps.d)) : dist(), w: ps ? fmtN(num(ps.w)) : unit(), r: ps ? fmtN(num(ps.r)) : (repTop(it.target) || 'reps') };
+  const ph = { t: ps ? fmtN(num(ps.t)) : 'min', d: ps ? fmtN(num(ps.d)) : dist(), w: k === 'b' ? (ps && num(ps.w) ? fmtN(num(ps.w)) : '+0') : ps ? fmtN(num(ps.w)) : unit(), r: ps ? fmtN(num(ps.r)) : (repTop(it.target) || 'reps') };
   const lbl = { t: 'Minutes', d: dist(), w: unit(), r: 'Reps' };
-  const ins = fs.map((f, i) => `<input class="gy-in${fs.length === 1 ? ' w2' : ''}" inputmode="${f === 'r' ? 'numeric' : 'decimal'}" enterkeyhint="${i < fs.length - 1 ? 'next' : 'done'}" value="${esc(s[f] ?? '')}" placeholder="${esc(ph[f])}" ${b(f)} aria-label="${lbl[f]}">`).join('');
+  const ins = fs.map((f, i) => `<input class="gy-in" inputmode="${f === 'r' ? 'numeric' : 'decimal'}" enterkeyhint="${i < fs.length - 1 ? 'next' : 'done'}" value="${esc(s[f] ?? '')}" placeholder="${esc(ph[f])}" ${b(f)} aria-label="${lbl[f]}">`).join('');
   return `<div class="gy-set${s.done ? ' on' : ''}${beat ? ' beat' : ''}" data-sdel="set|${w.id}|${ii}|${si}">${recH}<span class="gy-sn"${beat ? ' title="Beat last time"' : ''}>${si + 1}</span><span class="gy-prev">${ps ? esc(setTxt(k, ps)) : '—'}</span>${ins}<span class="gy-ck"><input type="checkbox" class="ck" data-act="gy-done" ${b('done')}${s.done ? ' checked' : ''} aria-label="Set done"></span></div>`;
 }
 const gyRecSeen = new Set();
@@ -1389,7 +1389,7 @@ function exBlock(w, ii) {
     if (hb > 0) { let bs = hb; it.sets.forEach((s, i) => { if (s.done && gyScore(k, s) > bs + 1e-9) { bs = gyScore(k, s); rec = i; } }); }
   }
   return `<section class="gy-ex" data-ii="${ii}"><div class="gy-exh"><button class="gy-exn" data-act="gy-ex" data-id="${esc(it.ex)}">${esc(x.name)}</button>${it.target && !meter ? `<span class="muted small">${it.sets.length} × ${esc(it.target)}</span>` : ''}${meter}<button class="ibtn sm gy-exm" data-act="gy-ex-menu" data-id="${w.id}" data-i="${ii}" aria-label="Exercise options">${icon('more')}</button></div>${aim}
-  <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Last time</span>${k === 'b' ? '<span class="w2">Reps</span>' : `<span>${k === 't' ? 'Min' : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span>`}<span></span></div>${it.sets.map((_, si) => setRow(w, ii, si, rec)).join('')}</div>
+  <div class="gy-sets"><div class="gy-cols-h"><span>Set</span><span>Last time</span><span>${k === 't' ? 'Min' : k === 'b' ? '+' + unit() : unit()}</span><span>${k === 't' ? dist() : 'Reps'}</span><span></span></div>${it.sets.map((_, si) => setRow(w, ii, si, rec)).join('')}</div>
   <button class="txt gy-add" data-act="gy-add-set" data-id="${w.id}" data-i="${ii}">+ Add set</button></section>`;
 }
 function vWorkout(id) {
