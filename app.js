@@ -100,7 +100,7 @@ function changed({ view = false } = {}) { saveData(); scheduleSync(); renderSide
 const projSteps = pid => live('steps').filter(s => s.project === pid).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.createdAt || 0) - (b.createdAt || 0));
 function progress(pid) { const s = projSteps(pid); const done = s.filter(x => x.done).length; return { done, total: s.length, pct: s.length ? Math.round(done / s.length * 100) : 0 }; }
 const nextStep = pid => projSteps(pid).find(s => !s.done);
-const pColor = p => OLD_COLORS[String(p.color).toLowerCase()] || p.color || COLORS[[...(p.id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const pColor = p => OLD_COLORS[String(p.color).toLowerCase()] || p.color || (p.ci != null ? COLORS[p.ci % COLORS.length] : '') || COLORS[[...(p.id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const initial = p => { const n = (p.name || '?').trim(); const ch = [...n][0] || '?'; return /\p{L}|\p{N}/u.test(ch) ? ch.toUpperCase() : ch; };
 const av = (p, cls = '') => `<span class="av ${cls}" style="background:${esc(pColor(p))}" aria-hidden="true">${esc(initial(p))}</span>`;
 const byOrder = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0) || (a.name || '').localeCompare(b.name || '');
@@ -2419,6 +2419,9 @@ document.addEventListener('mousemove', e => {
   e.preventDefault(); drMove();
 });
 document.addEventListener('mouseup', () => { if (!dr || dr.touch) return; if (dr.on) { drClickBlock = now(); drEnd(); } else dr = null; });
+window.__drDemo = (sel, i, up) => { const l = $(sel); if (!l) return; const row = sortRows(l)[i], r = row.getBoundingClientRect(); drArm(row, r.left + 20, r.top + r.height / 2, true); drStart(); dr.y = dr.y0 - up * dr.pitch; drMove(); };
+window.__reorder = k => { reordering = k; renderView(); };
+window.__cpOpen = id => { if (OPT.pick === 'b') openSheet('project', id); else { cpOpen = id; renderView(); } };
 document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('[data-sort]')) e.preventDefault(); });
 document.addEventListener('click', e => { if (now() - drClickBlock < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dr && dr.on) { e.preventDefault(); drEnd(true); } }, true);

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reorder and colors · options</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#f5f5f3;color:#141414;font:15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1720px;margin:0 auto;padding:28px 28px 40px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:0 0 4px}
+.sub{color:#777;margin:0 0 22px;font-size:14.5px}
+h2{font-size:13px;font-weight:700;letter-spacing:.06em;color:#9a9a9a;margin:26px 0 12px}
+.row{display:flex;gap:22px;flex-wrap:wrap}
+.opt{width:390px}
+.tag{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.tag b{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.tag span{font-size:13px;color:#777}
+.tag a{margin-left:auto;font-size:13px;font-weight:600;color:#141414;text-decoration:none;border-bottom:1px solid #ccc}
+.ph{width:390px;height:700px;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #e6e6e6}
+.ph.s{height:520px}
+iframe{border:0;width:390px;height:100%;display:block}
+.pick{font-size:11px;font-weight:700;letter-spacing:.06em;color:#d23b2a;margin-left:6px}
+</style></head><body><div class="wrap">
+<h1>Reorder and colors</h1>
+<p class="sub">Each screen is the real app with sample data. "Try it" opens that version on its own, so you can feel the drag with your thumb.</p>
+<div id="out"></div>
+</div>
+<script>
+var S = [
+  ['1 · Moving things in a list', '', [
+    ['A · Hold and drag', 'Hold any row for a moment, then move it', 'drag=a&demo=task', 'drag=a', 'p/lm', 1],
+    ['A · Same, on Flow cards', 'Cards lift the same way', 'drag=a&demo=card', 'drag=a', 'projects', 0],
+    ['B · Grip on every row', 'Six dots at the end of each row; drag from there', 'drag=b&demo=task', 'drag=b', 'p/lm', 0],
+    ['C · Reorder mode', 'Tap Reorder above a list, drag the grips, tap Done', 'drag=c&demo=ro', 'drag=c', 'p/lm', 0]
+  ]],
+  ['2 · Changing a project\u2019s color', 's', [
+    ['A · Tap the mark', 'The square by the name opens a row of colors under it', 'pick=a&demo=open', 'pick=a', 'p/lm', 1],
+    ['B · In the ••• details', 'Colors sit in Project details', 'pick=b&demo=open', 'pick=b', 'p/lm', 0],
+    ['C · Mark, plus any color', 'Same row, and a slider for any color', 'pick=c&demo=open', 'pick=c', 'p/lm', 0]
+  ]],
+  ['3 · The colors themselves', 's', [
+    ['A · Bright', 'Today\u2019s set of 9', 'pal=a', 'pal=a', 'projects', 0],
+    ['B · Calm', '12 softer tones that sit quietly on white', 'pal=b', 'pal=b', 'projects', 1],
+    ['C · Deep', '12 darker, inkier tones', 'pal=c', 'pal=c', 'projects', 0]
+  ]]
+];
+var base = '../index.html?seed&', out = '';
+S.forEach(function (sec) {
+  out += '<h2>' + sec[0].toUpperCase() + '</h2><div class="row">';
+  sec[2].forEach(function (o) {
+    var q = o[2].indexOf('pal=') < 0 ? o[2] + '&pal=b' : o[2];
+    out += '<div class="opt"><div class="tag"><b>' + o[0] + (o[5] ? '<span class="pick">MY PICK</span>' : '') + '</b><a href="' + base + (o[3].indexOf('pal=') < 0 ? o[3] + '&pal=b' : o[3]) + '#' + o[4] + '" target="_blank">Try it</a></div><div class="tag"><span>' + o[1] + '</span></div><div class="ph ' + sec[1] + '"><iframe loading="lazy" src="' + base + q + '#' + o[4] + '"></iframe></div></div>';
+  });
+  out += '</div>';
+});
+document.getElementById('out').innerHTML = out;
+</script></body></html>
