@@ -915,11 +915,13 @@ function ideaRow(i) {
 }
 /* Ideas is one list: written ideas and to-dos with no project are both steps in the inbox list (newest on top),
    voice ideas stay in the ideas list because their recordings belong to them. Every row can be ticked off. */
+// An idea's place in the one Ideas list: its own drag order if it has one (kept above the rest, in that order), else newest first
+const ideaKey = i => typeof i.order === 'number' ? i.order - 1e13 : -(i.createdAt || 0);
 const voiceOpen = () => live('ideas').filter(i => i.audio && !i.done);
 const looseOpen = () => projSteps(INBOX).filter(s => !s.done).length + voiceOpen().length;
 function ideasPage() {
   const all = projSteps(INBOX), open = all.filter(s => !s.done), show = ui.showDone[INBOX];
-  const rows = open.map(s => [s.order ?? 0, s.createdAt || 0, taskRow(s)]).concat(voiceOpen().map(i => [-(i.createdAt || 0), i.createdAt || 0, ideaRow(i)])).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const rows = open.map(s => [s.order ?? 0, s.createdAt || 0, taskRow(s)]).concat(voiceOpen().map(i => [ideaKey(i), i.createdAt || 0, ideaRow(i)])).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const done = all.filter(s => s.done).map(s => [s.doneAt || 0, taskRow(s)]).concat(live('ideas').filter(i => i.audio && i.done).map(i => [i.doneAt || 0, ideaRow(i)])).sort((a, b) => b[0] - a[0]);
   const fold = done.length ? `<button class="lbl2 fold" data-act="toggle-done" data-id="${INBOX}">DONE<span>${done.length} · ${show ? 'hide' : 'show'}</span></button>${show ? `<ul class="tasks ideas mix">${done.map(r => r[1]).join('')}</ul>` : ''}` : '';
   return `<div class="flow-ideas">${ideaAddLine()}<ul class="tasks ideas mix" data-steps="${INBOX}">${rows.map(r => r[2]).join('') || '<li class="empty">Type an idea or a to-do above, or tap the mic and say it.</li>'}</ul>${fold}</div>`;
@@ -930,7 +932,7 @@ function migrateIdeas() {
   for (const i of Object.values(D.ideas)) {
     if (i.deleted || i.audio) continue;
     const sid = 'i' + i.id, ex = D.steps[sid];
-    if (!ex) D.steps[sid] = { id: sid, project: INBOX, text: i.text || '', done: !!i.done, due: i.due || '', notes: i.notes || '', link: '', order: -(i.createdAt || 0), createdAt: i.createdAt || now(), doneAt: i.doneAt || 0, updatedAt: i.updatedAt || i.createdAt || now() };
+    if (!ex) D.steps[sid] = { id: sid, project: INBOX, text: i.text || '', done: !!i.done, due: i.due || '', notes: i.notes || '', link: '', order: ideaKey(i), createdAt: i.createdAt || now(), doneAt: i.doneAt || 0, updatedAt: i.updatedAt || i.createdAt || now() };
     else if ((i.updatedAt || 0) > (ex.updatedAt || 0)) Object.assign(ex, { text: i.text || '', notes: i.notes || '', updatedAt: i.updatedAt });
     Object.assign(i, { deleted: true, updatedAt: Math.max(now(), (i.updatedAt || 0) + 1) });
     n++;
