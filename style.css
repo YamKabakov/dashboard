@@ -1157,3 +1157,9 @@ button.lbl2:hover span{color:var(--ink)}
 #sheet .dbx input{position:absolute;inset:0;width:100%;min-height:0;opacity:0;padding:0}
 .dlen{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;margin-left:auto}
 @media (max-width:370px){.dlen{display:none!important}}
+
+/* Ideas: one list of loose to-dos, written ideas and voice ideas, each with a tick circle */
+.ideas.mix li.task{gap:12px;align-items:center;padding:11px 0}
+.ideas.mix li.vi .ck{flex:none}
+.ideas.mix li.vi.done .vb{opacity:.5}
+.sh-acts .txt.nx{color:var(--ink)}
