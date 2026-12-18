@@ -1156,3 +1156,7 @@ button.lbl2:hover span{color:var(--ink)}
 .mixadd .mk i{width:6px;height:6px;border-radius:50%;background:var(--mute)}
 .mixadd .mk.td i{width:18px;height:18px;background:none;border:1.8px dashed var(--ring)}
 .mixadd .mk::before{content:"";position:absolute;inset:-12px}
+/* demo only: every row looks like a to-do */
+.same .ideas.mix li:not(.task):not(.vi)>.st{width:18px;height:18px;border:1.8px solid var(--ring);border-radius:50%;margin-top:13px}
+.same .ideas.mix li:not(.task):not(.vi)>.st::after{display:none}
+.same .ideas.mix .acts .go{display:none}

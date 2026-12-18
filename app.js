@@ -913,7 +913,7 @@ function ideaRow(i) {
   return `<li class="vi" data-idea="${i.id}" data-sdel="idea|${i.id}"><button class="play" data-act="play-idea" data-id="${i.id}" aria-label="${on ? 'Pause' : 'Play'}">${icon(on ? 'pause' : 'play')}</button><span class="vb"><textarea class="bare ta one" rows="1" placeholder="${esc(voiceName(i))}" data-bind="ideas|${i.id}|text" aria-label="Name this voice idea">${esc(i.text)}</textarea><span class="vm">${waveHtml(i.wave)}<span class="d">${fmtClock(i.dur || 0)}</span></span>${age}</span>${acts}</li>`;
 }
 /* the Ideas page also holds to-dos that are not part of a project (they stay steps in the inbox list, so nothing moves in the data) */
-const MIXW = () => ui.imix === 'a' ? 'a' : 'b';
+const MIXW = () => ui.imix === 'a' || ui.imix === 'c' ? 'a' : 'b';
 const mixAddLine = () => { if (rec) return recLine(); const td = ui.mixKind === 'todo'; return `<form class="line-add cap mixadd" data-form="mix"><button type="button" class="mk${td ? ' td' : ''}" data-act="mix-kind" aria-label="${td ? 'Adding a to-do, tap for an idea' : 'Adding an idea, tap for a to-do'}"><i></i></button><input type="text" name="t" placeholder="${td ? 'Add a to-do' : 'Catch an idea…'}" autocomplete="off" aria-label="${td ? 'New to-do' : 'New idea'}"><button type="button" class="mic" data-act="rec-start" aria-label="Record an idea">${icon('mic')}</button></form>`; };
 function ideasPage() {
   const ideas = live('ideas').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -921,7 +921,7 @@ function ideasPage() {
   const fold = done.length ? `<button class="lbl2 fold" data-act="toggle-done" data-id="${INBOX}">DONE<span>${done.length} · ${show ? 'hide' : 'show'}</span></button>${show ? `<ul class="tasks">${done.map(s => taskRow(s)).join('')}</ul>` : ''}` : '';
   if (MIXW() === 'a') {
     const rows = open.map(s => [s.createdAt || 0, taskRow(s)]).concat(ideas.map(i => [i.createdAt || 0, ideaRow(i)])).sort((a, b) => b[0] - a[0]);
-    return `<div class="flow-ideas">${mixAddLine()}<ul class="ideas mix">${rows.map(r => r[1]).join('') || '<li class="empty">Type a to-do or an idea above, or tap the mic and say it.</li>'}</ul>${fold}</div>`;
+    return `<div class="flow-ideas${ui.imix === 'c' ? ' same' : ''}">${ui.imix === 'c' ? ideaAddLine() : mixAddLine()}<ul class="ideas mix">${rows.map(r => r[1]).join('') || '<li class="empty">Type a to-do or an idea above, or tap the mic and say it.</li>'}</ul>${fold}</div>`;
   }
   return `<div class="flow-ideas"><div class="lbl2">TO DO<span>${open.length || ''}</span></div>
   <ul class="tasks" data-steps="${INBOX}">${open.map(s => taskRow(s)).join('')}</ul>
