@@ -1112,7 +1112,7 @@ button.lbl2:hover span{color:var(--ink)}
 .g-body .m.sel{stroke:var(--red2);stroke-width:2}
 .g-mp{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px;margin-top:10px;align-items:start}
 .g-ml{display:flex;flex-direction:column}
-.g-mr{width:100%;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:14.5px;color:var(--mute);padding:0 8px;min-height:27px;text-align:left;border-radius:8px;cursor:pointer;touch-action:manipulation}
+.g-mr{width:100%;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:14.5px;color:var(--mute);padding:0 8px;min-height:32px;text-align:left;border-radius:8px;cursor:pointer;touch-action:manipulation}
 .g-mr:hover{background:var(--hov)}
 .g-mr.on{color:var(--ink);font-weight:600;background:var(--panel)}
 .g-mr em{font-style:normal;font-size:11px;color:var(--mute);font-weight:500}
