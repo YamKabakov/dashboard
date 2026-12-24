@@ -1379,12 +1379,23 @@ h1,.ptitle{font-size:30px!important;line-height:1.02}
 /* reveal as you scroll */
 .rv{opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
 .rv.rv-in{opacity:1;transform:none}
-/* boot-up: a short scan line and the title decode the first time the app opens */
-#boot{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:0 28px;gap:6px;font:500 11px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase;animation:bootout .35s .95s forwards}
-#boot b{font:700 30px var(--wide);font-stretch:125%;color:var(--ink);letter-spacing:-.01em}
-#boot i{display:block;height:1px;background:var(--acc);width:0;animation:bootbar .8s .1s forwards}
-@keyframes bootbar{to{width:100%}}
-@keyframes bootout{to{opacity:0;visibility:hidden}}
+/* boot-up: grid calibrates, wireframe sphere builds, LIFE/OS decodes (boot.js) */
+#boot{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:hidden;transition:opacity .35s}
+#boot.out{opacity:0;pointer-events:none}
+#boot .hl,#boot .vl{position:absolute;background:var(--line2)}
+#boot .hl{height:1px;left:0;width:0;transition:width .55s cubic-bezier(.6,0,.2,1)}
+#boot .vl{width:1px;top:0;height:0;transition:height .55s cubic-bezier(.6,0,.2,1)}
+#boot .br{position:absolute;width:22px;height:22px;border-color:var(--acc);border-style:solid;opacity:0;transition:all .4s cubic-bezier(.2,.8,.2,1)}
+#boot .xh{position:absolute;width:11px;height:11px;opacity:0;transition:opacity .2s}
+#boot .xh::before,#boot .xh::after{content:'';position:absolute;background:var(--ink2)}
+#boot .xh::before{left:5px;top:0;width:1px;height:11px}
+#boot .xh::after{top:5px;left:0;height:1px;width:11px}
+#boot .coord{position:absolute;font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.08em}
+#boot canvas{position:absolute;left:50%;top:44%;width:160px;height:160px;transform:translate(-50%,-50%)}
+#boot .scan{position:absolute;height:1px;background:linear-gradient(90deg,transparent,#7fd3ee,transparent);transition:opacity .2s}
+#boot .nm{position:absolute;left:0;right:0;top:calc(44% + 92px);text-align:center;font:800 18px var(--wide);font-stretch:125%;letter-spacing:.18em;color:var(--ink)}
+#boot .ct{position:absolute;left:0;right:0;top:calc(44% + 120px);text-align:center;font:500 10px var(--mono);color:var(--mute);letter-spacing:.14em}
+#boot .ct.on{color:var(--acc)}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}#boot{display:none}}
 /* fixes after the first phone check */
 #main{overflow-x:hidden}
@@ -1524,3 +1535,26 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .slot{overflow:visible!important}
 .wait .pmk{width:8px;height:8px;flex:none;background:var(--c)}
 .slot .h>span{min-width:0}
+
+/* reticle stamps and the mesh body figure */
+.g-stp{transform:none}
+.g-stp .g-rt{font:500 7.4px var(--mono);letter-spacing:.14em}
+.slam{animation:gslam .42s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes gslam{0%{transform:scale(2.2) rotate(30deg);opacity:0}55%{opacity:1}100%{transform:none;opacity:1}}
+.g-body .sm,.g-mini .sm{fill:none;stroke:#07090c;stroke-width:.9;stroke-linejoin:round}
+.g-body .ed,.g-mini .ed{fill:none;stroke-width:.5;stroke-linejoin:round}
+.g-body [data-act]{cursor:pointer}
+.g-mini{width:108px;height:auto}
+.g-mp{display:block;margin-top:10px}
+.g-mp .g-fb{justify-content:flex-end;margin:0 0 2px}
+.g-mp .g-body{display:block;width:100%;max-width:none;height:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.g-body.tg .gl{stroke:rgba(140,215,240,.07);stroke-width:.4}
+.g-body.tg .gl.c{stroke:rgba(140,215,240,.16);stroke-dasharray:2 2}
+.g-body.tg .gt{fill:var(--mute);font:4.4px var(--mono);letter-spacing:.3px}
+.g-body .bt polyline{fill:none;stroke-width:.7}
+.g-body .bt rect{stroke-width:.9}
+.g-body .bt text{font:500 9px var(--mono);letter-spacing:.5px}
+.g-body .bt text.tk{font-size:6.5px;opacity:.75}
+.g-body .bt.g polyline{stroke:#f5b83d}.g-body .bt.g rect{fill:#f5b83d;stroke:#f5b83d}.g-body .bt.g text{fill:#f5b83d}
+.g-body .bt.c polyline{stroke:#7fd3ee}.g-body .bt.c rect{fill:#07090c;stroke:#7fd3ee}.g-body .bt.c text{fill:#7fd3ee}
+.g-body .m,.g-mini .m{stroke:none;fill:none;fill-opacity:1}
