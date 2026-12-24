@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Life manager look demos</title>
 <meta name="claude:search" content="An interactive phone prototype of a personal life manager app in a dark cybernetic style. Switch between three looks (Console, Hero object, Assistant) and tap through Home, Lists, Calendar and Gym: tick off to-dos, sort ideas, swipe rows to pin them to Home. Near-black hairline grid, wide uppercase titles, small monospace labels, a rotating wireframe object and one orange accent.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500;600&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Inter+Tight:wght@400;500&display=swap">
 <style>
 :root{color-scheme:dark;--late:#ff5b1f;--wire:236,235,230;--glow:0;--bg:#0a0a0b;--ink:#ecebe6;--ink2:#b4b3ad;--mute:#6f6e69;--line:rgba(236,235,230,.11);--line2:rgba(236,235,230,.22);--acc:#ff5b1f;--mono:"JetBrains Mono",ui-monospace,monospace;--wide:Archivo,system-ui,sans-serif}
 
@@ -54,7 +54,7 @@ ul{list-style:none}
 .rw.pr .bg{background:var(--ink)}.rw.dl .bg{background:color-mix(in srgb,var(--late) 30%,var(--bg))}
 .rw .fg{position:relative;display:grid;grid-template-columns:30px 22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:0 18px;background:var(--bg);transition:transform .22s}
 .rw.drag .fg{transition:none}
-.rw .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw .t{font-family:var(--rowf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rw .t small{display:block;font:400 10.5px var(--mono);color:var(--mute);letter-spacing:.04em;margin-top:1px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}
 .rw .d{font:500 11px var(--mono);color:var(--mute);letter-spacing:.04em;white-space:nowrap}
 .rw .d.late{color:var(--late)}
@@ -92,6 +92,59 @@ ul{list-style:none}
 .tabs .add span{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line2);color:var(--ink)}
 .ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:square}
 canvas{display:block}
+
+body{--rowf:Archivo,system-ui,sans-serif}
+body[data-font=geist]{--rowf:Geist,system-ui,sans-serif}
+body[data-font=plex]{--rowf:"IBM Plex Sans",system-ui,sans-serif}
+body[data-font=mono]{--rowf:"JetBrains Mono",ui-monospace,monospace}
+body[data-font=mono] .rw .t,body[data-font=mono] .ev span{font-size:13.5px;letter-spacing:-.01em}
+.rw .t,.ev span,.addl input,.cmd input{font-family:var(--rowf)}
+.seg.sub{border-bottom:1px solid var(--line)}.seg.sub button{padding:7px 0 8px 14px}
+.mg,.sg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line)}
+.mg .wd,.sg .wd{font:500 10px var(--mono);color:var(--mute);text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mc{height:52px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:5px 6px;text-align:left}
+.mc:nth-child(7n+7){border-right:0}
+.mc b{font:500 11.5px var(--mono);color:var(--ink2)}
+.mc span{display:flex;gap:2px;width:100%}.mc span i{height:3px;flex:1;max-width:12px}
+.mc.out b{color:var(--mute);opacity:.5}
+.mc.td b{color:var(--acc)}.mc.td{box-shadow:inset 0 2px 0 var(--acc)}
+.mc.sel{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.wk{border-top:1px solid var(--line)}
+.wh{display:grid;grid-template-columns:34px repeat(var(--n,7),minmax(0,1fr));border-bottom:1px solid var(--line)}
+.wk.day .wh,.wk.day .wb,.wk.day .wa{--n:1}
+.wh span{font:500 10px var(--mono);color:var(--mute);text-align:center;padding:6px 0;letter-spacing:.06em}
+.wh span b{display:block;font:600 14px var(--wide);font-stretch:118%;color:var(--ink2)}
+.wh .td,.wh .td b{color:var(--acc)}
+.wa{display:grid;grid-template-columns:34px repeat(var(--n,7),minmax(0,1fr));border-bottom:1px solid var(--line);align-items:center}
+.wa .k{font-size:9px;text-align:center}
+.wa i{display:block;font:500 9.5px var(--mono);font-style:normal;padding:3px 4px;margin:3px 2px;border-left:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb{position:relative;display:grid;grid-template-columns:34px repeat(var(--n,7),minmax(0,1fr))}
+.hrs{position:relative}.hrs span{position:absolute;right:6px;font:500 9.5px var(--mono);color:var(--mute);transform:translateY(-1px)}
+.wb .col{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 30px)}
+.blk{position:absolute;left:2px;right:2px;border-left:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,var(--bg));padding:3px 4px;overflow:hidden}
+.blk b{display:block;font:500 9.5px/1.2 var(--mono);color:var(--ink)}
+.wk.day .blk b{font:500 13px var(--rowf)}.blk small{font:500 10px var(--mono);color:var(--ink2)}
+.nowl{position:absolute;left:0;right:0;height:1px;background:var(--late)}.nowl::before{content:"";position:absolute;left:-3px;top:-3px;width:7px;height:7px;background:var(--late)}
+.sc{height:44px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;place-items:center;position:relative}
+.sc:nth-child(7n+7){border-right:0}
+.sc b{font:500 10px var(--mono);color:var(--mute);position:absolute;top:3px;left:5px}
+.sc.out b{opacity:.4}
+.sc i{width:20px;height:20px;border:1px solid var(--ink2);display:grid;place-items:center;transform:rotate(45deg)}
+.sc i::after{content:"";width:8px;height:8px;background:var(--ink2)}
+.sc i.rec{border-color:var(--acc)}.sc i.rec::after{background:var(--acc)}
+.sc.td{box-shadow:inset 0 2px 0 var(--acc)}
+.ch{padding:8px 18px 10px;border-top:1px solid var(--line)}
+.ch svg{width:100%;height:120px;display:block}
+.ch .gl{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.ch .pl{fill:none;stroke:var(--ink2);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.ch .pt{fill:var(--ink2)}.ch .pr{fill:var(--acc)}
+.rng{display:flex;gap:0;margin-bottom:6px;border:1px solid var(--line);width:max-content}
+.rng button{font:500 10.5px var(--mono);letter-spacing:.08em;color:var(--mute);padding:5px 10px;border-right:1px solid var(--line)}.rng button:last-child{border-right:0}
+.rng .on{color:var(--bg);background:var(--ink2)}
+.ax{display:flex;justify-content:space-between;font:500 10px var(--mono);color:var(--mute);margin-top:4px}
+.fg.mus{grid-template-columns:110px minmax(0,1fr) 28px}
+.bar{height:6px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ink2)}
+.rw:first-child .bar i{background:var(--acc)}
 /* A */
 .A-top{display:flex;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--line)}
 .A-hero{display:grid;grid-template-columns:minmax(0,1fr) 132px;border-bottom:1px solid var(--line)}
@@ -163,6 +216,7 @@ canvas{display:block}
 </div>
 <script>
 {
+const FONTS=[['archivo','Archivo','Archivo','Archivo at normal width, the same family as the titles.'],['geist','Geist','Geist','Geist: a clean, technical sans, a little tighter.'],['plex','Plex','IBM Plex Sans','IBM Plex Sans: engineered, slightly squared letters.'],['mono','Mono','JetBrains Mono','JetBrains Mono: every row reads like a terminal.']];
 const PALS=[['orange','00','Signal','Your original spec: near-black with one signal orange.'],['jarvis','01','Jarvis','All cyan HUD: ice-blue text and lines on blue-black.'],['mark','02','Mark III','Cyan HUD lines with Iron Man gold for what is active and red for what is late.'],['arc','03','Arc','Navy with arc-reactor blue and a faint glow on the countdown and wireframe.']];
 const DIRS=[['console','A','Console','A strict hairline grid. Small wireframe beside a live countdown, three numbers for the day.'],['hero','B','Hero object','A big turning globe on Home with what is next over it. Plain, tight lists below.'],['assistant','C','Assistant','A briefing that types itself out beside a wireframe core, and an add line.']];
 const I={home:'<path d="M3.5 10.5 12 4l8.5 6.5V20h-6v-6h-5v6h-6z"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M3.5 5.5h2v2h-2zM3.5 11.5h2v2h-2zM3.5 17.5h2v2h-2z"/>',plus:'<path d="M12 5v14M5 12h14"/>',cal:'<path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4M16 3v4"/>',gym:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'};
@@ -200,7 +254,7 @@ const seed=()=>({
   {id:'c2',k:'todo',t:'Call Grandma',done:true,due:0}]});
 let S;try{S=JSON.parse(localStorage.getItem('lm-demo')||'null')}catch(e){}
 if(!S||!S.items)S=seed();
-const ui={pal:'jarvis',dir:'console',tab:'home',seg:'todo',sort:null,sortP:false,showDone:false};
+const ui={font:'archivo',pal:'mark',dir:'console',tab:'home',seg:'todo',sort:null,sortP:false,showDone:false};
 const save=()=>{try{localStorage.setItem('lm-demo',JSON.stringify(S))}catch(e){}};
 const P=id=>S.projects.find(p=>p.id===id);
 const open=()=>S.items.filter(i=>i.k!=='idea'&&!i.done);
@@ -277,26 +331,71 @@ function vLists(){
   else body=add('New project')+`<ul>${S.projects.map(p=>prow(p,{ix})).join('')}</ul><div class="hint">SWIPE A PROJECT RIGHT TO PIN IT TO HOME</div>`;
   return head+body}
 
+/* calendar: month, week, day */
+const EVS=(()=>{const L=[[0,18*60,75,'Push day','#c7744d'],[0,21*60+30,45,'Call with mom','#5b7bb5'],[1,10*60,60,'EMSE office hours','#3e8e8a'],[1,14*60,90,'Chat Shop demo','#c7744d'],[2,null,0,'Pay phone bill','#7d7a74'],[3,11*60,60,'Groceries','#6f9a6a'],[3,17*60,90,'Pull day','#c7744d'],[4,9*60,120,'Study block: Redis','#8a5c9e'],[5,12*60,60,'Lunch with Josh','#5b7bb5'],[6,null,0,'Flight to Tel Aviv','#3e5c8a'],[8,16*60,60,'Legs day','#c7744d'],[11,13*60,60,'Dentist','#b85450'],[14,10*60,180,'Hackathon','#8f8a45'],[-2,15*60,60,'Final exam EMSE','#3e8e8a'],[-5,11*60,60,'Project review','#5b7bb5']];
+ return L.map(([o,m,d,n,c])=>{const s=new Date(T0);s.setHours(0,0,0,0);s.setDate(s.getDate()+o);return{day:s.getTime(),m,d,n,c}})})();
+const dayKey=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()};
+const evOn=t=>EVS.filter(e=>e.day===t).sort((a,b)=>(a.m??-1)-(b.m??-1));
+const hm=m=>m==null?'ALL DAY':fmtT(new Date(2000,0,1,0,m).getTime());
+const subnav=(key,items)=>`<div class="seg sub">${items.map(([k,l],n)=>`<button class="${ui[key]===k?'on':''}" data-act="sub" data-k="${key}" data-v="${k}"><span class="ix">${pad(n+1)}</span><span class="l">${l}</span></button>`).join('')}</div>`;
 function vCal(){
-  const ev=[[0,[[fmtT(EV0),'Push day','#c7744d'],['9:30 PM','Call with mom','#5b7bb5']]],[1,[['10:00 AM','EMSE office hours','#3e8e8a'],['2:00 PM','Chat Shop demo','#c7744d']]],[2,[['All day','Pay phone bill','#7d7a74']]],[3,[['11:00 AM','Groceries','#6f9a6a']]]];
-  return `<div class="lh"><h1 data-dec>${MO[T0.getMonth()]}</h1><span class="k">WEEK ${pad(Math.ceil(T0.getDate()/7))}</span></div>`+ev.map(([o,list])=>{const dd=new Date(T0);dd.setDate(T0.getDate()+o);return `<div class="dayh"><span>${o===0?'TODAY':o===1?'TOMORROW':WD[dd.getDay()]} · ${dd.getDate()}</span><span>${pad(list.length)}</span></div>`+list.map(([t,n,c])=>`<div class="ev"><time>${t}</time><i style="background:${c}"></i><span>${n}</span></div>`).join('')}).join('')+`<div class="hint">CALENDAR STAYS AS IT WORKS NOW, IN THE PICKED LOOK</div>`}
+  const v=ui.cal||'month',t0=dayKey(T0),sel=ui.calSel||t0;
+  let h=`<div class="lh"><h1 data-dec>${MO[T0.getMonth()]}</h1><span class="k">${T0.getFullYear()} · WEEK ${pad(Math.ceil((T0-new Date(T0.getFullYear(),0,1))/6048e5))}</span></div>`+subnav('cal',[['month','Month'],['week','Week'],['day','Day']]);
+  if(v==='month'){
+    const f=new Date(T0.getFullYear(),T0.getMonth(),1),start=new Date(f);start.setDate(1-f.getDay());
+    const cells=Array.from({length:42},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d});
+    const rows=cells.slice(35).every(d=>d.getMonth()!==T0.getMonth())?35:42;
+    h+=`<div class="mg">${['S','M','T','W','T','F','S'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells.slice(0,rows).map(d=>{const k=d.getTime(),es=evOn(k);return `<button class="mc${d.getMonth()!==T0.getMonth()?' out':''}${k===t0?' td':''}${k===sel?' sel':''}" data-act="cal-sel" data-v="${k}"><b>${d.getDate()}</b><span>${es.slice(0,3).map(e=>`<i style="background:${e.c}"></i>`).join('')}</span></button>`}).join('')}</div>`;
+    const es=evOn(sel),dd=new Date(sel);
+    h+=`<div class="dayh"><span>${sel===t0?'TODAY':WD[dd.getDay()]+' · '+dd.getDate()+' '+MO[dd.getMonth()]}</span><span>${pad(es.length)}</span></div>`+(es.map(e=>`<div class="ev"><time>${hm(e.m)}</time><i style="background:${e.c}"></i><span>${e.n}</span></div>`).join('')||'<div class="empty">NOTHING PLANNED.</div>')}
+  else{
+    const days=v==='week'?Array.from({length:7},(_,i)=>{const d=new Date(t0);d.setDate(d.getDate()-d.getDay()+i);return d.getTime()}):[sel];
+    const H0=8,H1=23,PX=30;
+    const ad=days.map(k=>evOn(k).filter(e=>e.m==null));
+    h+=`<div class="wk ${v}"><div class="wh"><span></span>${days.map(k=>{const d=new Date(k);return `<span class="${k===t0?'td':''}">${v==='week'?WD[d.getDay()].slice(0,1):WD[d.getDay()]} <b>${d.getDate()}</b></span>`}).join('')}</div>`
+     +(ad.some(x=>x.length)?`<div class="wa"><span class="k">ALL</span>${ad.map(x=>`<span>${x.map(e=>`<i style="--c:${e.c}">${e.n}</i>`).join('')}</span>`).join('')}</div>`:'')
+     +`<div class="wb" style="height:${(H1-H0)*PX}px"><div class="hrs">${Array.from({length:H1-H0},(_,i)=>`<span style="top:${i*PX}px">${(H0+i)%12||12}${H0+i<12?'A':'P'}</span>`).join('')}</div>${days.map(k=>`<div class="col">${evOn(k).filter(e=>e.m!=null).map(e=>`<div class="blk" style="top:${(e.m/60-H0)*PX}px;height:${Math.max(e.d/60*PX,22)}px;--c:${e.c}"><b>${e.n}</b>${v==='day'?`<small>${hm(e.m)}</small>`:''}</div>`).join('')}${k===t0?`<i class="nowl" style="top:${((new Date().getHours()*60+new Date().getMinutes())/60-H0)*PX}px"></i>`:''}</div>`).join('')}</div></div>`}
+  return h}
+/* gym: today, plan, data */
 function vGym(){
-  const ex=[['Bench press','4 × 6 · 80 KG'],['Overhead press','3 × 8 · 45 KG'],['Incline dumbbell press','3 × 10 · 28 KG'],['Lateral raise','3 × 15 · 10 KG'],['Triceps pushdown','3 × 12 · 30 KG']];
-  const ix=ixw();
-  return `<div class="lh"><h1 data-dec>Gym</h1><span class="k">WEEK 3 OF 4</span></div><div class="gy"><span class="k"><span class="acc">●</span> TODAY · ${fmtT(EV0)}</span><h1>Push day</h1><button class="go" data-act="noop"><span>Start workout</span><span class="k">5 LIFTS · 55 MIN</span></button></div><ul>${ex.map(([n,s])=>`<li class="rw"><div class="fg"><span class="ix ixc">${ix()}</span><span class="dt"></span><span class="t">${n}</span><span class="d">${s}</span></div></li>`).join('')}</ul>`}
+  const v=ui.gym||'today';
+  let h=`<div class="lh"><h1 data-dec>Gym</h1><span class="k">04 THIS WEEK · 11 DAY STREAK</span></div>`+subnav('gym',[['today','Today'],['plan','Plan'],['data','Data']]);
+  if(v==='today'){
+    const ex=[['Bench press','4 × 6 · 80 KG'],['Overhead press','3 × 8 · 45 KG'],['Incline dumbbell press','3 × 10 · 28 KG'],['Lateral raise','3 × 15 · 10 KG'],['Triceps pushdown','3 × 12 · 30 KG']],ix=ixw();
+    return h+`<div class="gy"><span class="k"><span class="acc">●</span> TODAY · ${fmtT(EV0)}</span><h1>Push day</h1><button class="go" data-act="noop"><span>Start workout</span><span class="k">5 LIFTS · 55 MIN</span></button></div><ul>${ex.map(([n,s])=>`<li class="rw"><div class="fg"><span class="ix ixc">${ix()}</span><span class="dt"></span><span class="t">${n}</span><span class="d">${s}</span></div></li>`).join('')}</ul>`}
+  if(v==='plan'){
+    const pl=['Rest','Push day','Pull day','Legs day','Push day','Pull day','Rest'];
+    return h+`<ul>${pl.map((p,i)=>{const d=new Date(T0);d.setDate(d.getDate()-d.getDay()+i);const td=i===T0.getDay(),past=i<T0.getDay();return `<li class="rw${past&&p!=='Rest'?' done':''}"><div class="fg"><span class="ix ixc">${WD[i]}</span><span class="${td?'sq':'dt'}" style="${td?'background:var(--acc)':''}"></span><span class="t">${p}${td?'<small>TODAY</small>':''}</span><span class="d">${past&&p!=='Rest'?'DONE':p==='Rest'?'':'5 LIFTS'}</span></div></li>`}).join('')}</ul><div class="hint">TAP A DAY TO CHANGE ITS ROUTINE · OR SET A NUMBER OF WORKOUTS A WEEK</div>`}
+  /* data */
+  const md=new Date(T0.getFullYear(),T0.getMonth(),1),st=new Date(md);st.setDate(1-md.getDay());
+  const trained=d=>{const n=d.getDate()+d.getMonth()*31;return d<=T0&&[1,2,4,5].includes(d.getDay())&&n%7!==3};
+  const rec=d=>d.getDate()%9===4;
+  const cells=Array.from({length:35},(_,i)=>{const d=new Date(st);d.setDate(st.getDate()+i);return d});
+  const pts=[62,62,64,65,65,67,68,68,70,72,72,73,75,75,77,78,80,80];
+  const W=354,H=120,mx=Math.max(...pts)+2,mn=Math.min(...pts)-2,X=i=>8+i*(W-16)/(pts.length-1),Y=v=>H-10-(v-mn)/(mx-mn)*(H-24);
+  const mus=[['Chest',92],['Front delts',70],['Triceps',64],['Lats',48],['Quads',40],['Hamstrings',31]];
+  return h+`<div class="dayh"><span>${MO[T0.getMonth()]} · STAMPS</span><span>14 WORKOUTS · 03 RECORDS</span></div>
+  <div class="sg">${['S','M','T','W','T','F','S'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells.map(d=>`<span class="sc${d.getMonth()!==T0.getMonth()?' out':''}${dayKey(d)===dayKey(T0)?' td':''}">${trained(d)?`<i class="${rec(d)?'rec':''}"></i>`:''}<b>${d.getDate()}</b></span>`).join('')}</div>
+  <div class="dayh"><span>BENCH PRESS · HEAVIEST SET</span><span class="acc">80 KG · RECORD</span></div>
+  <div class="ch"><div class="rng">${['3M','6M','1Y','ALL'].map((r,i)=>`<button class="${(ui.rng||1)===i?'on':''}" data-act="rng" data-v="${i}">${r}</button>`).join('')}</div>
+  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${[0,1,2].map(i=>`<line x1="0" x2="${W}" y1="${14+i*(H-24)/2}" y2="${14+i*(H-24)/2}" class="gl"/>`).join('')}<polyline points="${pts.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" class="pl"/>${pts.map((v,i)=>`<rect x="${X(i)-2}" y="${Y(v)-2}" width="4" height="4" class="${i===pts.length-1?'pr':'pt'}"/>`).join('')}</svg>
+  <div class="ax"><span>${mn+2} KG</span><span>${mx-2} KG</span></div></div>
+  <div class="dayh"><span>MUSCLES THIS MONTH</span><span>SETS</span></div>
+  <ul>${mus.map(([m,n])=>`<li class="rw"><div class="fg mus"><span class="t">${m}</span><span class="bar"><i style="width:${n}%"></i></span><span class="d">${pad(Math.round(n/3))}</span></div></li>`).join('')}</ul>
+  <div class="hint">TAP A LIFT FOR ITS GRAPH · TAP A MUSCLE TO SEE ITS FIGURE</div>`}
 
 const scr=document.getElementById('scr');
 let lastKey='';
 function render(){
-  document.getElementById('pick').innerHTML=PALS.map(([h,l,n])=>`<button class="${ui.pal===h?'on':''}" data-pal="${h}"><small>${l}</small><span>${n}</span></button>`).join('');
-  document.getElementById('desc').textContent=PALS.find(x=>x[0]===ui.pal)[3];document.body.dataset.pal=ui.pal;readPal();
+  document.getElementById('pick').innerHTML=FONTS.map(([h,l,ff],n)=>`<button class="${ui.font===h?'on':''}" data-font="${h}"><small>${pad(n+1)} · ROW FONT</small><span style="font-family:'${ff}';font-stretch:100%;text-transform:none;font-weight:500;font-size:15px">${l}</span></button>`).join('');
+  document.getElementById('desc').textContent=FONTS.find(x=>x[0]===ui.font)[3];document.body.dataset.pal=ui.pal;document.body.dataset.font=ui.font;readPal();
   document.getElementById('tabs').innerHTML=[['home','HOME'],['list','LISTS'],['plus'],['cal','CAL'],['gym','GYM']].map(([k,l])=>k==='plus'?`<button class="add" data-act="plus" aria-label="Add"><span>${ic('plus')}</span></button>`:`<button class="${ui.tab===k?'on':''}" data-tab="${k}">${ic(k)}<small>${l}</small></button>`).join('');
-  const key=ui.dir+ui.tab+(ui.tab==='list'?ui.seg:''),fresh=key!==lastKey,st=fresh?0:scr.scrollTop;
+  const key=ui.dir+ui.tab+(ui.tab==='list'?ui.seg:ui.tab==='cal'?ui.cal:ui.tab==='gym'?ui.gym:''),fresh=key!==lastKey,st=fresh?0:scr.scrollTop;
   document.body.className=ui.dir==='hero'?'B':ui.dir==='assistant'?'C':'A';
   scr.classList.toggle('tm',ui.dir==='assistant');
   scr.innerHTML=({home:vHome,list:vLists,cal:vCal,gym:vGym})[ui.tab]();
   scr.scrollTop=st;
-  if(fresh){lastKey=key;decode();scr.querySelectorAll('.sh,.rw,.ev,.dayh').forEach((e,n)=>{e.classList.add('up');e.style.animationDelay=Math.min(n*18,360)+'ms'});typeBrief(true)}else typeBrief(false);
+  if(fresh){lastKey=key;decode();scr.querySelectorAll('.sh,.rw,.ev,.dayh,.mg,.sg,.wk,.ch').forEach((e,n)=>{e.classList.add('up');e.style.animationDelay=Math.min(n*18,360)+'ms'});typeBrief(true)}else typeBrief(false);
   tick()}
 function decode(){const CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#';if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;scr.querySelectorAll('[data-dec]').forEach(el=>{const fin=el.textContent;let t=0;const id=setInterval(()=>{t++;if(!el.isConnected)return clearInterval(id);el.textContent=[...fin].map((c,i)=>c===' '||i<t/1.6?c:CH[Math.floor(Math.random()*CH.length)]).join('');if(t/1.6>fin.length){clearInterval(id);el.textContent=fin}},28)})}
 let typeId=0;
@@ -335,7 +434,7 @@ requestAnimationFrame(frame);
 
 /* taps */
 document.addEventListener('click',e=>{
- const palB=e.target.closest('[data-pal]');if(palB&&palB.closest('#pick')){ui.pal=palB.dataset.pal;history.replaceState(null,'','#'+ui.pal);render();return}
+ const fB=e.target.closest('#pick [data-font]');if(fB){ui.font=fB.dataset.font;history.replaceState(null,'','#'+ui.font);render();return}
  const tb=e.target.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;ui.sort=null;render();return}
  if(e.target.id==='reset'){S=seed();save();ui.sort=null;lastKey='';render();return}
  const b=e.target.closest('[data-act]');if(!b||swiped)return;
@@ -349,6 +448,9 @@ document.addEventListener('click',e=>{
   case'to-task':{it.k='task';it.p=b.dataset.p;const pp=P(it.p);pp.total++;if(pp.done>=pp.total-1)pp.next=it.t;ui.sort=null;break}
   case'to-proj':S.projects.push({id:'p'+Date.now(),name:it.t,c:'#8f8a45',done:0,total:1,next:'Write the first step'});S.items=S.items.filter(i=>i!==it);ui.sort=null;break;
   case'done-tog':ui.showDone=!ui.showDone;break;
+  case'sub':ui[b.dataset.k]=b.dataset.v;render();return;
+  case'cal-sel':ui.calSel=+b.dataset.v;render();return;
+  case'rng':ui.rng=+b.dataset.v;render();return;
   case'plus':ui.tab='list';ui.seg='idea';ui.sort=null;render();setTimeout(()=>scr.querySelector('form input')?.focus(),30);return;
   default:return}
  save();render()});
@@ -368,8 +470,8 @@ addEventListener('pointerup',()=>{if(!sw)return;const{li,dx,on}=sw;sw=null;if(!o
  save();setTimeout(render,180)});
 addEventListener('pointercancel',()=>{if(sw){sw.li.classList.remove('drag');sw.li.querySelector('.fg').style.transform='';sw=null}});
 
-const h=location.hash.slice(1);if(PALS.some(x=>x[0]===h))ui.pal=h;
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PALS.some(x=>x[0]===h)&&h!==ui.pal){ui.pal=h;render()}});
+const h=location.hash.slice(1);if(FONTS.some(x=>x[0]===h))ui.font=h;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(FONTS.some(x=>x[0]===h)&&h!==ui.font){ui.font=h;render()}});
 render();
 }
 </script></body></html>
