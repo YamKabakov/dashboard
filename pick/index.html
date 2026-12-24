@@ -90,9 +90,28 @@ svg{display:block}
 .l3 .coord{position:absolute;font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.08em}
 .note{padding:14px 18px;color:var(--ink2);font-size:13px;line-height:1.5}
 .note b{color:var(--ink)}
+
+.bfig{width:100%;height:auto;display:block}
+.bfig .gl{stroke:rgba(140,215,240,.07);stroke-width:.4}.bfig .gc{stroke:rgba(140,215,240,.16);stroke-width:.4;stroke-dasharray:2 2}
+.bfig .gt{fill:#5a7380;font:3.4px 'JetBrains Mono';letter-spacing:.2px}
+.bfig .sil{fill:#0a1218;stroke:none}.bfig .sol{fill:none;stroke:#8fd9f0;stroke-width:.75;stroke-linejoin:round}
+.bfig .m0{fill:none;stroke:rgba(140,215,240,.38);stroke-width:.45;stroke-linejoin:round}
+.bfig .bb{fill:none;stroke:rgba(140,215,240,.3);stroke-width:.45}
+.bfig .mh{fill:url(#hc);stroke:#7fd3ee;stroke-width:.65;stroke-linejoin:round}
+.bfig .mm{fill:url(#hg);stroke:#f5b83d;stroke-width:.75;stroke-linejoin:round}
+.bfig .hd{fill:none;stroke:#8fd9f0;stroke-width:.45;stroke-linejoin:round}.bfig .hd3{fill:none;stroke:rgba(140,215,240,.4);stroke-width:.4}.bfig .hd2{fill:rgba(127,211,238,.25);stroke:#8fd9f0;stroke-width:.4}
+.bfig .mk rect{stroke-width:.6}.bfig .mk.g rect{fill:#f5b83d;stroke:#f5b83d}.bfig .mk.c rect{fill:#07090c;stroke:#7fd3ee}
+.bfig .mk .ld{fill:none;stroke-width:.35;stroke-dasharray:1 1}.bfig .mk.g .ld{stroke:#f5b83d}.bfig .mk.c .ld{stroke:#7fd3ee}
+.bfig .mk text{font:3.3px 'JetBrains Mono';letter-spacing:.25px}.bfig .mk.g text{fill:#f5b83d}.bfig .mk.c text{fill:#7fd3ee}
+.exs{display:flex;border:1px solid var(--line);margin-bottom:10px}.exs button{flex:1;padding:8px 0;font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border-right:1px solid var(--line)}.exs button:last-child{border-right:0}.exs button.on{color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.fig{flex-direction:column;align-items:stretch}.fig .fb{justify-content:center}
+.ml div{height:21px;font-size:12.5px}
+.gcard{display:grid;grid-template-columns:1fr 190px;border:1px solid var(--line2);padding:12px 6px 12px 16px;align-items:start}
+.gcard b{display:block;font:700 24px var(--wide);font-stretch:125%;text-transform:uppercase}.gcard span{font:500 10px var(--mono);color:var(--ink2);letter-spacing:.08em}
+.gf{display:grid;grid-template-columns:1fr 1fr}.gf .bfig .gt,.gf .bfig .mk text,.gf .bfig .ld,.gf .bfig .gl{display:none}
 </style></head><body>
-<div class="top"><div class="k">LIFE/OS · PICK 3</div><h1>Stamps, body, loading</h1>
-<p>Three options for each. Tell me a letter for each tab, like "A, C, B".</p></div>
+<div class="top"><div class="k">LIFE/OS · PICK 3 · ROUND 2</div><h1>Stamps, body, loading</h1>
+<p>Round 2: reticle stamps, the new body figure and the combined loading animation.</p></div>
 <nav class="seg"><button class="on" data-p="st"><i>01</i><span>Stamps</span></button><button data-p="bd"><i>02</i><span>Body</span></button><button data-p="ld"><i>03</i><span>Loading</span></button></nav>
 
 <section class="pane on" id="st"></section>
@@ -155,7 +174,7 @@ const SOPT=[
  ['A','Hex seal','A hexagon badge with a symbol for each kind: dumbbell, diamond for a record, arrow for beating last time, star when the week is sealed.',stampA],
  ['B','Reticle','A targeting ring with tick marks. The center shape changes with the kind, and sealed weeks get a filled gold ring.',stampB],
  ['C','Plate','A cut-corner chip with a short code (WK, PR, +1, 7/7) over a striped band, like a part label.',stampC]];
-$('#st').innerHTML=SOPT.map(([L,n,d,fn])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p>
+$('#st').innerHTML=SOPT.filter(o=>o[0]==='B').map(([L,n,d,fn])=>`<div class="opt"><div class="oh"><b>${L} · PICKED</b><h2>${n}</h2></div><p class="d">${d}</p>
  <div class="lbl" style="margin-bottom:6px">DECEMBER · GYM DATA</div>${month(fn)}
  <div class="leg">${TIERS.map(([t,l])=>`<span>${fn(t,16)}${l}</span>`).join('')}</div>
  <div class="big">${fn('seal',96,'W-51')}${fn('rec',72,'W-38')}<div class="t">END OF WORKOUT<b>Week sealed</b>4 of 4 · 3 records</div></div></div>`).join('');
@@ -230,21 +249,47 @@ function fig(map,act,style,side){
 const ACTF={chest:2,delt:1,bicep:0,fore:0}, ACTB={tri:1,delt:1};
 const triF=Object.assign({},ACTF); // triceps show on the back
 const MUS=[['Chest','m'],['Shoulders','h'],['Triceps','h'],['Biceps',''],['Forearms',''],['Abs',''],['Obliques',''],['Traps',''],['Lats',''],['Quads',''],['Hamstrings',''],['Glutes',''],['Calves','']];
-const BOPT=[['A','Facets','Flat angled panels, like a low-poly model. The muscles that work glow cyan, the main one brightest.'],
- ['B','Wireframe','Outlines only. The main muscle gets gold hatching and the helpers get cyan hatching.'],
- ['C','Schematic','Faint outlines on a measuring grid, with a diamond marker on each working muscle, like a technical drawing.']];
-$('#bd').innerHTML=BOPT.map(([L,n,d])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p>
- <div class="lbl" style="margin-bottom:6px">BENCH PRESS · WORKS</div>
- <div class="bodyw"><div class="ml">${MUS.map(([m,c])=>`<div class="${c}">${m}${c?`<em>${c==='m'?'Main':'Helps'}</em>`:''}</div>`).join('')}</div>
- <div class="fig"><div class="fb"><button class="on" data-s="f">Front</button><button data-s="b">Back</button></div><div class="fs">${fig(M,ACTF,L)}</div><div class="fs" hidden>${fig(MB,ACTB,L)}</div></div></div></div>`).join('')+
- `<p class="note">The same figure also shows on the gym's Today card, so your pick changes both.</p>`;
-
+const GEO={"sil":"M15.2 146.0L17.5 133.5L15.4 111.4L20.4 91.1L21.4 58.7L23.1 51.5L29.6 44.1L48.2 40.5L59.5 34.8L61.6 26.6L60.1 11.3L62.5 6.8L66.5 4.1L75.0 4.7L79.3 9.6L80.4 16.7L78.4 26.6L80.5 34.8L91.8 40.5L108.2 43.1L116.4 50.2L118.6 58.7L119.6 91.1L124.6 111.4L122.5 133.5L124.8 147.5L122.1 152.7L117.1 153.2L114.3 148.5L114.0 132.6L106.8 101.2L106.2 61.5L91.8 95.4L90.6 108.4L96.6 134.0L96.8 146.2L95.4 163.2L90.6 187.3L92.0 205.0L85.4 240.0L87.8 249.6L84.4 252.8L75.2 253.1L72.7 251.0L71.9 221.6L73.8 193.8L70.0 133.0L66.2 193.8L68.1 221.6L67.3 251.0L65.4 252.9L60.2 253.4L52.4 250.5L54.6 240.0L48.0 205.0L49.4 187.3L44.6 163.2L43.2 146.2L43.4 134.0L49.4 108.4L49.1 99.8L46.9 91.1L33.8 61.5L33.2 101.2L26.0 132.6L25.7 148.5L24.1 152.3L20.4 153.6L16.7 151.4L15.3 147.5Z","f":[["b","","M15.2 146.0L17.2 134.5L25.5 135.9L26.0 140.9L25.3 150.2L22.9 153.2L17.9 152.7L15.3 147.5Z"],["b","","M52.1 248.6L54.2 240.9L66.9 240.3L66.5 252.3L57.7 253.2L53.2 251.7L52.2 249.6Z"],["b","","M53.6 187.6L54.8 183.4L58.5 181.6L61.9 183.4L63.1 187.6L61.9 191.6L58.4 193.2L55.4 192.2L53.6 188.6Z"],["m","chest","M35.0 60.8L45.0 44.2L70.0 45.8L70.0 73.2L60.5 74.6L50.5 73.4L41.0 68.5L35.9 62.5Z"],["m","abs","M61.1 83.0L61.3 74.5L70.0 73.2L70.0 84.2L61.1 84.9Z"],["m","abs","M61.1 84.9L70.0 84.2L70.0 94.8L61.4 95.5L61.1 87.1Z"],["m","abs","M61.4 95.5L70.0 94.8L70.0 105.4L62.2 106.0L61.6 99.0Z"],["m","abs","M63.2 105.9L70.0 105.4L70.0 131.8L65.1 119.4L62.2 106.0Z"],["m","shoulders","M20.7 74.9L21.8 55.7L24.7 48.4L34.0 42.3L48.9 40.2L47.3 44.1L45.0 44.2L41.9 48.4L35.0 60.8L27.6 65.6L21.9 73.1Z"],["m","biceps","M23.7 77.0L24.0 70.0L33.9 61.3L34.6 75.1L33.8 88.8L32.5 89.8L29.1 90.7L25.9 89.4L23.9 81.7Z"],["m","triceps","M20.4 80.3L20.7 74.9L24.0 70.0L23.9 81.7L25.9 89.4L20.5 89.2L20.4 84.8Z"],["m","forearms","M15.3 113.5L20.5 89.2L25.9 89.4L28.0 92.2L21.8 135.3L17.2 134.5L15.4 115.6Z"],["m","forearms","M21.8 130.0L27.4 90.3L33.8 88.8L32.5 105.8L25.5 135.9L21.8 135.3Z"],["m","lats","M33.8 61.5L35.0 60.8L41.4 68.8L47.2 86.2L48.3 96.0L34.8 63.9Z"],["m","obliques","M41.4 69.2L50.5 73.4L61.3 74.5L61.8 102.6L66.2 127.0L48.9 111.2L47.7 88.4L42.0 70.8Z"],["m","traps","M47.3 44.1L48.9 40.2L59.5 34.8L61.6 26.9L58.5 44.3L54.9 44.1Z"],["m","abductors","M43.2 138.0L48.9 111.2L55.7 116.3L44.0 151.0L43.2 146.2Z"],["b","","M55.3 117.8L55.7 116.3L59.4 119.5L62.6 133.1L68.0 167.0L66.9 182.7L55.8 120.4Z"],["m","quads","M56.9 175.0L58.0 166.4L62.3 155.5L66.4 181.2L60.8 182.3L57.2 181.0L56.9 178.0ZM65.9 151.8L68.2 150.0L67.6 163.9L66.6 156.3Z"],["m","quads","M52.6 150.8L55.3 117.9L62.3 155.5L57.5 169.2L56.9 178.0L58.3 181.6L55.8 182.5L52.8 157.3ZM59.4 119.5L64.2 124.6L64.4 142.6L60.0 121.8ZM60.9 182.4L64.3 182.1L64.2 184.0L61.4 182.8Z"],["m","quads","M43.4 151.0L54.5 120.4L52.6 150.8L55.4 182.4L49.0 184.4L43.7 154.6Z"],["m","adductors","M64.3 127.9L69.7 135.2L68.0 167.4L68.2 150.0L65.9 151.8L64.3 132.3Z"],["m","calves","M47.6 198.0L48.2 193.7L52.7 194.6L55.4 216.1L55.4 237.5L53.9 237.6L47.6 201.5Z"],["m","calves","M60.7 215.6L62.9 197.7L63.5 195.4L66.2 194.3L68.1 221.6L67.3 236.3L65.8 237.4L60.8 218.3Z"]],"b":[["b","","M15.2 146.0L17.2 134.5L25.5 135.9L26.0 140.9L25.3 150.2L22.9 153.2L17.9 152.7L15.3 147.5Z"],["b","","M52.1 248.6L54.2 240.9L66.9 240.3L66.5 252.3L57.7 253.2L53.2 251.7L52.2 249.6Z"],["m","traps","M43.9 41.6L59.5 34.8L61.6 26.6L65.1 29.4L70.0 30.4L70.0 50.6L58.0 51.0L44.3 42.1Z"],["m","rhomb","M57.9 50.9L70.0 50.6L70.0 73.6L61.4 67.6L58.0 51.8Z"],["m","traps","M61.4 67.6L70.0 73.6L70.0 92.4L62.0 70.0Z"],["m","shoulders","M20.7 74.9L21.8 55.7L24.7 48.4L29.6 44.1L36.5 41.8L43.9 41.6L47.2 45.0L35.0 60.8L27.6 65.6L21.9 73.1Z"],["b","","M35.2 60.3L47.2 44.3L57.9 50.9L61.1 66.8L50.9 65.8L35.8 60.4Z"],["m","lats","M35.2 61.2L52.9 66.3L61.1 66.8L60.8 69.9L50.4 70.9L43.9 68.6L36.2 62.4Z"],["m","lats","M33.8 61.5L43.1 62.6L35.2 61.2L41.0 66.8L48.9 70.6L55.9 71.1L61.9 69.4L70.0 93.0L49.2 109.7L47.6 93.3L34.8 63.9ZM45.1 63.6L45.1 63.6Z"],["m","lower","M62.1 102.9L62.2 98.4L70.0 93.0L70.0 119.4L63.3 117.4L62.3 108.8Z"],["m","obliques","M48.1 113.4L49.2 109.7L62.2 98.4L63.5 117.6L49.4 114.0Z"],["m","glutes","M46.1 137.2L47.7 129.6L52.8 123.2L60.4 119.5L70.0 119.4L68.8 148.0L62.5 149.3L54.6 148.1L48.2 144.1L46.2 139.1Z"],["m","abductors","M43.7 132.3L48.1 113.4L63.5 117.6L63.7 118.9L54.9 121.6L45.2 131.9Z"],["m","triceps","M20.4 80.3L20.7 74.9L27.0 66.3L28.0 89.6L20.5 88.5L20.4 84.8Z"],["m","triceps","M26.6 79.5L27.0 66.3L33.8 62.2L34.6 75.1L33.3 88.3L28.0 89.6L26.7 81.8Z"],["m","forearms","M15.3 113.5L20.5 88.5L26.8 89.9L27.6 93.6L21.8 135.3L17.2 134.5L15.4 115.6Z"],["m","forearms","M21.8 130.0L27.6 93.6L26.9 89.9L34.0 87.7L32.5 105.8L25.5 135.9L21.8 135.3Z"],["m","adductors","M64.6 150.8L64.7 149.2L68.8 148.0L67.4 179.3L65.3 176.6L64.6 161.7Z"],["m","hams","M45.6 140.0L51.0 146.4L60.5 149.2L59.7 185.2L56.2 185.8L52.8 183.6L50.6 176.0L45.9 145.3Z"],["m","hams","M59.2 169.7L60.5 149.2L64.7 149.2L65.0 172.8L66.9 179.0L66.6 185.0L59.7 185.2L59.2 173.6Z"],["m","quads","M43.2 138.0L43.7 132.3L47.0 131.4L45.6 140.0L46.9 155.0L52.8 183.6L49.0 184.5L44.6 163.2L43.2 146.2Z"],["m","calves","M49.6 202.1L51.7 189.6L58.3 196.6L58.1 225.4L51.5 217.2L49.6 204.9Z"],["m","calves","M58.5 194.6L64.8 189.6L66.4 200.1L65.4 216.6L61.8 224.9L58.1 227.4L57.7 195.6Z"],["b","","M48.4 192.6L49.0 184.5L52.8 183.6L56.2 185.8L63.1 186.2L66.6 185.0L66.7 182.0L66.3 192.6L64.8 189.6L58.0 192.8L51.7 189.6L50.9 192.7L49.4 192.6Z"],["m","calves","M47.6 198.0L48.4 192.6L51.0 191.9L49.6 202.1L50.4 213.0L52.8 220.0L58.1 227.4L62.6 223.8L65.4 216.6L66.3 192.6L68.1 221.6L68.0 226.6L61.2 239.0L56.2 239.0L51.4 227.8L47.6 201.5ZM55.5 192.7L60.3 192.7L57.7 195.6L56.4 193.7Z"]]};
+const MLIST=[['chest','Chest'],['shoulders','Shoulders'],['biceps','Biceps'],['triceps','Triceps'],['forearms','Forearms'],['abs','Abs'],['obliques','Obliques'],['traps','Traps'],['rhomb','Rhomboids'],['lats','Lats'],['lower','Lower back'],['glutes','Glutes'],['abductors','Abductors'],['adductors','Adductors'],['quads','Quads'],['hams','Hamstrings'],['calves','Calves']];
+const EXS={bench:['Bench press',{chest:2,shoulders:1,triceps:1}],squat:['Back squat',{quads:2,glutes:1,adductors:1,hams:1,lower:1}],pull:['Pull-up',{lats:2,biceps:1,rhomb:1,traps:1,forearms:1}]};
+let bEx='bench',bSide='f';
+const HEAD={f:`<polyline points="61.5,13.2 64,12.2 67.6,13 70,14 72.4,13 76,12.2 78.5,13.2" class="hd"/>
+<polygon points="63.4,16.1 67.3,15.6 66.6,17.2 64,17.2" class="hd2"/><polygon points="76.6,16.1 72.7,15.6 73.4,17.2 76,17.2" class="hd2"/>
+<polyline points="70,15 70,21.6 68.4,22.6 71.6,22.6 70,21.6" class="hd"/><polyline points="67,25.6 70,26.2 73,25.6" class="hd"/>
+<polyline points="60.4,19 62.6,26 66.4,29.8 70,31 73.6,29.8 77.4,26 79.6,19" class="hd"/>
+<polyline points="62.4,21.6 64.6,22.8" class="hd3"/><polyline points="77.6,21.6 75.4,22.8" class="hd3"/>`,
+ b:`<polyline points="70,3.8 70,29.8" class="hd3"/><polyline points="60.4,13 63,9.4 66.4,11 70,8.4 73.6,11 77,9.4 79.6,13" class="hd"/>
+<polyline points="60.2,17 63.4,14.8 66.8,16.6 70,14.4 73.2,16.6 76.6,14.8 79.8,17" class="hd3"/>
+<polyline points="61.6,22.4 65,25.8 70,26.8 75,25.8 78.4,22.4" class="hd"/><polyline points="64.6,28.8 70,30.6 75.4,28.8" class="hd"/>
+<polygon points="59.6,15.8 58.4,17 58.8,21.2 60.4,22" class="hd2"/><polygon points="80.4,15.8 81.6,17 81.2,21.2 79.6,22" class="hd2"/>`};
+function bodyFig(side,lv){
+  const half=GEO[side];
+  const cen=(d)=>{const n=d.match(/-?\d+\.?\d*/g).map(Number);let x=0,y=0,k=0;for(let i=0;i+1<n.length;i+=2){x+=n[i];y+=n[i+1];k++}return [x/k,y/k]};
+  let g='',marks='',seen={};
+  for(const [cls,m,d] of half){
+    const l=lv[m]||0;
+    const st=cls==='b'?'bb':l===2?'mm':l===1?'mh':'m0';
+    g+=`<path d="${d}" class="${st}"/>`;
+    if(l&&!seen[m]){seen[m]=1;const [x,y]=cen(d);marks+=`<g class="mk ${l===2?'g':'c'}"><polyline points="${x},${y} 24,${y} 18,${y}" class="ld"/><rect x="${x-1.9}" y="${y-1.9}" width="3.8" height="3.8" transform="rotate(45 ${x} ${y})"/><text x="15" y="${y+1.3}" text-anchor="end">${MLIST.find(q=>q[0]===m)[1].toUpperCase()}</text></g>`}
+  }
+  const grid=[...Array(13)].map((_,i)=>`<line x1="-30" x2="140" y1="${4+i*20}" y2="${4+i*20}" class="gl"/><text x="${128}" y="${4+i*20-1}" class="gt">${String(i*20).padStart(3,'0')}</text>`).join('')+`<line x1="70" x2="70" y1="0" y2="256" class="gc"/>`;
+  return `<svg viewBox="-34 0 166 256" class="bfig"><defs><pattern id="hg" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.2" stroke="#f5b83d" stroke-width=".7"/></pattern><pattern id="hc" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="2.6" stroke="#7fd3ee" stroke-width=".55"/></pattern></defs>
+  ${grid}<path d="${GEO.sil}" class="sil"/><g>${g}</g><g transform="matrix(-1 0 0 1 140 0)">${g}</g><g class="hdg">${HEAD[side]}</g><path d="${GEO.sil}" class="sol"/>${marks}
+  <text x="-32" y="252" class="gt">${side==='f'?'VIEW A · ANTERIOR':'VIEW B · POSTERIOR'}</text></svg>`;
+}
+function renderBody(){
+  const [nm,lv]=EXS[bEx];
+  $('#bd').innerHTML=`<div class="opt"><div class="oh"><b>B + C</b><h2>Wire schematic</h2></div><p class="d">Your muscular figure redrawn in straight lines, on the measuring grid. The main muscle gets gold hatching, helpers get cyan, and each one is tagged. The head shows a face from the front and the back of the head from behind.</p>
+  <div class="exs">${Object.entries(EXS).map(([k,[n]])=>`<button class="${k===bEx?'on':''}" data-ex="${k}">${n}</button>`).join('')}</div>
+  <div class="bodyw"><div class="ml">${MLIST.map(([m,l])=>`<div class="${lv[m]===2?'m':lv[m]?'h':''}">${l}${lv[m]?`<em>${lv[m]===2?'Main':'Helps'}</em>`:''}</div>`).join('')}</div>
+  <div class="fig"><div class="fb"><button class="${bSide==='f'?'on':''}" data-s2="f">Front</button><button class="${bSide==='b'?'on':''}" data-s2="b">Back</button></div>${bodyFig(bSide,lv)}</div></div>
+  <div class="lbl" style="margin:16px 0 6px">GYM CARD · ${nm.toUpperCase()}</div><div class="gcard"><div><b>${nm.split(' ')[0]}</b><span>5 EXERCISES</span></div><div class="gf">${bodyFig('f',lv)}${bodyFig('b',lv)}</div></div></div>`;
+}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ex]'),b=e.target.closest('[data-s2]');if(a){bEx=a.dataset.ex;renderBody()}if(b){bSide=b.dataset.s2;renderBody()}});
+renderBody();
 /* ---------- loading ---------- */
 const ghost=`<div class="ghost"><div class="gh"><span>THU · 24 DEC</span><span>LIFE/OS · 7F-03</span></div><div class="lbl" style="margin-top:16px">01 · NEXT</div><h3>Push day</h3><div class="cd">T-00:22:34</div><div class="rows"><div>Write the onboarding flow</div><div>Return Amazon package</div><div>Fix the roster scraper</div><div>Pay phone bill</div></div></div>`;
-const LOPT=[['A','Boot log','System lines type in fast, each with a gold OK, a gold progress line fills, then the screen slides up into Today.'],
- ['B','Assemble','The wireframe object builds itself edge by edge while a scan line sweeps down, then LIFE/OS decodes in.'],
- ['C','Calibrate','Hairlines shoot across the screen, corner brackets snap in, crosshairs blink at the joints and a counter runs 00 to 100.']];
-$('#ld').innerHTML=LOPT.map(([L,n,d])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p><div class="stage" id="s${L}">${ghost}</div></div>`).join('')+`<p class="note">Each runs about 1.4 seconds, once per app launch. Tap <b>REPLAY</b> to see one again.</p>`;
+$('#ld').innerHTML=`<div class="opt"><div class="oh"><b>B + C</b><h2>Assemble on the grid</h2></div><p class="d">Hairlines shoot across and the corner brackets snap in while the wireframe object builds itself in the middle. A counter runs to 100 under it, LIFE/OS decodes in, and the screen opens onto Today.</p><div class="stage" id="sD">${ghost}</div></div><p class="note">Runs about 1.6 seconds, once each time you open the app. Tap <b>REPLAY</b> to see it again.</p>`;
 function addReplay(st,fn){const b=document.createElement('button');b.className='replay';b.textContent='REPLAY';b.onclick=fn;st.appendChild(b)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function runA(){
@@ -290,5 +335,32 @@ async function runC(){
   el.querySelector('.num small').textContent='READY';num.style.color='var(--acc)';await sleep(260);el.classList.add('out');gh.classList.add('show');await sleep(380);el.remove();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.fb button');if(!b)return;const f=b.closest('.fig');f.querySelectorAll('.fb button').forEach(x=>x.classList.toggle('on',x===b));const fs=f.querySelectorAll('.fs');fs[0].hidden=b.dataset.s!=='f';fs[1].hidden=b.dataset.s==='f';});
-let ran=false;function runAll(){if(ran)return;ran=true;addReplay($('#sA'),runA);addReplay($('#sB'),runB);addReplay($('#sC'),runC);runA();runB();runC()}
+
+async function runD(){
+  const st=$('#sD'),gh=st.querySelector('.ghost');gh.classList.remove('show');st.querySelector('.l3')?.remove();
+  const el=document.createElement('div');el.className='l3';const W=st.clientWidth,H=st.clientHeight;
+  const ys=[H*.18,H*.82],xs=[W*.12,W*.88];
+  el.innerHTML=ys.map(y=>`<div class="hl" style="top:${y}px"></div>`).join('')+xs.map(x=>`<div class="vl" style="left:${x}px"></div>`).join('')+
+   [[14,14,'2px 0 0 2px'],[W-36,14,'2px 2px 0 0'],[14,H-36,'0 0 2px 2px'],[W-36,H-36,'0 2px 2px 0']].map(([x,y,b],i)=>`<div class="br" style="left:${x+(i%2?14:-14)}px;top:${y+(i>1?14:-14)}px;border-width:${b}" data-x="${x}" data-y="${y}"></div>`).join('')+
+   ys.flatMap(y=>xs.map(x=>`<div class="xh" style="left:${x-5}px;top:${y-5}px"></div>`)).join('')+
+   `<div class="coord" style="left:${W*.12+6}px;top:${H*.18-14}px">LIFE/OS · v43</div><div class="coord" style="right:${W*.12+6}px;top:${H*.82+5}px;text-align:right">24.12.26 · 7F-03</div>
+   <canvas width="320" height="320" style="position:absolute;left:50%;top:44%;width:160px;height:160px;transform:translate(-50%,-50%)"></canvas><div class="scan" style="position:absolute;left:${W*.12}px;right:${W*.12}px;height:1px;background:linear-gradient(90deg,transparent,#7fd3ee,transparent);top:${H*.18}px"></div>
+   <div class="nm2" style="position:absolute;left:0;right:0;top:calc(44% + 92px);text-align:center;font:800 18px var(--wide);font-stretch:125%;letter-spacing:.18em">&nbsp;</div>
+   <div class="ct" style="position:absolute;left:0;right:0;top:calc(44% + 120px);text-align:center;font:500 10px var(--mono);color:var(--mute);letter-spacing:.14em">00</div>`;
+  st.appendChild(el);await sleep(30);
+  el.querySelectorAll('.hl').forEach((h,i)=>setTimeout(()=>h.style.width='100%',i*80));el.querySelectorAll('.vl').forEach((v,i)=>setTimeout(()=>v.style.height='100%',100+i*80));
+  setTimeout(()=>{el.querySelectorAll('.br').forEach(b=>{b.style.opacity=1;b.style.left=b.dataset.x+'px';b.style.top=b.dataset.y+'px'});el.querySelectorAll('.xh').forEach((x,i)=>setTimeout(()=>x.style.opacity=1,i*60))},240);
+  const cv=el.querySelector('canvas'),g=cv.getContext('2d'),sc=el.querySelector('.scan'),ct=el.querySelector('.ct'),nm=el.querySelector('.nm2');
+  const order=WI.e.map(e=>[e,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);const t0=performance.now(),D=1050;
+  await new Promise(res=>{function fr(now){const p=Math.min(1,(now-t0)/D),a=now/1400,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(.5),sb=Math.sin(.5);
+    g.clearRect(0,0,320,320);const P=WI.v.map(([x,y,z])=>{const x1=x*ca-z*sa,z1=x*sa+z*ca,y1=y*cb-z1*sb,z2=y*sb+z1*cb;return [160+x1*134,160+y1*134,z2]});
+    const n=Math.floor(order.length*Math.min(1,p*1.12));for(let i=0;i<n;i++){const [a1,b1]=order[i],A=P[a1],B=P[b1];g.strokeStyle=`rgba(127,211,238,${.25+.55*((A[2]+B[2])/4+.5)})`;g.lineWidth=1.3;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
+    if(p>.9){g.fillStyle='#f5b83d';const Q=P[0];g.fillRect(Q[0]-3,Q[1]-3,6,6)}
+    sc.style.top=(H*.18+p*H*.64)+'px';ct.textContent=String(Math.round(p*100)).padStart(2,'0')+' · CALIBRATING';
+    if(p<1)requestAnimationFrame(fr);else res()}requestAnimationFrame(fr)});
+  sc.style.opacity=0;ct.textContent='100 · READY';ct.style.color='var(--acc)';
+  const fin='LIFE/OS',CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#';for(let t=0;t<=fin.length*2;t++){nm.textContent=[...fin].map((c,i)=>i<t/2?c:CH[Math.floor(Math.random()*CH.length)]).join('');await sleep(22)}
+  await sleep(320);el.classList.add('out');gh.classList.add('show');await sleep(400);el.remove();
+}
+let ran=false;function runAll(){if(ran)return;ran=true;addReplay($('#sD'),runD);runD()}
 </script></body></html>
