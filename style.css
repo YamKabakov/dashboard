@@ -1715,3 +1715,9 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .pt{padding:4px 0 14px}
 /* home-screen app: the page draws under the status bar; this solid strip keeps the clock area crisp while lists scroll */
 body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:85;pointer-events:none}
+/* home-screen app on iPhone: the system softens whatever sits just under the status bar.
+   Keep that band a plain solid strip and start the page below it, so headers stay sharp. */
+@media (display-mode: standalone){
+  body::before{height:calc(env(safe-area-inset-top,0px) + 44px)}
+  #view,#view:has(.home){padding-top:calc(env(safe-area-inset-top,0px) + 44px)!important}
+}
