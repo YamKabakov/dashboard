@@ -131,8 +131,8 @@ svg{display:block}
 .bfig .gt2{fill:#5a7380;font:6.5px 'JetBrains Mono';letter-spacing:.5px}
 .gf .bfig{height:200px}
 </style></head><body>
-<div class="top"><div class="k">LIFE/OS · ROUND 5</div><h1>Stamps, body, loading</h1>
-<p>Stamps and loading are set. Round 5: the body as one connected mesh.</p></div>
+<div class="top"><div class="k">LIFE/OS · ROUND 6</div><h1>Stamps, body, loading</h1>
+<p>Stamps and loading are set. Round 6: a wider build.</p></div>
 <nav class="seg"><button class="on" data-p="st"><i>01</i><span>Stamps</span></button><button data-p="bd"><i>02</i><span>Body</span></button><button data-p="ld"><i>03</i><span>Loading</span></button></nav>
 
 <section class="pane on" id="st"></section>
@@ -380,6 +380,8 @@ const BACK = [
   ['gasL', 'calves', 'KB0 KC KM L2 L1'], ['gasM', 'calves', 'KC KB2 L3 L4 KM'], ['ach', 'calves', 'L2 KM L4 AK2 AK0'],
   ['foot', '', 'AK0 AK2 HE FB FA']
 ];
+/* wider build: the body spreads 28% from the center line, the head only 5% */
+for (const k in V) { const f = /^H[0-6]$/.test(k) ? 1.05 : 1.28; V[k] = [+(100 + (V[k][0] - 100) * f).toFixed(1), V[k][1]]; }
 const mk = list => list.map(([k, m, s]) => [k, m, s.split(' ').map(n => { if (!V[n]) throw new Error('no point ' + n); return V[n]; })]);
 const MODEL = { f: mk(FRONT), b: mk(BACK) };
 // !== 'undefined') module.exports = { V, MODEL };
@@ -393,19 +395,19 @@ const HEAD2={f:`<polygon points="84,27 100,30 100,35 85,34" fill="#7fd3ee"/>`,
 const cen2=p=>[p.reduce((a,q)=>a+q[0],0)/p.length,p.reduce((a,q)=>a+q[1],0)/p.length];
 function tags2(M,lv){const list=[],seen={};for(const [k,m,p] of M){if(!m||!lv[m]||seen[m])continue;seen[m]=1;const [x,y]=cen2(p);list.push({m,x,y,l:lv[m]})}
   list.sort((a,b)=>b.l-a.l||a.y-b.y);const sides=[[],[]];list.forEach((t,i)=>{t.s=i%2;sides[t.s].push(t)});let out='';
-  for(const S of sides){S.sort((a,b)=>a.y-b.y);let last=-99;for(const t of S){t.ty=Math.max(t.y,last+24);last=t.ty;const x=t.s?200-t.x:t.x,ex=t.s?186:14,col=t.l===2?'g':'c';
+  for(const S of sides){S.sort((a,b)=>a.y-b.y);let last=-99;for(const t of S){t.ty=Math.max(t.y,last+24);last=t.ty;const x=t.s?200-t.x:t.x,ex=t.s?194:6,col=t.l===2?'g':'c';
     out+=`<g class="tg2 ${col}"><polyline points="${x},${t.y} ${t.s?x+8:x-8},${t.ty} ${t.s?ex-2:ex+2},${t.ty}"/><rect x="${x-2.6}" y="${t.y-2.6}" width="5.2" height="5.2" transform="rotate(45 ${x} ${t.y})"/>
     <text x="${t.s?ex+2:ex-2}" y="${t.ty-2.4}" text-anchor="${t.s?'start':'end'}">${NM[t.m].toUpperCase()}</text><text x="${t.s?ex+2:ex-2}" y="${t.ty+7}" text-anchor="${t.s?'start':'end'}" class="tk">${t.l===2?'MAIN':'HELPS'}</text></g>`}}return out}
 function figMesh(side,lv,small){const M=MODEL[side];let g='';for(const [k,m,p] of M)g+=plate(p,lv[m]||0,m);g+=HEAD2[side];
   const body=`<g>${g}</g><g transform="matrix(-1 0 0 1 200 0)">${g}</g>`;
-  if(small)return `<svg viewBox="36 0 128 440" class="bfig">${body}</svg>`;
+  if(small)return `<svg viewBox="28 0 144 440" class="bfig">${body}</svg>`;
   const grid=[...Array(12)].map((_,i)=>`<line x1="-60" x2="260" y1="${i*40}" y2="${i*40}" class="gl"/>`).join('')+`<line x1="100" x2="100" y1="0" y2="440" class="gc"/>`;
   return `<svg viewBox="-60 0 320 440" class="bfig big">${grid}${body}${tags2(M,lv)}<text x="-58" y="436" class="gt2">${side==='f'?'VIEW A · FRONT':'VIEW B · BACK'}</text><text x="258" y="436" class="gt2" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text></svg>`}
 const lvNow=()=>bLv[bEx]||(bLv[bEx]=Object.assign({},EXS[bEx][1]));
 function renderBody(){
   const lv=lvNow(),[nm]=EXS[bEx];
   const main=MLIST.filter(([m])=>lv[m]===2).map(x=>x[1]),help=MLIST.filter(([m])=>lv[m]===1).map(x=>x[1]);
-  $('#bd').innerHTML=`<div class="opt"><div class="oh"><b>MESH · V3</b><h2>New figure</h2></div><p class="d">A new figure drawn as one connected mesh: athletic proportions, a helmet with a visor instead of a face, and every muscle as its own faceted panel that meets its neighbours with a thin seam, so there are no gaps and you can still tell the muscles apart. The working muscles are labeled on lines, and you tap a plate to change it.</p>
+  $('#bd').innerHTML=`<div class="opt"><div class="oh"><b>MESH · V4</b><h2>New figure</h2></div><p class="d">A new figure drawn as one connected mesh: a broad, strong build, a helmet with a visor instead of a face, and every muscle as its own faceted panel that meets its neighbours with a thin seam, so there are no gaps and you can still tell the muscles apart. The working muscles are labeled on lines, and you tap a plate to change it.</p>
   <div class="exs">${Object.entries(EXS).map(([k,[n]])=>`<button class="${k===bEx?'on':''}" data-ex="${k}">${n}</button>`).join('')}</div>
    <div class="bx"><div class="bxh"><span>${nm.toUpperCase()}</span><span class="fb">${['f','b'].map(s=>`<button class="${bSide.A===s?'on':''}" data-s3="${s}" data-l="A">${s==='f'?'Front':'Back'}</button>`).join('')}</span></div>
    <div class="bxf" data-l="A">${figMesh(bSide.A,lv)}</div>
