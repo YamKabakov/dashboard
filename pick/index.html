@@ -85,7 +85,7 @@ svg{display:block}
 .l3 .xh{position:absolute;width:11px;height:11px;opacity:0;transition:opacity .2s}
 .l3 .xh::before,.l3 .xh::after{content:'';position:absolute;background:var(--ink2)}
 .l3 .xh::before{left:5px;top:0;width:1px;height:11px}.l3 .xh::after{top:5px;left:0;height:1px;width:11px}
-.l3 .num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 54px var(--wide);font-stretch:125%;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.l3 .num{position:absolute;background:var(--bg);padding:6px 14px;left:50%;top:50%;transform:translate(-50%,-50%);font:800 54px var(--wide);font-stretch:125%;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .l3 .num small{font:500 11px var(--mono);color:var(--mute);letter-spacing:.14em;display:block;text-align:center;margin-top:2px}
 .l3 .coord{position:absolute;font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.08em}
 .note{padding:14px 18px;color:var(--ink2);font-size:13px;line-height:1.5}
@@ -241,7 +241,7 @@ $('#bd').innerHTML=BOPT.map(([L,n,d])=>`<div class="opt"><div class="oh"><b>${L}
 
 /* ---------- loading ---------- */
 const ghost=`<div class="ghost"><div class="gh"><span>THU · 24 DEC</span><span>LIFE/OS · 7F-03</span></div><div class="lbl" style="margin-top:16px">01 · NEXT</div><h3>Push day</h3><div class="cd">T-00:22:34</div><div class="rows"><div>Write the onboarding flow</div><div>Return Amazon package</div><div>Fix the roster scraper</div><div>Pay phone bill</div></div></div>`;
-const LOPT=[['A','Boot log','System lines type in fast with green-light checks, a gold progress line fills, then the screen slides up into Today.'],
+const LOPT=[['A','Boot log','System lines type in fast, each with a gold OK, a gold progress line fills, then the screen slides up into Today.'],
  ['B','Assemble','The wireframe object builds itself edge by edge while a scan line sweeps down, then LIFE/OS decodes in.'],
  ['C','Calibrate','Hairlines shoot across the screen, corner brackets snap in, crosshairs blink at the joints and a counter runs 00 to 100.']];
 $('#ld').innerHTML=LOPT.map(([L,n,d])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p><div class="stage" id="s${L}">${ghost}</div></div>`).join('')+`<p class="note">Each runs about 1.4 seconds, once per app launch. Tap <b>REPLAY</b> to see one again.</p>`;
