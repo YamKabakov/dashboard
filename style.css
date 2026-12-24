@@ -1456,3 +1456,23 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-btn{border-radius:0!important;font-family:var(--wide)!important;font-stretch:125%;text-transform:uppercase;letter-spacing:.02em;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 .g-body,.g-mini{--fig:#3f6878;--fig2:#2a4652}
 .g-body .m,.g-mini .m{fill:#7fd3ee}
+.g-mh h2{font:700 20px var(--wide);font-stretch:125%;text-transform:uppercase;letter-spacing:0}
+.g-mh>span:last-child{font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.g-data .g-sum,.g-data>section>p{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.g-bookl{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.g-bookl .t b{font:700 14px var(--wide);font-stretch:125%;text-transform:uppercase}
+.g-bookl .t span{font:500 10.5px var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.gy-prog .lbl,.g-rowh b{font:500 10.5px var(--mono)!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--mute)}
+.sel.gy-sel{background:none;box-shadow:inset 0 0 0 1px var(--line2);font:600 17px var(--wide);font-stretch:115%;text-transform:uppercase;letter-spacing:.01em;min-height:48px}
+.gy-rng button{font:500 11px var(--mono);letter-spacing:.08em;color:var(--mute)}
+.gy-rng button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.menu{background:var(--panel);box-shadow:0 0 0 1px var(--line2)}
+.msearch{background:var(--panel)}.msearch input{background:var(--bg);font-family:var(--row)}
+.msearch input:focus{box-shadow:0 0 0 1px var(--acc)}
+.gy-rdo b{font:700 22px var(--wide);font-stretch:115%}
+.gy-rdo span{font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.gy-chart .gl{stroke:var(--line)}
+.gy-chart .yl,.gy-chart .xl{font-family:var(--mono);font-size:10px;fill:var(--mute)}
+.gy-chart .ml{stroke:#7fd3ee;stroke-width:1.5}
+.gy-chart .cd{fill:var(--acc);stroke:none}
+.gy-chart .cx{stroke:var(--line2)}
