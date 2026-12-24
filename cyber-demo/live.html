@@ -5,7 +5,14 @@
 <meta name="claude:search" content="An interactive phone prototype of a personal life manager app in a dark cybernetic style. Switch between three looks (Console, Hero object, Assistant) and tap through Home, Lists, Calendar and Gym: tick off to-dos, sort ideas, swipe rows to pin them to Home. Near-black hairline grid, wide uppercase titles, small monospace labels, a rotating wireframe object and one orange accent.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0a0a0b;--ink:#ecebe6;--ink2:#b4b3ad;--mute:#6f6e69;--line:rgba(236,235,230,.11);--line2:rgba(236,235,230,.22);--acc:#ff5b1f;--mono:"JetBrains Mono",ui-monospace,monospace;--wide:Archivo,system-ui,sans-serif}
+:root{color-scheme:dark;--late:#ff5b1f;--wire:236,235,230;--glow:0;--bg:#0a0a0b;--ink:#ecebe6;--ink2:#b4b3ad;--mute:#6f6e69;--line:rgba(236,235,230,.11);--line2:rgba(236,235,230,.22);--acc:#ff5b1f;--mono:"JetBrains Mono",ui-monospace,monospace;--wide:Archivo,system-ui,sans-serif}
+
+body[data-pal=jarvis]{--bg:#04080c;--ink:#d6f3ff;--ink2:#8fc4d9;--mute:#4f7486;--line:rgba(120,210,255,.13);--line2:rgba(120,210,255,.3);--acc:#35d4ff;--late:#35d4ff;--wire:110,215,255}
+body[data-pal=mark]{--bg:#07090c;--ink:#e9f6fb;--ink2:#9fc6d3;--mute:#5a7380;--line:rgba(140,215,240,.12);--line2:rgba(140,215,240,.27);--acc:#f5b83d;--late:#ff4a3d;--wire:120,210,240}
+body[data-pal=arc]{--bg:#060a12;--ink:#eaf4ff;--ink2:#a5bfd8;--mute:#5b6f86;--line:rgba(160,200,255,.12);--line2:rgba(160,200,255,.27);--acc:#7fdcff;--late:#7fdcff;--wire:140,215,255;--glow:1}
+body[data-pal=arc] .tm2,body[data-pal=arc] .A-hero h1{text-shadow:0 0 14px rgba(127,220,255,.35)}
+body[data-pal=jarvis] .rw .d.late,body[data-pal=arc] .rw .d.late{font-weight:600}
+body{background:color-mix(in srgb,var(--bg) 70%,#1a1a1c)}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html,body{height:100%}
 body{background:#161618;color:var(--ink);font:15px/1.4 var(--wide);-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -31,7 +38,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #scr::-webkit-scrollbar{display:none}
 .k{font:500 10.5px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
 .ix{font:500 10.5px var(--mono);color:var(--mute);letter-spacing:.04em}
-.acc{color:var(--acc)!important}
+.acc{color:var(--acc)!important}.lt{color:var(--late)!important}
 h1,.h{font-family:var(--wide);font-stretch:125%;font-weight:700;letter-spacing:-.01em;line-height:1.02;text-transform:uppercase}
 .br{position:relative}
 .br::before,.br::after,.b2::before,.b2::after{content:"";position:absolute;width:9px;height:9px;border:0 solid var(--ink2);pointer-events:none}
@@ -39,18 +46,18 @@ h1,.h{font-family:var(--wide);font-stretch:125%;font-weight:700;letter-spacing:-
 .b2{position:absolute;inset:0;pointer-events:none}.b2::before{bottom:-1px;left:-1px;border-width:0 0 1px 1px}.b2::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
 .sh{display:flex;align-items:center;gap:8px;height:30px;border-top:1px solid var(--line);padding:0 18px;font:500 10.5px var(--mono);letter-spacing:.1em;color:var(--mute);width:100%;text-align:left}
 .sh .n{margin-left:auto;color:var(--ink2)}
-.sh.late,.sh.late .n{color:var(--acc)}
+.sh.late,.sh.late .n{color:var(--late)}
 ul{list-style:none}
 .rw{position:relative;border-top:1px solid var(--line);overflow:hidden;touch-action:pan-y}
 .rw .bg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font:600 10.5px var(--mono);letter-spacing:.1em}
 .rw .bg .p{color:var(--bg)}.rw .bg .d{color:var(--ink)}
-.rw.pr .bg{background:var(--ink)}.rw.dl .bg{background:#3a1508}
+.rw.pr .bg{background:var(--ink)}.rw.dl .bg{background:color-mix(in srgb,var(--late) 30%,var(--bg))}
 .rw .fg{position:relative;display:grid;grid-template-columns:30px 22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:0 18px;background:var(--bg);transition:transform .22s}
 .rw.drag .fg{transition:none}
 .rw .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rw .t small{display:block;font:400 10.5px var(--mono);color:var(--mute);letter-spacing:.04em;margin-top:1px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}
 .rw .d{font:500 11px var(--mono);color:var(--mute);letter-spacing:.04em;white-space:nowrap}
-.rw .d.late{color:var(--acc)}
+.rw .d.late{color:var(--late)}
 .rw.done .t{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line2)}
 .rw .pin{width:5px;height:5px;background:var(--acc);display:inline-block;margin-left:7px;vertical-align:2px}
 .ck{width:14px;height:14px;border:1px solid var(--line2);display:grid;place-items:center}
@@ -125,7 +132,7 @@ canvas{display:block}
 .brief{display:grid;grid-template-columns:86px minmax(0,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .core{border-right:1px solid var(--line);display:grid;place-items:center;padding:10px 0}
 .say{padding:12px 16px 12px 14px;font:400 13px/1.55 var(--mono);color:var(--ink2);min-height:96px}
-.say b{color:var(--ink);font-weight:500}
+.say b{color:var(--ink);font-weight:500}.say b.lt{color:var(--late)}
 .cur{display:inline-block;width:7px;height:13px;background:var(--acc);vertical-align:-2px;margin-left:2px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 .cmd{display:flex;align-items:center;gap:10px;height:44px;margin:10px 18px;border:1px solid var(--line2);padding:0 12px}
@@ -156,6 +163,7 @@ canvas{display:block}
 </div>
 <script>
 {
+const PALS=[['orange','00','Signal','Your original spec: near-black with one signal orange.'],['jarvis','01','Jarvis','All cyan HUD: ice-blue text and lines on blue-black.'],['mark','02','Mark III','Cyan HUD lines with Iron Man gold for what is active and red for what is late.'],['arc','03','Arc','Navy with arc-reactor blue and a faint glow on the countdown and wireframe.']];
 const DIRS=[['console','A','Console','A strict hairline grid. Small wireframe beside a live countdown, three numbers for the day.'],['hero','B','Hero object','A big turning globe on Home with what is next over it. Plain, tight lists below.'],['assistant','C','Assistant','A briefing that types itself out beside a wireframe core, and an add line.']];
 const I={home:'<path d="M3.5 10.5 12 4l8.5 6.5V20h-6v-6h-5v6h-6z"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M3.5 5.5h2v2h-2zM3.5 11.5h2v2h-2zM3.5 17.5h2v2h-2z"/>',plus:'<path d="M12 5v14M5 12h14"/>',cal:'<path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4M16 3v4"/>',gym:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24">${I[k]}</svg>`;
@@ -192,7 +200,7 @@ const seed=()=>({
   {id:'c2',k:'todo',t:'Call Grandma',done:true,due:0}]});
 let S;try{S=JSON.parse(localStorage.getItem('lm-demo')||'null')}catch(e){}
 if(!S||!S.items)S=seed();
-const ui={dir:'console',tab:'home',seg:'todo',sort:null,sortP:false,showDone:false};
+const ui={pal:'jarvis',dir:'console',tab:'home',seg:'todo',sort:null,sortP:false,showDone:false};
 const save=()=>{try{localStorage.setItem('lm-demo',JSON.stringify(S))}catch(e){}};
 const P=id=>S.projects.find(p=>p.id===id);
 const open=()=>S.items.filter(i=>i.k!=='idea'&&!i.done);
@@ -234,7 +242,7 @@ function vHome(){
   const date=`${WD[T0.getDay()]} · ${T0.getDate()} ${MO[T0.getMonth()]}`;
   if(d==='console')return `<div class="A-top"><span class="k">${date}</span><span class="k">LIFE / OS</span></div>
   <div class="A-hero"><div class="l">${next}<h1 data-dec>Push day</h1><span class="tm2" data-cd></span><span class="k">${when}</span></div><div class="br" style="display:grid;place-items:center"><span class="b2"></span><canvas data-obj="ico" width="264" height="264" style="width:132px;height:132px"></canvas></div></div>
-  <div class="A-stat"><div><span class="k">OPEN</span><b>${pad(open().length)}</b></div><div><span class="k">LATE</span><b class="${lateN()?'acc':''}">${pad(lateN())}</b></div><div><span class="k">DONE TODAY</span><b>${pad(doneToday())}</b></div></div>${homeLists(2)}`;
+  <div class="A-stat"><div><span class="k">OPEN</span><b>${pad(open().length)}</b></div><div><span class="k">LATE</span><b class="${lateN()?'lt':''}">${pad(lateN())}</b></div><div><span class="k">DONE TODAY</span><b>${pad(doneToday())}</b></div></div>${homeLists(2)}`;
   if(d==='hero')return `<div class="B-hero"><canvas data-obj="globe" width="780" height="488"></canvas><div class="fade"></div><div class="frame br"><span class="b2"></span></div>
   <div class="tl k">${date}</div><div class="tr k">${pad(doneToday())}/${pad(doneToday()+open().filter(i=>i.due!=null&&i.due<=0).length)} DONE</div>
   <div class="bl">${next}<h1 data-dec>Push day</h1><span class="k">${when}</span></div></div>${homeLists(1)}`;
@@ -245,7 +253,7 @@ const greet=()=>{const h=new Date().getHours();return h<12?'Morning':h<18?'After
 function briefText(){
   const m=Math.max(0,Math.round((EV0-Date.now())/60e3)),late=open().filter(i=>i.due<0),tod=open().filter(i=>i.due===0&&i.k==='todo');
   const a=[`Push day starts in <b>${Math.floor(m/60)}h ${m%60}m</b>.`];
-  if(late.length)a.push(`<b class="acc">${late.length} late</b>: ${esc(late[0].t.toLowerCase())}.`);
+  if(late.length)a.push(`<b class="lt">${late.length} late</b>: ${esc(late[0].t.toLowerCase())}.`);
   if(tod.length)a.push(`Clear <b>${esc(tod[0].t)}</b> first, it is the quickest win.`);else if(!late.length)a.push('Nothing else is due today.');
   return a.join(' ')}
 
@@ -263,7 +271,7 @@ function vLists(){
   else if(ui.seg==='todo'){
     const td=S.items.filter(i=>i.k==='todo'),o=td.filter(i=>!i.done),g=[['LATE',o.filter(i=>i.due<0),1],['TODAY',o.filter(i=>i.due===0)],['THIS WEEK',o.filter(i=>i.due>0)],['ANYTIME',o.filter(i=>i.due==null)]],dn=td.filter(i=>i.done);
     const lt=d==='console'?['A','B','C','D','E']:[];
-    body=add('Add a to-do')+(d==='assistant'?`<div class="csub">${o.length} open. ${lateN()?`<b class="acc" style="font-weight:500">${o.filter(i=>i.due<0).length} late</b>. `:''}${o.filter(i=>i.due>0).length} due this week.</div>`:'')
+    body=add('Add a to-do')+(d==='assistant'?`<div class="csub">${o.length} open. ${lateN()?`<b class="lt" style="font-weight:500">${o.filter(i=>i.due<0).length} late</b>. `:''}${o.filter(i=>i.due>0).length} due this week.</div>`:'')
     +g.filter(x=>x[1].length).map(([l,list,late],n)=>sh(lt[n]||'',l,list.length,late)+`<ul>${list.map(i=>row(i,{ix})).join('')}</ul>`).join('')
     +`<button class="sh" data-act="done-tog">${lt.length?'<span>E</span>':''}<span>DONE</span><span class="n">${pad(dn.length)} · ${ui.showDone?'HIDE':'SHOW'}</span></button>`+(ui.showDone?`<ul>${dn.map(i=>row(i,{ix})).join('')}</ul>`:'')}
   else body=add('New project')+`<ul>${S.projects.map(p=>prow(p,{ix})).join('')}</ul><div class="hint">SWIPE A PROJECT RIGHT TO PIN IT TO HOME</div>`;
@@ -280,8 +288,8 @@ function vGym(){
 const scr=document.getElementById('scr');
 let lastKey='';
 function render(){
-  document.getElementById('pick').innerHTML=DIRS.map(([h,l,n])=>`<button class="${ui.dir===h?'on':''}" data-dir="${h}"><small>${l}</small><span>${n}</span></button>`).join('');
-  document.getElementById('desc').textContent=DIRS.find(x=>x[0]===ui.dir)[3];
+  document.getElementById('pick').innerHTML=PALS.map(([h,l,n])=>`<button class="${ui.pal===h?'on':''}" data-pal="${h}"><small>${l}</small><span>${n}</span></button>`).join('');
+  document.getElementById('desc').textContent=PALS.find(x=>x[0]===ui.pal)[3];document.body.dataset.pal=ui.pal;readPal();
   document.getElementById('tabs').innerHTML=[['home','HOME'],['list','LISTS'],['plus'],['cal','CAL'],['gym','GYM']].map(([k,l])=>k==='plus'?`<button class="add" data-act="plus" aria-label="Add"><span>${ic('plus')}</span></button>`:`<button class="${ui.tab===k?'on':''}" data-tab="${k}">${ic(k)}<small>${l}</small></button>`).join('');
   const key=ui.dir+ui.tab+(ui.tab==='list'?ui.seg:''),fresh=key!==lastKey,st=fresh?0:scr.scrollTop;
   document.body.className=ui.dir==='hero'?'B':ui.dir==='assistant'?'C':'A';
@@ -309,6 +317,8 @@ function globe(){const v=[],e=[],L=14,M=28;for(let i=1;i<L;i++){const th=Math.PI
  for(let j=0;j<M;j+=2){let prev=null;for(let i=0;i<=L;i++){const th=Math.PI*i/L,ph=2*Math.PI*j/M;v.push([Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)]);if(prev!=null)e.push([prev,v.length-1]);prev=v.length-1}}return{v,e}}
 function core(){const v=[],e=[];for(let r=0;r<3;r++){const st=v.length,M=40;for(let j=0;j<M;j++){const a=2*Math.PI*j/M;let p=[Math.cos(a),Math.sin(a),0];const t=r*Math.PI/3;p=[p[0],p[1]*Math.cos(t),p[1]*Math.sin(t)];const u=r*.6;p=[p[0]*Math.cos(u)-p[2]*Math.sin(u),p[1],p[0]*Math.sin(u)+p[2]*Math.cos(u)];v.push(p);e.push([st+j,st+(j+1)%M])}}const s=ico(1),o=v.length;s.v.forEach(p=>v.push(p.map(c=>c*.42)));s.e.forEach(([a,b])=>e.push([a+o,b+o]));return{v,e}}
 const GEO={ico:ico(1),globe:globe(),core:core()};
+let WIRE='236,235,230',DOT='#ff5b1f',GLOW=0;
+function readPal(){const cs=getComputedStyle(document.body);WIRE=cs.getPropertyValue('--wire').trim()||WIRE;DOT=cs.getPropertyValue('--acc').trim()||DOT;GLOW=+cs.getPropertyValue('--glow')||0}
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(tm){
  for(const cv of document.querySelectorAll('canvas[data-obj]')){
@@ -317,15 +327,15 @@ function frame(tm){
   const a=(still?0:tm*(k==='core'?.0005:.00018))+.6+scr.scrollTop*.004,b=.42;
   g.clearRect(0,0,W,H);
   const Pp=o.v.map(([x,y,z])=>{const X=x*Math.cos(a)+z*Math.sin(a),Z=-x*Math.sin(a)+z*Math.cos(a);const Y2=y*Math.cos(b)-Z*Math.sin(b),Z2=y*Math.sin(b)+Z*Math.cos(b);const s=3.2/(3.2+Z2);return[cx+X*R*s,cy+Y2*R*s,Z2]});
-  g.lineWidth=big?1.2:1.4;
-  for(const[i,j]of o.e){const z=(Pp[i][2]+Pp[j][2])/2;g.strokeStyle=`rgba(236,235,230,${(.5-z*.38).toFixed(3)})`;g.beginPath();g.moveTo(Pp[i][0],Pp[i][1]);g.lineTo(Pp[j][0],Pp[j][1]);g.stroke()}
-  let n=0,best=1e9;Pp.forEach((p,i)=>{if(p[2]<best){best=p[2];n=i}});const s=big?7:5;g.fillStyle='#ff5b1f';g.fillRect(Pp[n][0]-s/2,Pp[n][1]-s/2,s,s)}
+  g.lineWidth=big?1.2:1.4;g.shadowBlur=GLOW?8:0;g.shadowColor=`rgba(${WIRE},.6)`;
+  for(const[i,j]of o.e){const z=(Pp[i][2]+Pp[j][2])/2;g.strokeStyle=`rgba(${WIRE},${(.5-z*.38).toFixed(3)})`;g.beginPath();g.moveTo(Pp[i][0],Pp[i][1]);g.lineTo(Pp[j][0],Pp[j][1]);g.stroke()}
+  let n=0,best=1e9;Pp.forEach((p,i)=>{if(p[2]<best){best=p[2];n=i}});const s=big?7:5;g.fillStyle=DOT;g.fillRect(Pp[n][0]-s/2,Pp[n][1]-s/2,s,s)}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
 /* taps */
 document.addEventListener('click',e=>{
- const dirB=e.target.closest('[data-dir]');if(dirB){ui.dir=dirB.dataset.dir;ui.sort=null;history.replaceState(null,'','#'+ui.dir);render();return}
+ const palB=e.target.closest('[data-pal]');if(palB&&palB.closest('#pick')){ui.pal=palB.dataset.pal;history.replaceState(null,'','#'+ui.pal);render();return}
  const tb=e.target.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;ui.sort=null;render();return}
  if(e.target.id==='reset'){S=seed();save();ui.sort=null;lastKey='';render();return}
  const b=e.target.closest('[data-act]');if(!b||swiped)return;
@@ -358,8 +368,8 @@ addEventListener('pointerup',()=>{if(!sw)return;const{li,dx,on}=sw;sw=null;if(!o
  save();setTimeout(render,180)});
 addEventListener('pointercancel',()=>{if(sw){sw.li.classList.remove('drag');sw.li.querySelector('.fg').style.transform='';sw=null}});
 
-const h=location.hash.slice(1);if(DIRS.some(x=>x[0]===h))ui.dir=h;
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(DIRS.some(x=>x[0]===h)&&h!==ui.dir){ui.dir=h;render()}});
+const h=location.hash.slice(1);if(PALS.some(x=>x[0]===h))ui.pal=h;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(PALS.some(x=>x[0]===h)&&h!==ui.pal){ui.pal=h;render()}});
 render();
 }
 </script></body></html>
