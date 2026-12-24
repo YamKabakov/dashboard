@@ -1718,6 +1718,6 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 /* home-screen app on iPhone: the system softens whatever sits just under the status bar.
    Keep that band a plain solid strip and start the page below it, so headers stay sharp. */
 @media (display-mode: standalone){
-  body::before{height:calc(env(safe-area-inset-top,0px) + 44px)}
-  #view,#view:has(.home){padding-top:calc(env(safe-area-inset-top,0px) + 44px)!important}
+  body::before{height:calc(env(safe-area-inset-top,0px) + 24px)}
+  #view,#view:has(.home){padding-top:calc(env(safe-area-inset-top,0px) + 24px)!important}
 }
