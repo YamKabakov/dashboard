@@ -6,7 +6,7 @@
   if (b !== 'b' && b !== 'c') return; const m = [0, b];
   const css = {
     b: `.mx2 .mc.sday::before,.mx2 .mc.sday::after{display:none}
-.mx2 .mc.sday{background:linear-gradient(var(--acc),var(--acc)) 2px 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) 2px 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) 2px bottom 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/1.5px 8px!important;background-repeat:no-repeat!important}`,
+.mx2 .mc.sday{background:linear-gradient(var(--acc),var(--acc)) left 2px top 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) left 2px top 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) left 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) left 2px bottom 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/1.5px 8px!important;background-repeat:no-repeat!important}`,
     c: `.mx2 .mc.sday::after{display:none}
 .mx2 .mc.sday::before{left:2px!important;right:2px;top:1px!important;bottom:1px;width:auto!important;height:auto!important;border:1px solid color-mix(in srgb,var(--acc) 70%,transparent)!important;background:color-mix(in srgb,var(--acc) 8%,transparent)}`
   }[m[1]];
