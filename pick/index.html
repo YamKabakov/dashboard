@@ -399,6 +399,7 @@ function figMesh(side,lv,small){const M=side==='f'?MF:MB2;let g='';for(const [k,
   if(small)return `<svg viewBox="34 0 132 440" class="bfig">${body}</svg>`;
   const grid=[...Array(12)].map((_,i)=>`<line x1="-60" x2="260" y1="${i*40}" y2="${i*40}" class="gl"/>`).join('')+`<line x1="100" x2="100" y1="0" y2="440" class="gc"/>`;
   return `<svg viewBox="-60 0 320 440" class="bfig big">${grid}${body}${tags2(M,lv)}<text x="-58" y="436" class="gt2">${side==='f'?'VIEW A · FRONT':'VIEW B · BACK'}</text><text x="258" y="436" class="gt2" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text></svg>`}
+const lvNow=()=>bLv[bEx]||(bLv[bEx]=Object.assign({},EXS[bEx][1]));
 function renderBody(){
   const lv=lvNow(),[nm]=EXS[bEx];
   const main=MLIST.filter(([m])=>lv[m]===2).map(x=>x[1]),help=MLIST.filter(([m])=>lv[m]===1).map(x=>x[1]);
