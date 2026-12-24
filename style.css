@@ -1220,7 +1220,7 @@ h1,.ptitle,#sheet h3,.lhd h1{font-family:var(--wide);font-stretch:125%;font-weig
 h1,.ptitle{font-size:30px!important;line-height:1.02}
 .ptitle{text-transform:none}
 /* labels: small uppercase mono */
-.lbl2,.lbl2 span,.k,.fld>span:first-child,.srow .sl,.dn,.small.muted{font-family:var(--mono);letter-spacing:.1em}
+.lbl2,.lbl2 span,.k,.fld>span:first-child,.dn,.small.muted{font-family:var(--mono);letter-spacing:.1em}
 .lbl2{font-size:10.5px;font-weight:500;color:var(--mute);margin:0;min-height:32px;border-top:1px solid var(--line);gap:8px;text-transform:uppercase}
 .lbl2 span{margin-left:auto;color:var(--ink2);font-weight:500}
 .lbl2 .ix{font-style:normal;color:var(--mute);margin-left:0}
@@ -1496,3 +1496,10 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .sheet input[type=time]:not(:valid),.sheet input[type=time][value=""]{color:var(--mute)}
 #sheet .kinds .txt.on{background:rgba(245,184,61,.06);box-shadow:inset 0 -2px 0 var(--acc)}
 .kpane .sh-acts .txt.strong{font:700 14px var(--wide)!important;font-stretch:125%!important;letter-spacing:.04em!important;text-transform:uppercase;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.srow .sl{font-family:var(--row);letter-spacing:0;font-weight:500}
+.scard{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.scard .sk{font:500 10.5px var(--mono);letter-spacing:.12em;color:var(--mute)}
+.scard .sv2{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.choice button{font:500 10.5px var(--mono)!important;letter-spacing:.06em;text-transform:uppercase}
+.choice button.on{background:rgba(245,184,61,.06)!important;color:var(--acc)!important;box-shadow:inset 0 -2px 0 var(--acc)}
+.settings .txt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
