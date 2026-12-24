@@ -1712,3 +1712,4 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .pt .pmark{width:46px!important;height:46px!important;font-size:14.5px}
 .pt .pmark::after{inset:-6px!important}
 .pt .pmark.on{outline:1px solid var(--c);outline-offset:3px}
+.pt{padding:4px 0 14px}
