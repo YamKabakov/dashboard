@@ -31,6 +31,7 @@ const store = {
 
 /* ---------- dates ---------- */
 const pad = n => String(n).padStart(2, '0');
+const isoWeek = dt => { const d = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate())), n = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - n); return Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => ymd(new Date());
 const parseDay = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -1018,6 +1019,22 @@ function agendaRows(d) {
   const rows = ev.map(o => `${o.ro ? '<div class="swrow">' : `<div class="swrow" data-sdel="event|${esc(o.key)}">`}<button class="arow" data-act="open-event" data-k="${esc(o.key)}" style="${evStyle(o)}"><span class="at">${o.allDay ? 'All day' : o.d0 < d ? 'Cont.' : fmtT(o.s)}</span><i class="ab"></i><span class="ax">${esc(o.title)}<small>${o.allDay ? (o.d0 !== o.d1 ? `${esc(fmtDay(o.d0))} to ${esc(fmtDay(o.d1))}` : '') : `until ${fmtT(o.e)}`}${o.place ? ` · ${esc(o.place)}` : ''}</small></span></button></div>`).join('');
   return (rows ? `<div class="agenda">${rows}</div>` : '') + (tasks.length ? `<ul class="tasks${rows ? ' after' : ''}">${tasks.map(s => taskRow(s, true)).join('')}</ul>` : '') + (!rows && !tasks.length ? '<p class="empty">Nothing on this day.</p>' : '');
 }
+/* the month view's day: a log of events and tasks in time order, with a NOW line on today */
+const hm24 = ms => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const durTxt = ms => { const m = Math.round(ms / 60e3); return m >= 120 && m % 60 === 0 ? `${m / 60}H` : `${m}M`; };
+function dayLog(d) {
+  const ev = occsOn(d), tasks = tasksDue(d), t = today(), nowMs = now();
+  const allDay = ev.filter(o => o.allDay || o.d0 < d), timed = ev.filter(o => !o.allDay && o.d0 >= d);
+  const items = timed.map(o => ({ at: o.s, h: `<div class="swrow"${o.ro ? '' : ` data-sdel="event|${esc(o.key)}"`}><button class="lr${d === t && o.e < nowMs ? ' past' : ''}" data-act="open-event" data-k="${esc(o.key)}"><span class="t">${hm24(o.s)}</span><span class="n"><b>${esc(o.title)}</b>${o.place ? `<small>${esc(o.place)}</small>` : ''}</span><span class="du">${durTxt(o.e - o.s)}</span></button></div>` }))
+    .concat(tasks.map(s => { const at = s.time ? atMs(d, s.time) : Infinity, late = isLate(s); return { at, h: `<div class="lr tk${s.done ? ' done' : ''}" data-sdel="step|${s.id}"><span class="t${late ? ' late' : ''}">${late ? 'LATE' : s.time ? s.time : '—'}</span><span class="n"><input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}" aria-label="Done"${s.done ? ' checked' : ''}><button class="tt" data-act="open-task" data-id="${s.id}">${esc(s.text)}</button></span><span class="du">TASK</span></div>` }; }))
+    .sort((x, y) => x.at - y.at);
+  let body = '', nowDone = d !== t;
+  for (const it of items) { if (!nowDone && it.at > nowMs) { body += `<div class="nowd">NOW · ${hm24(nowMs)}</div>`; nowDone = true; } body += it.h; }
+  if (!nowDone && items.length) body += `<div class="nowd">NOW · ${hm24(nowMs)}</div>`;
+  const ad = allDay.map(o => `<button class="adl" data-act="open-event" data-k="${esc(o.key)}"><span>ALL DAY</span><b>${esc(o.title)}</b>${o.d1 > o.d0 ? `<small>TO ${esc(fmtDay(o.d1).toUpperCase())}</small>` : ''}</button>`).join('');
+  const nE = timed.length + allDay.length, nT = tasks.length;
+  return `<div class="lh"><button class="txt" data-act="cal-open-day" data-d="${d}">${esc(longDay(d).toUpperCase())}</button><b>${nE} EVENT${nE === 1 ? '' : 'S'} · ${nT} TASK${nT === 1 ? '' : 'S'}</b></div>${ad}${body || (ad ? '' : '<p class="free">NOTHING PLANNED</p>')}`;
+}
 function vMonth() {
   const t = today(), a = calAnchor(), [y, m] = a.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
   const lead = (first.getDay() - wk0() + 7) % 7, weeks = Math.ceil((lead + days) / 7), start = addDays(ymd(first), -lead), end = addDays(start, weeks * 7 - 1);
@@ -1032,14 +1049,14 @@ function vMonth() {
   let cells = '';
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(start, i), out = d.slice(0, 7) !== a.slice(0, 7), dow = i % 7;
-    const items = (byDay[d] || []).map(c => `<u style="background:${esc(c)}"></u>`).concat((due[d] || []).map(s => `<u class="${isLate(s) ? 'tk late' : 'tk'}"></u>`));
-    const dots = items.length > 4 ? items.slice(0, 3).join('') + `<em>+${items.length - 3}</em>` : items.join('');
+    const items = (byDay[d] || []).map(() => '<u></u>').concat((due[d] || []).map(s => `<u class="${isLate(s) ? 'tk late' : 'tk'}"></u>`));
+    const dots = items.length > 5 ? items.slice(0, 4).join('') + `<em>+${items.length - 4}</em>` : items.join('');
     const b = bars[d], bs = b && (d === b.d0 || dow === 0), be = b && (d === b.d1 || dow === 6);
-    cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sday' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${parseDay(d).getDate()}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}" style="background:${esc(b.color)}"></span>` : ''}</button>`;
+    cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sday' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${pad(parseDay(d).getDate())}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}"></span>` : ''}</button>`;
   }
   const late = openSteps().filter(s => s.due && s.due < t).sort((x, z) => x.due.localeCompare(z.due));
-  return calHead(MONTHS[m - 1], y === new Date().getFullYear() ? '' : String(y)) + `<div class="mgrid-wrap"><div class="wd">${(wk0() ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(x => `<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div></div>
-  <section class="day-sec"><div class="lbl2 dh">${esc(longDay(a).toUpperCase())}<button class="txt" data-act="cal-open-day" data-d="${a}">Open day</button></div>${agendaRows(a)}${calAddLine(a)}</section>
+  return calHead(MONTHS[m - 1], y === new Date().getFullYear() ? '' : String(y)) + `<div class="mgrid-wrap mx2"><div class="wd">${(wk0() ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(x => `<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div></div>
+  <section class="day-sec log2">${dayLog(a)}${calAddLine(a)}</section>
   ${late.length ? `<div class="lbl2 red">LATE<span>${late.length}</span></div><ul class="tasks">${late.map(s => taskRow(s, true)).join('')}</ul>` : ''}`;
 }
 function hourRange(list) {
@@ -1938,7 +1955,7 @@ function vGymHome() {
   const go = cur ? `<a class="g-btn" href="#gym/w/${cur.id}">Back to your workout</a>` : `<button class="g-btn" data-act="gy-go" data-rid="${first ? first.id : 'custom'}">${first ? 'Start ' + esc(first.name || 'workout') : 'Start a custom workout'}</button>`;
   const wc = weekCount();
   return `<div class="gym gy-main g-home">
-  <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym')}<div class="hright"><a class="g-hic" href="#gym/plan" aria-label="Plan your week">${icon('calendar')}</a></div></div>
+  <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym')}<div class="hright"><a class="g-plan" href="#gym/plan" aria-label="Plan your week">Plan · W${pad(isoWeek(new Date()))}</a></div></div>
   ${now_}${missLine}
   <div class="g-car" data-car>${cards}</div>
   <div class="g-dots" data-cardots>${Array.from({ length: total }, (_, i) => `<i class="${i === gyCarI ? 'on' : ''}" data-i="${i}"></i>`).join('')}</div>

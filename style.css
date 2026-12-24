@@ -1601,3 +1601,43 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .vi .d{font:500 10.5px var(--mono);letter-spacing:.08em}
 .idea-rec .go{border-radius:0;background:none;border:1px solid var(--line2);color:#7fd3ee}
 .idea-rec span{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+/* gym: the week plan button is a mono label */
+.g-plan{display:flex;align-items:center;height:40px;padding:0 12px;border:1px solid var(--line2);font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.g-plan:active{border-color:var(--acc);color:var(--acc)}
+/* calendar month: plain day numbers, dots, gold corners on the picked day */
+.mx2 .mgrid{border:0!important;row-gap:2px}
+.mx2 .mc{height:50px!important;border:0!important;background:none!important;padding-top:6px!important;box-shadow:none!important}
+.mx2 .mc::before,.mx2 .mc::after{content:none}
+.mx2 .mc .dn{font:600 15px var(--mono)!important;color:var(--ink2)!important;background:none!important;box-shadow:none!important;width:auto!important;height:22px!important;border-radius:0!important}
+.mx2 .mc.out .dn{color:rgba(159,198,211,.28)!important}
+.mx2 .mc.today .dn{color:var(--acc)!important}
+.mx2 .mc.sday::before,.mx2 .mc.sday::after{content:'';position:absolute;width:9px;height:9px;border-color:var(--acc);border-style:solid}
+.mx2 .mc.sday::before{left:6px;top:3px;border-width:1.5px 0 0 1.5px}.mx2 .mc.sday::after{right:6px;bottom:3px;border-width:0 1.5px 1.5px 0}
+.mx2 .mc .dots{gap:2px;margin-top:5px;height:4px}
+.mx2 .mc .dots u{width:4px;height:4px;border-radius:0;background:#7fd3ee}
+.mx2 .mc .dots u.tk{background:var(--ink2)}.mx2 .mc .dots u.tk.late{background:#ff4a3d}
+.mx2 .mc .dots em{font:500 8.5px var(--mono);color:var(--mute)}
+.mx2 .mbar{height:1px!important;bottom:4px!important;background:rgba(127,211,238,.45)!important;opacity:1!important;border-radius:0!important}
+.mx2 .wd span{font:500 9.5px var(--mono);letter-spacing:.1em;color:var(--mute)}
+/* the day under the month: a log in time order */
+.log2{margin-top:8px!important;border-top:1px solid var(--line2)!important;padding-top:0!important}
+.log2 .lh{display:flex;justify-content:space-between;align-items:center;min-height:38px;border-bottom:1px solid var(--line)}
+.log2 .lh .txt{font:500 10.5px var(--mono);letter-spacing:.12em;color:var(--ink2);padding:0}
+.log2 .lh b{font:500 10px var(--mono);letter-spacing:.1em;color:var(--acc);font-weight:500}
+.log2 .adl{display:flex;align-items:baseline;gap:12px;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}
+.log2 .adl span{font:500 10px var(--mono);letter-spacing:.1em;color:var(--mute);width:58px;flex:none}
+.log2 .adl b{font:500 14.5px var(--row)}.log2 .adl small{margin-left:auto;font:500 9.5px var(--mono);letter-spacing:.08em;color:var(--mute)}
+.log2 .lr{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:8px;width:100%;min-height:48px;text-align:left;border-bottom:1px solid var(--line);padding:6px 0}
+.log2 .lr .t{font:500 11.5px var(--mono);color:var(--ink2);letter-spacing:.03em}
+.log2 .lr .t.late{color:#ff4a3d;font-size:10px;letter-spacing:.1em}
+.log2 .lr .n{min-width:0;display:flex;flex-direction:column}
+.log2 .lr .n b{font:500 15px var(--row);font-weight:500}
+.log2 .lr .n small{font:500 9.5px var(--mono);letter-spacing:.07em;color:var(--mute);text-transform:uppercase;margin-top:2px}
+.log2 .lr .du{font:500 9.5px var(--mono);letter-spacing:.08em;color:var(--mute)}
+.log2 .lr.past{opacity:.45}
+.log2 .lr.tk .n{flex-direction:row;align-items:center;gap:10px}
+.log2 .lr.tk .tt{font:500 15px var(--row);text-align:left;padding:0;min-width:0}
+.log2 .lr.tk.done .tt{color:var(--mute);text-decoration:line-through}
+.log2 .nowd{display:flex;align-items:center;gap:8px;height:24px;font:500 10px var(--mono);color:var(--acc);letter-spacing:.1em}
+.log2 .nowd::after{content:'';flex:1;height:1px;background:var(--acc)}
+.log2 .free{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute);padding:14px 0;margin:0}
