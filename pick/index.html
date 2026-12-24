@@ -310,7 +310,7 @@ async function runB(){
   const el=document.createElement('div');el.className='l2';el.innerHTML='<canvas width="360" height="360"></canvas><div class="scan"></div><div class="nm">&nbsp;</div><div class="sub">&nbsp;</div>';st.appendChild(el);
   const cv=el.querySelector('canvas'),g=cv.getContext('2d'),sc=el.querySelector('.scan'),nm=el.querySelector('.nm'),sub=el.querySelector('.sub');
   const order=WI.e.map((e,i)=>[e,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);const t0=performance.now(),D=1100;
-  await new Promise(res=>{function fr(now){const p=Math.min(1,(now-t0)/D),a=now/1400,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(.5),sb=Math.sin(.5);
+  await new Promise(res=>{function fr(now){const p=Math.max(0,Math.min(1,(now-t0)/D)),a=now/1400,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(.5),sb=Math.sin(.5);
     g.clearRect(0,0,360,360);const P=WI.v.map(([x,y,z])=>{const x1=x*ca-z*sa,z1=x*sa+z*ca,y1=y*cb-z1*sb,z2=y*sb+z1*cb;return [180+x1*150,180+y1*150,z2]});
     const n=Math.floor(order.length*Math.min(1,p*1.15));for(let i=0;i<n;i++){const [a1,b1]=order[i],A=P[a1],B=P[b1];g.strokeStyle=`rgba(127,211,238,${.25+.55*((A[2]+B[2])/4+.5)})`;g.lineWidth=1.3;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
     if(p>.85){g.fillStyle='#f5b83d';const Q=P[0];g.fillRect(Q[0]-3,Q[1]-3,6,6)}
@@ -352,7 +352,7 @@ async function runD(){
   setTimeout(()=>{el.querySelectorAll('.br').forEach(b=>{b.style.opacity=1;b.style.left=b.dataset.x+'px';b.style.top=b.dataset.y+'px'});el.querySelectorAll('.xh').forEach((x,i)=>setTimeout(()=>x.style.opacity=1,i*60))},240);
   const cv=el.querySelector('canvas'),g=cv.getContext('2d'),sc=el.querySelector('.scan'),ct=el.querySelector('.ct'),nm=el.querySelector('.nm2');
   const order=WI.e.map(e=>[e,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);const t0=performance.now(),D=1050;
-  await new Promise(res=>{function fr(now){const p=Math.min(1,(now-t0)/D),a=now/1400,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(.5),sb=Math.sin(.5);
+  await new Promise(res=>{function fr(now){const p=Math.max(0,Math.min(1,(now-t0)/D)),a=now/1400,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(.5),sb=Math.sin(.5);
     g.clearRect(0,0,320,320);const P=WI.v.map(([x,y,z])=>{const x1=x*ca-z*sa,z1=x*sa+z*ca,y1=y*cb-z1*sb,z2=y*sb+z1*cb;return [160+x1*134,160+y1*134,z2]});
     const n=Math.floor(order.length*Math.min(1,p*1.12));for(let i=0;i<n;i++){const [a1,b1]=order[i],A=P[a1],B=P[b1];g.strokeStyle=`rgba(127,211,238,${.25+.55*((A[2]+B[2])/4+.5)})`;g.lineWidth=1.3;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
     if(p>.9){g.fillStyle='#f5b83d';const Q=P[0];g.fillRect(Q[0]-3,Q[1]-3,6,6)}
