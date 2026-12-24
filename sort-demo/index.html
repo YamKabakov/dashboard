@@ -53,8 +53,8 @@ li .av{width:20px;height:20px;border-radius:6px;color:#fff;font-size:11px;font-w
 .add .pl{width:18px;text-align:center;font-size:18px;color:var(--ink2)}
 .sortx{background:var(--panel);border-bottom:1px solid var(--line);padding:4px 0 10px 32px}
 .sortx p{font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--mute);margin:4px 0 4px}
-.sortx div{display:flex;gap:18px;font-size:14px;font-weight:500}
-.sortx div span{display:flex;align-items:center;gap:6px}
+.sortx div{display:flex;gap:16px;font-size:14px;font-weight:500}
+.sortx div span{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .swipe{overflow:hidden}
 .swipe .pin{position:absolute;left:0;top:0;bottom:0;width:86px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600}
 .swipe .mv{display:flex;align-items:center;gap:11px;flex:1;transform:translateX(86px);background:var(--bg);min-height:46px;padding-left:0}
@@ -78,7 +78,7 @@ li .av{width:20px;height:20px;border-radius:6px;color:#fff;font-size:11px;font-w
 .tile .s{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .back{font-size:14px;color:var(--ink2);display:flex;align-items:center;gap:2px;margin:2px 0 6px}
 .back svg{width:18px;height:18px}
-.pinmark{width:13px;height:13px;color:var(--mute);flex:none}
+.pinmark{width:15px;height:15px;flex:none;stroke-width:2}.lbl .pinmark{width:13px;height:13px}
 .note{font-size:12.5px;color:var(--ink2);margin:10px 2px 0;max-width:390px}
 </style></head><body>
 <div id="out"></div>
@@ -92,7 +92,7 @@ const av=k=>`<span class="av" style="background:${P[k][1]}">${P[k][0][0]}</span>
 const todo=(t,time,late)=>`<li><span class="ck"></span><span class="tx">${t}</span>${time?`<time class="${late?'late':''}">${time}</time>`:''}</li>`;
 const task=(t,pk,time,late)=>`<li><span class="ck"></span><span class="tx">${t}<span class="pj">${P[pk][0]}</span></span>${time?`<time class="${late?'late':''}">${time}</time>`:''}</li>`;
 const idea=(t,extra='')=>`<li><span class="dot" style="background:#d6d6d3"></span><span class="tx">${t}</span><span class="go">Sort${ic('right')}</span></li>${extra}`;
-const pinned=()=>`<div class="lbl">${ic('pin','pinmark')}PINNED<span>3</span></div><ul>
+const pinned=()=>`<div class="lbl">${ic('pin','ic pinmark')}PINNED<span>3</span></div><ul>
 <li><span class="ty">PROJECT</span>${av('chat')}<span class="tx">Chat Shop<span class="pj">Next: write the onboarding flow</span></span></li>
 <li><span class="ty">TO-DO</span><span class="ck"></span><span class="tx">Pay phone bill</span><time>Fri</time></li>
 <li><span class="ty">IDEA</span><span class="dot" style="background:#d6d6d3"></span><span class="tx">Lock Screen widget for the app</span></li></ul>`;
@@ -104,18 +104,18 @@ ${pinned()}
 
 const O={
 1:{t:'1 · Lists tab',s:'Three homes, one tab',d:'Projects becomes Lists, with three parts at the top: Ideas, To-dos and Projects. New thoughts land in Ideas, and each one has a Sort button that turns it into a to-do, a task in a project, or a new project, right in the row. Calendar and Gym keep their tabs.',
-p:[['HOME',home(),'home'],['LISTS · TO-DOS',`<h1>Lists</h1><div class="sw"><a>Ideas<b>4</b></a><a class="on">To-dos<b>6</b></a><a>Projects<b>5</b></a></div>
+p:[['HOME',home(),'home'],['LISTS · TO-DOS',`<h1>Lists</h1><div class="sw"><a>Ideas<b>4</b></a><a class="on">To-dos<b>7</b></a><a>Projects<b>5</b></a></div>
 <div class="add"><span class="pl">+</span>Add a to-do…</div>
 <div class="lbl red">LATE<span>1</span></div><ul>${todo('Book dentist','1d late',1)}</ul>
 <div class="lbl">TODAY<span>1</span></div><ul>${todo('Return Amazon package','')}</ul>
 <div class="lbl">THIS WEEK<span>2</span></div><ul>${todo('Pay phone bill','Fri')}${todo('Groceries for the week','Sat')}</ul>
-<div class="lbl">ANYTIME<span>2</span></div><ul>${todo('Book a haircut','')}${todo('Clean out the desk drawer','')}</ul>`,'lists'],
-['LISTS · IDEAS, SORTING ONE',`<h1>Lists</h1><div class="sw"><a class="on">Ideas<b>4</b></a><a>To-dos<b>6</b></a><a>Projects<b>5</b></a></div>
+<div class="lbl">ANYTIME<span>3</span></div><ul>${todo('Book a haircut','')}${todo('Clean out the desk drawer','')}${todo('Renew passport','')}</ul>`,'lists'],
+['LISTS · IDEAS, SORTING ONE',`<h1>Lists</h1><div class="sw"><a class="on">Ideas<b>7</b></a><a>To-dos<b>7</b></a><a>Projects<b>5</b></a></div>
 <div class="add"><span class="pl">+</span>Add an idea…<span style="margin-left:auto">${ic('mic')}</span></div><ul style="border-top:0">
-${idea('Video: why planes don’t fall out of the sky',`<div class="sortx"><p>SORT INTO</p><div><span>${ic('check','pinmark')}To-do</span><span>${ic('list','pinmark')}Task in a project</span><span>${ic('flow','pinmark')}New project</span></div></div>`)}
-<li class="swipe"><span class="pin">${ic('pin','pinmark')} Pin</span><span class="mv"><span class="dot" style="background:#d6d6d3"></span><span class="tx">Rest timer that buzzes the phone</span></span></li>
+${idea('Video: why planes don’t fall out of the sky',`<div class="sortx"><p>SORT INTO</p><div><span>${ic('check','ic pinmark')}To-do</span><span>${ic('list','ic pinmark')}Task in a project</span><span>${ic('flow','ic pinmark')}New project</span></div></div>`)}
+<li class="swipe"><span class="pin">${ic('pin','ic pinmark')} Pin</span><span class="mv"><span class="dot" style="background:#d6d6d3"></span><span class="tx">Rest timer that buzzes the phone</span></span></li>
 ${idea('Lock Screen widget for the app')}
-${idea('Voice idea · Today 3:12 PM')}</ul>
+${idea('Voice idea · Today 3:12 PM')}${idea('Ask Prof. Gralla about the LA role')}${idea('Water polo stats newsletter?')}${idea('Redis: try a skip list for sorted sets')}</ul>
 <p class="note">Swipe right on any row (idea, to-do, task, project) to pin it to Home. Swipe left still deletes.</p>`,'lists']],
 tb:[['home','Home'],['lists','Lists'],['plus'],['cal','Calendar'],['gym','Gym']]},
 2:{t:'2 · Life is a project',s:'Fewest new things',d:'Your life to-dos live in a built-in project called Life that never finishes. It sits on top of Now and opens like any project (To do, Doing, Done). Ideas stay where they are, but hold only thoughts. Tabs stay the same.',
@@ -134,7 +134,7 @@ tb:[['home','Home'],['proj','Projects'],['plus'],['cal','Calendar'],['gym','Gym'
 3:{t:'3 · Home is the hub',s:'One screen to start from',d:'Home holds pinned items, today, and two tiles that open your Ideas and To-dos. Projects keep their tab and Ideas leave it. Fewer tabs to think about, but ideas and to-dos are one tap further away.',
 p:[['HOME',`<p class="dn">THU · DEC 24</p><h1>Good evening, Yam</h1>
 <div class="card"><div class="k"><span>NEXT</span><b>in 1h 20m</b></div><div class="t">Push day</div><div class="w">6:00 – 7:15 PM · Lerner gym</div></div>
-<div class="tiles"><div class="tile"><div class="l">TO-DOS</div><div class="n">6</div><div class="s">1 late · Book dentist</div></div><div class="tile"><div class="l">IDEAS</div><div class="n">4</div><div class="s">Newest: Lock Screen widget</div></div></div>
+<div class="tiles"><div class="tile"><div class="l">TO-DOS</div><div class="n">7</div><div class="s">1 late · Book dentist</div></div><div class="tile"><div class="l">IDEAS</div><div class="n">7</div><div class="s">Newest: Lock Screen widget</div></div></div>
 ${pinned()}
 <div class="lbl">TODAY<span>3</span></div><ul>${todo('Return Amazon package','')}${task('Write the onboarding flow','chat','')}${task('Fix the roster scraper','polo','4 PM')}</ul>`,'home'],
 ['TO-DOS (FROM THE TILE)',`<div class="back">${ic('back')}Home</div><h1>To-dos</h1>
@@ -142,10 +142,10 @@ ${pinned()}
 <div class="lbl red">LATE<span>1</span></div><ul>${todo('Book dentist','1d late',1)}</ul>
 <div class="lbl">TODAY<span>1</span></div><ul>${todo('Return Amazon package','')}</ul>
 <div class="lbl">THIS WEEK<span>2</span></div><ul>${todo('Pay phone bill','Fri')}${todo('Groceries for the week','Sat')}</ul>
-<div class="lbl">ANYTIME<span>2</span></div><ul>${todo('Book a haircut','')}${todo('Clean out the desk drawer','')}</ul>`,'home'],
+<div class="lbl">ANYTIME<span>3</span></div><ul>${todo('Book a haircut','')}${todo('Clean out the desk drawer','')}${todo('Renew passport','')}</ul>`,'home'],
 ['IDEAS (FROM THE TILE)',`<div class="back">${ic('back')}Home</div><h1>Ideas</h1>
 <div class="add"><span class="pl">+</span>Add an idea…<span style="margin-left:auto">${ic('mic')}</span></div><ul style="border-top:0">
-${idea('Video: why planes don’t fall out of the sky')}${idea('Rest timer that buzzes the phone')}${idea('Lock Screen widget for the app')}${idea('Voice idea · Today 3:12 PM')}</ul>
+${idea('Video: why planes don’t fall out of the sky')}${idea('Rest timer that buzzes the phone')}${idea('Lock Screen widget for the app')}${idea('Voice idea · Today 3:12 PM')}${idea('Ask Prof. Gralla about the LA role')}${idea('Water polo stats newsletter?')}${idea('Redis: try a skip list for sorted sets')}</ul>
 <p class="note">Sort opens the same three choices in the row: To-do, Task in a project, New project.</p>`,'home']],
 tb:[['home','Home'],['proj','Projects'],['plus'],['cal','Calendar'],['gym','Gym']]}};
 const o=new URLSearchParams(location.search).get('o')||'1',x=O[o];
