@@ -1437,3 +1437,22 @@ h1,.ptitle{font-size:30px!important;line-height:1.02}
 .tasks.after{margin-top:0}
 .cal-add{margin-top:0;border-top:1px solid var(--line)}
 button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.wkh button{font:500 10px var(--mono);letter-spacing:.08em}
+.wkh b{font:600 15px var(--wide);font-stretch:115%}
+.wkh .today b,.wkh .today.sday b,.dstrip .today b{background:none;color:var(--acc)}
+.wkh .today{box-shadow:inset 0 -2px 0 var(--acc)}
+.wkb .hrs span{font:500 9.5px var(--mono);letter-spacing:.04em}
+.blk{border-radius:0!important;font-family:var(--mono);letter-spacing:.02em}
+.wka button,.wka .ad{border-radius:0!important;font-family:var(--mono)}
+/* ----- Gym ----- */
+.tsw h1{font-size:30px!important}
+.tsw a{font:700 15px var(--wide);font-stretch:125%;text-transform:uppercase;color:var(--mute);letter-spacing:.01em}
+.tsw a:hover{color:var(--ink2)}
+.g-rc{background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.g-rc h3{font-family:var(--wide);font-stretch:125%;text-transform:uppercase;font-weight:700;letter-spacing:-.01em;font-size:25px}
+.g-rc p,.g-miss{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.g-rc .rx span{font-family:var(--row);font-weight:500;border-left-width:1px}
+.g-rc.nw{box-shadow:inset 0 0 0 1px var(--line2)}
+.g-btn{border-radius:0!important;font-family:var(--wide)!important;font-stretch:125%;text-transform:uppercase;letter-spacing:.02em;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.g-body,.g-mini{--fig:#3f6878;--fig2:#2a4652}
+.g-body .m,.g-mini .m{fill:#7fd3ee}
