@@ -1685,3 +1685,7 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .log2 .tkl .du.late{color:#ff4a3d}
 .log2 .lh{min-height:34px}
 .mx2 .mc{align-items:center!important;justify-content:flex-start!important;text-align:center!important}.mx2 .mc .dn{justify-content:center!important;display:flex!important;align-items:center!important}.mx2 .mbar{left:4px!important;right:4px!important}
+/* project color swatches: square, like the code tiles */
+.csws{grid-template-columns:repeat(6,34px)!important}
+.csw{width:34px!important;height:34px!important;border-radius:0!important;background:color-mix(in srgb,var(--sw) 14%,transparent)!important;border:1px solid var(--sw)!important;box-shadow:none!important}
+.csw.on{outline:1px solid var(--sw);outline-offset:3px;background:color-mix(in srgb,var(--sw) 34%,transparent)!important}
