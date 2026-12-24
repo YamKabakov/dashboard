@@ -1,6 +1,9 @@
 /* preview only: ?box=b or ?box=c shows the other looks for the selected-day box */
 (function () {
-  const m = /[?&]box=([bc])/.exec(location.search); if (!m) return;
+  const q = /[?&]box=([abc])/.exec(location.search);
+  if (q) try { sessionStorage.setItem('pv-box', q[1]); } catch (e) {}
+  let b = q ? q[1] : ''; try { b = b || sessionStorage.getItem('pv-box') || ''; } catch (e) {}
+  if (b !== 'b' && b !== 'c') return; const m = [0, b];
   const css = {
     b: `.mx2 .mc.sday::before,.mx2 .mc.sday::after{display:none}
 .mx2 .mc.sday{background:linear-gradient(var(--acc),var(--acc)) 2px 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) 2px 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) 2px bottom 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/1.5px 8px!important;background-repeat:no-repeat!important}`,
