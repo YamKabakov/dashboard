@@ -131,8 +131,8 @@ svg{display:block}
 .bfig .gt2{fill:#5a7380;font:6.5px 'JetBrains Mono';letter-spacing:.5px}
 .gf .bfig{height:200px}
 </style></head><body>
-<div class="top"><div class="k">LIFE/OS · ROUND 4</div><h1>Stamps, body, loading</h1>
-<p>Stamps and loading are set. Round 4: a new body figure in the mesh look.</p></div>
+<div class="top"><div class="k">LIFE/OS · ROUND 5</div><h1>Stamps, body, loading</h1>
+<p>Stamps and loading are set. Round 5: the body as one connected mesh.</p></div>
 <nav class="seg"><button class="on" data-p="st"><i>01</i><span>Stamps</span></button><button data-p="bd"><i>02</i><span>Body</span></button><button data-p="ld"><i>03</i><span>Loading</span></button></nav>
 
 <section class="pane on" id="st"></section>
@@ -327,83 +327,85 @@ function figC(side,lv,id){ // dot matrix
   g+=both(half.filter(([c])=>c!=='b').map(([c,m,d])=>`<path d="${d}" class="${lv[m]?'e'+lv[m]:'eX'}"/>`).join(''));
   return defs+g+`<path d="${GEO.sil}" class="so2"/><g class="hdg">${HEAD[side]}</g>`;
 }
-/* New figure, drawn by hand on a 200 x 440 grid, center x = 100. Left half only; mirrored for the right.
-   Heroic proportions: 8 heads tall (head 52), shoulders about 3 heads wide, V taper to the waist. */
-const MF = { // front
-  head: [[100, 4], [90, 6], [83, 14], [81, 28], [83, 42], [89, 52], [100, 57]],
-  neck: [[89, 52], [100, 57], [100, 72], [91, 69], [88, 60]],
-  traps: [[88, 58], [91, 68], [66, 77], [60, 77], [74, 66]],
-  shoulders: [[60, 77], [76, 74], [80, 84], [74, 104], [62, 122], [50, 118], [44, 98], [49, 84]],
-  chest: [[100, 78], [90, 75], [78, 82], [72, 104], [77, 117], [92, 122], [100, 120]],
-  biceps: [[50, 120], [62, 124], [66, 142], [63, 160], [54, 166], [46, 158], [43, 138]],
-  forearms: [[45, 167], [58, 168], [64, 180], [60, 206], [54, 224], [43, 224], [39, 202], [39, 182]],
-  hand: [[43, 226], [54, 226], [57, 240], [53, 257], [44, 258], [39, 242]],
-  obliques: [[77, 119], [86, 124], [86, 150], [85, 178], [79, 190], [70, 176], [68, 146], [71, 132]],
-  lats: [[72, 106], [77, 118], [71, 132], [67, 118]],
-  abs1: [[87, 123], [100, 121], [100, 141], [87, 142]],
-  abs2: [[87, 144], [100, 143], [100, 162], [87, 162]],
-  abs3: [[87, 164], [100, 164], [100, 182], [88, 181]],
-  abs4: [[88, 183], [100, 184], [100, 210], [93, 204]],
-  abductors: [[70, 178], [79, 190], [82, 206], [72, 222], [62, 212], [63, 192]],
-  quads1: [[62, 214], [72, 223], [78, 240], [80, 282], [75, 308], [67, 300], [60, 262]],
-  quads2: [[72, 223], [86, 215], [90, 240], [89, 276], [83, 300], [80, 282], [78, 240]],
-  quads3: [[89, 276], [94, 266], [97, 292], [91, 310], [83, 300]], // inner teardrop,
-  adductors: [[86, 215], [93, 206], [100, 213], [98, 228], [94, 266], [89, 276], [90, 240]],
-  knee: [[67, 302], [75, 310], [83, 302], [91, 311], [89, 326], [76, 328], [68, 318]],
-  calves: [[68, 330], [77, 330], [79, 362], [75, 396], [71, 398], [62, 372], [62, 346]],
-  shin: [[77, 330], [89, 328], [90, 358], [84, 400], [78, 400], [79, 362]],
-  foot: [[71, 402], [84, 402], [91, 426], [86, 432], [67, 432], [67, 416]]
+/* Figure v3: one connected mesh. Muscles are polygons over shared named points, so neighbours meet exactly with no gaps.
+   200 x 440 grid, center x = 100, left half only (mirrored for the right). Athletic, about 8 heads tall. */
+const V = {
+  // head and neck
+  H0: [100, 6], H1: [89, 9], H2: [83, 20], H3: [82, 34], H4: [85, 47], H5: [91, 56], H6: [100, 59],
+  N1: [90, 61], N2: [89, 71], N3: [100, 73], NB: [100, 65],
+  // shoulders, chest
+  T0: [77, 70], T1: [67, 77], C1: [82, 77], D1: [58, 84], D2: [73, 85], D3: [70, 104], D4: [53, 100], DA: [57, 121], X1: [66, 111],
+  P1: [76, 119], P2: [88, 124], P3: [100, 122], S0: [68, 118], S1: [71, 135],
+  // arms
+  BO: [50, 141], E1: [53, 165], E2: [63, 167], BI: [67, 141], F0: [47, 185], F1: [67, 182], W1: [53, 225], W2: [63, 224],
+  HA: [65, 238], HB: [59, 257], HC: [51, 257], HD: [47, 239],
+  // abs and waist
+  A10: [88, 146], A11: [100, 145], A20: [88, 166], A21: [100, 166], A30: [89, 185], A31: [100, 186], A40: [94, 210], A41: [100, 214],
+  O1: [84, 199], O2: [76, 193], O3: [73, 170],
+  // hips and thighs
+  H7: [70, 207], Q0: [80, 215], Q2: [88, 232], CR: [98, 226], AD1: [98, 262], TO1: [65, 240], TO2: [67, 280],
+  RM: [81, 252], RX: [90, 270], RB: [84, 297], VM: [97, 292], K0: [73, 305], K1: [85, 307], K2: [93, 313],
+  // lower legs
+  KB0: [74, 331], KB1: [83, 330], KB2: [92, 329], L1: [67, 352], L2: [71, 382], L3: [96, 351], L4: [92, 384], SH: [84, 370],
+  AK0: [80, 405], AK1: [86, 405], AK2: [91, 405], FT0: [74, 431], FT1: [85, 435], FT2: [93, 429],
+  // back only
+  TS: [80, 91], TB: [100, 95], TL: [100, 133], TM: [90, 111], R1: [70, 106], R2: [84, 119], TX: [64, 119],
+  LB: [100, 161], LW: [86, 181], EB: [88, 199], GB: [100, 201], GM: [80, 212], GL: [100, 245], GLB: [81, 249], GO: [66, 233],
+  HCt: [85, 292], HI: [98, 252], HV: [96, 292], KC: [84, 333], KM: [84, 371], HE: [89, 432], FB: [79, 434], FA: [72, 427]
 };
-const MB2 = { // back
-  head: MF.head,
-  neck: [[89, 52], [100, 57], [100, 64], [90, 62]],
-  traps: [[100, 64], [90, 62], [76, 70], [60, 77], [84, 86], [100, 88]],
-  traps2: [[100, 88], [84, 86], [91, 106], [100, 132]],
-  shoulders: [[60, 77], [84, 86], [80, 96], [70, 112], [60, 122], [50, 118], [44, 98], [49, 84]],
-  rhomb: [[84, 86], [91, 106], [83, 112], [76, 104], [80, 96]],
-  lats: [[76, 104], [83, 112], [91, 106], [100, 132], [100, 158], [90, 172], [80, 182], [70, 156], [65, 126], [70, 112]],
-  triceps: [[50, 120], [60, 122], [66, 140], [63, 162], [54, 166], [45, 152], [43, 134]],
-  forearms: MF.forearms,
-  hand: MF.hand,
-  lower: [[90, 160], [100, 158], [100, 198], [89, 194], [86, 176]],
-  obliques: [[65, 128], [70, 156], [80, 182], [78, 190], [70, 178], [64, 152]],
-  abductors: [[70, 178], [78, 190], [88, 194], [80, 204], [66, 206], [63, 192]],
-  glutes: [[100, 198], [88, 194], [80, 204], [66, 206], [64, 224], [74, 244], [92, 246], [100, 240]],
-  hams1: [[64, 226], [74, 244], [84, 246], [84, 290], [79, 310], [70, 300], [61, 266]],
-  hams2: [[84, 246], [92, 246], [98, 250], [95, 280], [90, 312], [84, 300], [84, 290]],
-  knee: [[70, 302], [79, 312], [90, 312], [89, 326], [76, 328], [68, 318]],
-  calves: [[68, 330], [81, 328], [82, 366], [77, 380], [64, 360], [63, 342]],
-  calves2: [[81, 328], [91, 330], [92, 352], [87, 376], [82, 366]],
-  achilles: [[72, 382], [87, 378], [84, 400], [76, 400]],
-  foot: [[72, 402], [84, 402], [86, 420], [80, 432], [70, 430], [68, 416]]
-};
-const MMUS = { traps: 'traps', traps2: 'traps', shoulders: 'shoulders', chest: 'chest', biceps: 'biceps', triceps: 'triceps', forearms: 'forearms',
-  obliques: 'obliques', abs1: 'abs', abs2: 'abs', abs3: 'abs', abs4: 'abs', abductors: 'abductors', quads1: 'quads', quads2: 'quads', quads3: 'quads',
-  adductors: 'adductors', calves: 'calves', calves2: 'calves', shin: 'calves', rhomb: 'rhomb', lats: 'lats', lower: 'lower', glutes: 'glutes', hams1: 'hams', hams2: 'hams' };
-// !== 'undefined') module.exports = { F, B, MUS };
+const FRONT = [
+  ['head', '', 'H0 H1 H2 H3 H4 H5 H6'], ['neck', '', 'H5 H6 N3 N2 N1'],
+  ['traps', 'traps', 'N1 T0 T1 C1 N2'], ['chest', 'chest', 'N3 N2 C1 D2 D3 P1 P2 P3'],
+  ['delt', 'shoulders', 'C1 T1 D1 D4 DA X1 D3 D2'], ['bicep', 'biceps', 'DA BO E1 E2 BI X1'],
+  ['fore', 'forearms', 'E1 E2 F1 W2 W1 F0'], ['hand', '', 'W1 W2 HA HB HC HD'],
+  ['serr', 'lats', 'D3 P1 S1 S0'],
+  ['abs1', 'abs', 'P2 P3 A11 A10'], ['abs2', 'abs', 'A10 A11 A21 A20'], ['abs3', 'abs', 'A20 A21 A31 A30'], ['abs4', 'abs', 'A30 A31 A41 A40 O1'],
+  ['obl', 'obliques', 'P1 P2 A10 A20 A30 O1 O2 O3 S1'],
+  ['abd', 'abductors', 'O2 O1 Q0 H7'], ['add', 'adductors', 'O1 A40 A41 CR AD1 Q2 Q0'],
+  ['vl', 'quads', 'H7 Q0 RM RB K0 TO2 TO1'], ['rf', 'quads', 'Q0 Q2 RX RB RM'], ['vm', 'quads', 'Q2 AD1 VM K2 K1 RB RX'],
+  ['knee', '', 'K0 RB K1 K2 KB2 KB1 KB0'],
+  ['gastro', 'calves', 'KB0 KB1 SH L2 L1'], ['shin', 'calves', 'KB1 KB2 L3 L4 AK2 AK1 SH'], ['soleus', 'calves', 'L2 SH AK1 AK0'],
+  ['foot', '', 'AK0 AK1 AK2 FT2 FT1 FT0']
+];
+const BACK = [
+  ['head', '', 'H0 H1 H2 H3 H4 H5 H6'], ['neck', '', 'H5 H6 NB N1'],
+  ['trapU', 'traps', 'N1 NB TB TS T1 T0'], ['trapL', 'traps', 'TB TL TM TS'],
+  ['delt', 'shoulders', 'T1 TS R1 DA D4 D1'], ['rhomb', 'rhomb', 'TS TM R2 R1'],
+  ['lats', 'lats', 'R1 R2 TM TL LB LW O3 S1 S0'],
+  ['tri', 'triceps', 'DA BO E1 E2 BI TX'], ['fore', 'forearms', 'E1 E2 F1 W2 W1 F0'], ['hand', '', 'W1 W2 HA HB HC HD'],
+  ['lower', 'lower', 'LB GB EB LW'], ['obl', 'obliques', 'O3 LW EB O2'],
+  ['abd', 'abductors', 'O2 EB GM H7'], ['glute', 'glutes', 'GM EB GB GL GLB GO H7'],
+  ['bf', 'hams', 'GO GLB HCt K0 TO2 TO1'], ['st', 'hams', 'GLB GL HI HV K2 HCt'],
+  ['knee', '', 'K0 HCt K2 KB2 KC KB0'],
+  ['gasL', 'calves', 'KB0 KC KM L2 L1'], ['gasM', 'calves', 'KC KB2 L3 L4 KM'], ['ach', 'calves', 'L2 KM L4 AK2 AK0'],
+  ['foot', '', 'AK0 AK2 HE FB FA']
+];
+const mk = list => list.map(([k, m, s]) => [k, m, s.split(' ').map(n => { if (!V[n]) throw new Error('no point ' + n); return V[n]; })]);
+const MODEL = { f: mk(FRONT), b: mk(BACK) };
+// !== 'undefined') module.exports = { V, MODEL };
 
-const shade=(l,k)=>l===2?['rgba(245,184,61,.78)','rgba(245,184,61,.52)'][k]:l===1?['rgba(127,211,238,.55)','rgba(127,211,238,.34)'][k]:['rgba(127,211,238,.2)','rgba(127,211,238,.1)'][k];
+const shade=(l,k)=>l===2?['rgba(245,184,61,.8)','rgba(245,184,61,.55)'][k]:l===1?['rgba(127,211,238,.55)','rgba(127,211,238,.36)'][k]:['rgba(127,211,238,.22)','rgba(127,211,238,.13)'][k];
 const P2=q=>q.map(v=>v.join(',')).join(' ');
 function plate(p,l,key){const n=p.length,m=Math.floor(n/2);
-  return `<g data-mk="${key}"><polygon points="${P2(p.slice(0,m+1))}" fill="${shade(l,0)}"/><polygon points="${P2(p.slice(m).concat([p[0]]))}" fill="${shade(l,1)}"/><polygon points="${P2(p)}" fill="none" stroke="#07090c" stroke-width="1.4" stroke-linejoin="round"/><polygon points="${P2(p)}" fill="none" stroke="${l===2?'#ffd27a':l?'#a8e6f7':'rgba(127,211,238,.35)'}" stroke-width=".5" stroke-linejoin="round"/></g>`}
-const HEAD2={f:`<polygon points="84,26 100,29 100,34 85,33" fill="#7fd3ee"/><polyline points="83,42 92,44 100,45" fill="none" stroke="#07090c" stroke-width="1"/><polyline points="90,6 92,26" fill="none" stroke="#07090c" stroke-width="1"/>`,
- b:`<polyline points="100,4 100,57" fill="none" stroke="#07090c" stroke-width="1.2"/><polyline points="81,28 100,24" fill="none" stroke="#07090c" stroke-width="1"/><polyline points="83,42 100,40" fill="none" stroke="#07090c" stroke-width="1"/>`};
+  return `<g${key?` data-mk="${key}"`:''}><polygon points="${P2(p.slice(0,m+1))}" fill="${shade(l,0)}"/><polygon points="${P2(p.slice(m).concat([p[0]]))}" fill="${shade(l,1)}"/><polygon points="${P2(p)}" fill="none" stroke="#07090c" stroke-width=".9" stroke-linejoin="round"/><polygon points="${P2(p)}" fill="none" stroke="${l===2?'#ffd27a':l?'#a8e6f7':'none'}" stroke-width=".5" stroke-linejoin="round"/></g>`}
+const HEAD2={f:`<polygon points="84,27 100,30 100,35 85,34" fill="#7fd3ee"/>`,
+ b:`<polyline points="100,6 100,59" fill="none" stroke="#07090c" stroke-width=".9"/><polyline points="82,34 100,31" fill="none" stroke="#07090c" stroke-width=".7"/>`};
 const cen2=p=>[p.reduce((a,q)=>a+q[0],0)/p.length,p.reduce((a,q)=>a+q[1],0)/p.length];
-function tags2(M,lv){const list=[],seen={};for(const [k,p] of Object.entries(M)){const m=MMUS[k];if(!m||!lv[m]||seen[m])continue;seen[m]=1;const [x,y]=cen2(p);list.push({m,x,y,l:lv[m]})}
+function tags2(M,lv){const list=[],seen={};for(const [k,m,p] of M){if(!m||!lv[m]||seen[m])continue;seen[m]=1;const [x,y]=cen2(p);list.push({m,x,y,l:lv[m]})}
   list.sort((a,b)=>b.l-a.l||a.y-b.y);const sides=[[],[]];list.forEach((t,i)=>{t.s=i%2;sides[t.s].push(t)});let out='';
   for(const S of sides){S.sort((a,b)=>a.y-b.y);let last=-99;for(const t of S){t.ty=Math.max(t.y,last+24);last=t.ty;const x=t.s?200-t.x:t.x,ex=t.s?186:14,col=t.l===2?'g':'c';
     out+=`<g class="tg2 ${col}"><polyline points="${x},${t.y} ${t.s?x+8:x-8},${t.ty} ${t.s?ex-2:ex+2},${t.ty}"/><rect x="${x-2.6}" y="${t.y-2.6}" width="5.2" height="5.2" transform="rotate(45 ${x} ${t.y})"/>
     <text x="${t.s?ex+2:ex-2}" y="${t.ty-2.4}" text-anchor="${t.s?'start':'end'}">${NM[t.m].toUpperCase()}</text><text x="${t.s?ex+2:ex-2}" y="${t.ty+7}" text-anchor="${t.s?'start':'end'}" class="tk">${t.l===2?'MAIN':'HELPS'}</text></g>`}}return out}
-function figMesh(side,lv,small){const M=side==='f'?MF:MB2;let g='';for(const [k,p] of Object.entries(M))g+=plate(p,lv[MMUS[k]]||0,k);g+=HEAD2[side];
+function figMesh(side,lv,small){const M=MODEL[side];let g='';for(const [k,m,p] of M)g+=plate(p,lv[m]||0,m);g+=HEAD2[side];
   const body=`<g>${g}</g><g transform="matrix(-1 0 0 1 200 0)">${g}</g>`;
-  if(small)return `<svg viewBox="34 0 132 440" class="bfig">${body}</svg>`;
+  if(small)return `<svg viewBox="36 0 128 440" class="bfig">${body}</svg>`;
   const grid=[...Array(12)].map((_,i)=>`<line x1="-60" x2="260" y1="${i*40}" y2="${i*40}" class="gl"/>`).join('')+`<line x1="100" x2="100" y1="0" y2="440" class="gc"/>`;
   return `<svg viewBox="-60 0 320 440" class="bfig big">${grid}${body}${tags2(M,lv)}<text x="-58" y="436" class="gt2">${side==='f'?'VIEW A · FRONT':'VIEW B · BACK'}</text><text x="258" y="436" class="gt2" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text></svg>`}
 const lvNow=()=>bLv[bEx]||(bLv[bEx]=Object.assign({},EXS[bEx][1]));
 function renderBody(){
   const lv=lvNow(),[nm]=EXS[bEx];
   const main=MLIST.filter(([m])=>lv[m]===2).map(x=>x[1]),help=MLIST.filter(([m])=>lv[m]===1).map(x=>x[1]);
-  $('#bd').innerHTML=`<div class="opt"><div class="oh"><b>MESH · V2</b><h2>New figure</h2></div><p class="d">A new figure drawn from scratch: heroic proportions, a helmet with a visor instead of a face, and every muscle as its own plate with a dark seam around it, so you can tell them apart. The working muscles are labeled on lines, and you tap a plate to change it.</p>
+  $('#bd').innerHTML=`<div class="opt"><div class="oh"><b>MESH · V3</b><h2>New figure</h2></div><p class="d">A new figure drawn as one connected mesh: athletic proportions, a helmet with a visor instead of a face, and every muscle as its own faceted panel that meets its neighbours with a thin seam, so there are no gaps and you can still tell the muscles apart. The working muscles are labeled on lines, and you tap a plate to change it.</p>
   <div class="exs">${Object.entries(EXS).map(([k,[n]])=>`<button class="${k===bEx?'on':''}" data-ex="${k}">${n}</button>`).join('')}</div>
    <div class="bx"><div class="bxh"><span>${nm.toUpperCase()}</span><span class="fb">${['f','b'].map(s=>`<button class="${bSide.A===s?'on':''}" data-s3="${s}" data-l="A">${s==='f'?'Front':'Back'}</button>`).join('')}</span></div>
    <div class="bxf" data-l="A">${figMesh(bSide.A,lv)}</div>
@@ -411,7 +413,7 @@ function renderBody(){
    <div class="lbl" style="margin:14px 0 6px">GYM CARD</div><div class="gcard"><div><b>${nm.split(' ')[0]}</b><span>5 EXERCISES</span></div><div class="gf">${figMesh('f',lv,1)}${figMesh('b',lv,1)}</div></div></div>`;
 }
 document.addEventListener('click',e=>{const a=e.target.closest('[data-ex]'),b=e.target.closest('[data-s3]');if(a){bEx=a.dataset.ex;renderBody();return}if(b){bSide[b.dataset.l]=b.dataset.s3;renderBody();return}
-  const g=e.target.closest('[data-mk]');if(g&&g.closest('.bxf')){const m=MMUS[g.dataset.mk];if(!m)return;const lv=lvNow();lv[m]=((lv[m]||0)+1)%3;if(!lv[m])delete lv[m];renderBody();}});
+  const g=e.target.closest('[data-mk]');if(g&&g.closest('.bxf')){const m=g.dataset.mk;if(!m)return;const lv=lvNow();lv[m]=((lv[m]||0)+1)%3;if(!lv[m])delete lv[m];renderBody();}});
 renderBody();
 /* ---------- loading ---------- */
 const ghost=`<div class="ghost"><div class="gh"><span>THU · 24 DEC</span><span>LIFE/OS · 7F-03</span></div><div class="lbl" style="margin-top:16px">01 · NEXT</div><h3>Push day</h3><div class="cd">T-00:22:34</div><div class="rows"><div>Write the onboarding flow</div><div>Return Amazon package</div><div>Fix the roster scraper</div><div>Pay phone bill</div></div></div>`;
