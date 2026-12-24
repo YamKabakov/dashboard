@@ -1476,3 +1476,7 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .gy-chart .ml{stroke:#7fd3ee;stroke-width:1.5}
 .gy-chart .cd{fill:var(--acc);stroke:none}
 .gy-chart .cx{stroke:var(--line2)}
+.g-fb button{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.g-fb button.on,.g-fb button[aria-selected=true]{color:var(--acc)!important;border-bottom-color:var(--acc)!important}
+.gy-hfold b{font:700 13px var(--wide);font-stretch:125%;text-transform:uppercase}
+.gy-hfold span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
