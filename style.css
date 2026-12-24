@@ -1562,3 +1562,4 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-bdg{--ink:#7fd3ee;--bg:#7fd3ee;--red2:#ff4a3d;transform:none!important}
 .g-bdg svg>circle:first-child{fill-opacity:.1;stroke:currentColor;stroke-width:2.4}
 .g-bdg{color:#7fd3ee}
+.g-lock .lp{stroke:#7fd3ee!important}
