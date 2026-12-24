@@ -1868,7 +1868,7 @@ function bodyTags(side, lv) {
 function bodySvg(lv, { cls = 'g-body', act = '', sel = '', side = 'fb', tags = false } = {}) {
   if (tags) {
     const grid = Array.from({ length: 12 }, (_, i) => `<line x1="-60" x2="260" y1="${i * 40}" y2="${i * 40}" class="gl"/>`).join('') + '<line x1="100" x2="100" y1="0" y2="440" class="gl c"/>';
-    return `<svg class="${cls} tg" viewBox="-60 0 320 440">${grid}${bodyOne(side, lv, act, sel)}${bodyTags(side, lv)}<text x="-58" y="436" class="gt">${side === 'f' ? 'VIEW A · B_FRONT' : 'VIEW B · B_BACK'}</text><text x="258" y="436" class="gt" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text></svg>`;
+    return `<svg class="${cls} tg" viewBox="-60 0 320 440">${grid}${bodyOne(side, lv, act, sel)}${bodyTags(side, lv)}<text x="-58" y="436" class="gt">${side === 'f' ? 'VIEW A · FRONT' : 'VIEW B · BACK'}</text><text x="258" y="436" class="gt" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text></svg>`;
   }
   const two = side.length > 1;
   return `<svg class="${cls}" viewBox="${two ? '28 0 290 440' : '28 0 144 440'}"${act ? '' : ' aria-hidden="true"'}>${side.includes('f') ? bodyOne('f', lv, act, sel) : ''}${side.includes('b') ? `<g${two ? ' transform="translate(146 0)"' : ''}>${bodyOne('b', lv, act, sel)}</g>` : ''}</svg>`;
