@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Life manager · stamps, body, loading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,600;125,700;125,800&family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090c;--panel:#0b1015;--ink:#e9f6fb;--ink2:#9fc6d3;--mute:#5a7380;--line:rgba(140,215,240,.12);--line2:rgba(140,215,240,.27);--acc:#f5b83d;--red:#ff4a3d;--cy:#7fd3ee;
+--wide:'Archivo',sans-serif;--mono:'JetBrains Mono',monospace;--row:'Geist',sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--row)}
+body{max-width:520px;margin:0 auto;padding:0 0 60px;border-left:1px solid var(--line);border-right:1px solid var(--line);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.top{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.top .k{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute)}
+.top h1{font:800 24px var(--wide);font-stretch:125%;text-transform:uppercase;margin:6px 0 4px;letter-spacing:-.01em}
+.top p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.45}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.seg button{padding:10px 14px 9px;text-align:left;border-right:1px solid var(--line);color:var(--mute)}
+.seg button:last-child{border-right:0}
+.seg i{display:block;font:500 10px var(--mono);font-style:normal;letter-spacing:.1em}
+.seg span{font:700 13px var(--wide);font-stretch:125%;text-transform:uppercase}
+.seg button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.pane{display:none}.pane.on{display:block}
+.opt{border-bottom:1px solid var(--line);padding:16px 18px 18px;position:relative}
+.opt .oh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.opt .oh b{font:500 10.5px var(--mono);letter-spacing:.12em;color:var(--acc)}
+.opt .oh h2{font:700 17px var(--wide);font-stretch:125%;text-transform:uppercase;margin:0}
+.opt .d{color:var(--ink2);font-size:13px;margin:0 0 12px;line-height:1.45}
+.lbl{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+/* month grid */
+.mg{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.mg>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);height:52px;display:grid;place-items:center;position:relative}
+.mg>div em{position:absolute;left:4px;top:3px;font:500 9px var(--mono);font-style:normal;color:var(--mute)}
+.mg .wd{height:22px;font:500 9.5px var(--mono);color:var(--mute)}
+.mg .today{box-shadow:inset 0 2px 0 var(--acc)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0}
+.leg span{display:flex;align-items:center;gap:6px;font:500 10px var(--mono);letter-spacing:.06em;color:var(--ink2);text-transform:uppercase}
+.big{display:flex;gap:16px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.big .t{font:500 10px var(--mono);letter-spacing:.1em;color:var(--mute);line-height:1.6;text-transform:uppercase}
+.big .t b{display:block;font:700 15px var(--wide);font-stretch:125%;color:var(--ink);letter-spacing:0}
+svg{display:block}
+/* body */
+.bodyw{display:grid;grid-template-columns:130px 1fr;gap:0;border:1px solid var(--line)}
+.ml{border-right:1px solid var(--line)}
+.ml div{display:flex;justify-content:space-between;align-items:center;padding:0 10px;height:27px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.ml div:last-child{border-bottom:0}
+.ml div.m{color:var(--ink)}.ml div.m em{color:var(--acc)}
+.ml div.h{color:var(--ink2)}.ml div.h em{color:var(--cy)}
+.ml em{font:500 9.5px var(--mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase}
+.fig{display:flex;justify-content:center;gap:4px;padding:10px 6px;position:relative}
+.fig .cap{position:absolute;left:8px;top:6px;font:500 9px var(--mono);color:var(--mute);letter-spacing:.1em}
+/* loading */
+.stage{position:relative;height:420px;border:1px solid var(--line);overflow:hidden;background:var(--bg)}
+.replay{position:absolute;right:8px;bottom:8px;z-index:9;font:500 10px var(--mono);letter-spacing:.1em;color:var(--ink2);border:1px solid var(--line2);padding:6px 10px;background:var(--bg)}
+.replay:hover{color:var(--acc);border-color:var(--acc)}
+.ghost{position:absolute;inset:0;padding:18px;opacity:0;transition:opacity .5s}
+.ghost.show{opacity:1}
+.ghost .gh{font:500 10px var(--mono);color:var(--mute);letter-spacing:.1em;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ghost h3{font:800 28px var(--wide);font-stretch:125%;margin:16px 0 4px;text-transform:uppercase}
+.ghost .cd{font:500 22px var(--mono)}
+.ghost .rows div{border-top:1px solid var(--line);height:44px;margin:0 -18px;padding:0 18px;display:flex;align-items:center;font-size:15px}
+.ghost .rows div:first-child{margin-top:18px}
+/* L1 terminal */
+.l1{position:absolute;inset:0;padding:22px;font:500 11.5px/1.75 var(--mono);color:var(--ink2);background:var(--bg);z-index:3;transition:opacity .35s, transform .45s cubic-bezier(.7,0,.3,1)}
+.l1 .ok{color:var(--acc)}.l1 .dim{color:var(--mute)}
+.l1 .bar{margin-top:10px;height:2px;background:var(--line);position:relative}
+.l1 .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc)}
+.l1.out{opacity:0;transform:translateY(-12px)}
+.l1 .cur{display:inline-block;width:7px;height:13px;background:var(--acc);vertical-align:-2px;animation:bl .5s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+/* L2 assemble */
+.l2{position:absolute;inset:0;display:grid;place-items:center;z-index:3;background:var(--bg);transition:opacity .4s}
+.l2.out{opacity:0}
+.l2 canvas{width:180px;height:180px}
+.l2 .nm{position:absolute;left:0;right:0;top:calc(50% + 104px);text-align:center;font:800 18px var(--wide);font-stretch:125%;letter-spacing:.18em}
+.l2 .sub{position:absolute;left:0;right:0;top:calc(50% + 130px);text-align:center;font:500 10px var(--mono);color:var(--mute);letter-spacing:.14em}
+.l2 .scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cy),transparent);top:0;opacity:.8}
+/* L3 calibrate */
+.l3{position:absolute;inset:0;z-index:3;background:var(--bg);transition:opacity .35s}
+.l3.out{opacity:0}
+.l3 .hl,.l3 .vl{position:absolute;background:var(--line2)}
+.l3 .hl{height:1px;left:0;width:0;transition:width .55s cubic-bezier(.6,0,.2,1)}
+.l3 .vl{width:1px;top:0;height:0;transition:height .55s cubic-bezier(.6,0,.2,1)}
+.l3 .br{position:absolute;width:22px;height:22px;border-color:var(--acc);border-style:solid;opacity:0;transition:all .4s cubic-bezier(.2,.8,.2,1)}
+.l3 .xh{position:absolute;width:11px;height:11px;opacity:0;transition:opacity .2s}
+.l3 .xh::before,.l3 .xh::after{content:'';position:absolute;background:var(--ink2)}
+.l3 .xh::before{left:5px;top:0;width:1px;height:11px}.l3 .xh::after{top:5px;left:0;height:1px;width:11px}
+.l3 .num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 54px var(--wide);font-stretch:125%;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.l3 .num small{font:500 11px var(--mono);color:var(--mute);letter-spacing:.14em;display:block;text-align:center;margin-top:2px}
+.l3 .coord{position:absolute;font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.08em}
+.note{padding:14px 18px;color:var(--ink2);font-size:13px;line-height:1.5}
+.note b{color:var(--ink)}
+</style></head><body>
+<div class="top"><div class="k">LIFE/OS · PICK 3</div><h1>Stamps, body, loading</h1>
+<p>Three options for each. Tell me a letter for each tab, like "A, C, B".</p></div>
+<nav class="seg"><button class="on" data-p="st"><i>01</i><span>Stamps</span></button><button data-p="bd"><i>02</i><span>Body</span></button><button data-p="ld"><i>03</i><span>Loading</span></button></nav>
+
+<section class="pane on" id="st"></section>
+<section class="pane" id="bd"></section>
+<section class="pane" id="ld"></section>
+
+<script>
+const $=s=>document.querySelector(s);
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));if(b.dataset.p==='ld')runAll();});
+const COL={work:'#7fd3ee',rec:'#ff4a3d',beat:'#e9f6fb',seal:'#f5b83d',miss:'#ff4a3d'};
+const TIERS=[['work','Workout'],['rec','Record'],['beat','Beat last'],['seal','Sealed'],['miss','Missed']];
+/* ---------- stamps ---------- */
+const hexPts=(cx,cy,r,rot=0)=>[...Array(6)].map((_,i)=>{const a=Math.PI/3*i+rot;return (cx+r*Math.cos(a)).toFixed(2)+','+(cy+r*Math.sin(a)).toFixed(2)}).join(' ');
+function stampA(t,s=34,n=''){ // hex seal
+  const c=COL[t],miss=t==='miss',v=100;
+  let g=`<polygon points="${hexPts(50,50,46,Math.PI/6)}" fill="${miss?'none':c}" fill-opacity="${t==='seal'?.16:.08}" stroke="${c}" stroke-width="${miss?2.5:3}" ${miss?'stroke-dasharray="6 6"':''}/>`;
+  if(!miss){g+=`<polygon points="${hexPts(50,50,33,Math.PI/6)}" fill="none" stroke="${c}" stroke-width="1.5" opacity=".7"/>`;
+    for(let i=0;i<6;i++){const a=Math.PI/3*i;g+=`<line x1="${50+33*Math.cos(a)}" y1="${50+33*Math.sin(a)}" x2="${50+40*Math.cos(a)}" y2="${50+40*Math.sin(a)}" stroke="${c}" stroke-width="1.5" opacity=".6"/>`}
+    const glyph={work:'<rect x="40" y="46" width="20" height="8" fill="C"/><rect x="34" y="40" width="5" height="20" fill="C"/><rect x="61" y="40" width="5" height="20" fill="C"/>',
+      rec:'<polygon points="50,32 62,50 50,68 38,50" fill="C"/>',
+      beat:'<polyline points="36,58 48,46 56,52 66,40" fill="none" stroke="C" stroke-width="5"/><polygon points="58,38 68,38 68,48" fill="C"/>',
+      seal:'<polygon points="50,33 54,45 67,45 56,53 60,66 50,58 40,66 44,53 33,45 46,45" fill="C"/>'}[t];
+    g+=glyph.replace(/C/g,c);}
+  return `<svg width="${s}" height="${s}" viewBox="0 0 ${v} ${v}">${g}</svg>`;
+}
+function stampB(t,s=34){ // reticle
+  const c=COL[t],miss=t==='miss';
+  let g='';
+  if(miss)return `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="5 7"/><line x1="40" y1="40" x2="60" y2="60" stroke="${c}" stroke-width="2.5"/><line x1="60" y1="40" x2="40" y2="60" stroke="${c}" stroke-width="2.5"/></svg>`;
+  // outer ring with 4 gaps
+  for(let q=0;q<4;q++){const a0=q*Math.PI/2+.2,a1=(q+1)*Math.PI/2-.2;g+=`<path d="M${50+44*Math.cos(a0)} ${50+44*Math.sin(a0)} A44 44 0 0 1 ${50+44*Math.cos(a1)} ${50+44*Math.sin(a1)}" fill="none" stroke="${c}" stroke-width="3"/>`}
+  for(let i=0;i<24;i++){const a=Math.PI*2*i/24,r1=i%6===0?28:33;g+=`<line x1="${50+r1*Math.cos(a)}" y1="${50+r1*Math.sin(a)}" x2="${50+37*Math.cos(a)}" y2="${50+37*Math.sin(a)}" stroke="${c}" stroke-width="${i%6===0?2.5:1.2}" opacity="${i%6===0?1:.55}"/>`}
+  const fill={work:`<circle cx="50" cy="50" r="7" fill="${c}"/>`,rec:`<polygon points="50,36 60,50 50,64 40,50" fill="${c}"/>`,beat:`<polygon points="50,37 63,59 37,59" fill="${c}"/>`,seal:`<circle cx="50" cy="50" r="17" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="2"/><circle cx="50" cy="50" r="7" fill="${c}"/>`}[t];
+  return `<svg width="${s}" height="${s}" viewBox="0 0 100 100">${t==='seal'?`<circle cx="50" cy="50" r="44" fill="${c}" fill-opacity=".1"/>`:''}${g}${fill}</svg>`;
+}
+function stampC(t,s=34,code){ // cut-corner plate
+  const c=COL[t],miss=t==='miss',k=18;
+  const pts=`${k},4 96,4 96,${100-k} ${100-k},96 4,96 4,${k}`;
+  if(miss)return `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><polygon points="${pts}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="7 6"/></svg>`;
+  let g=`<polygon points="${pts}" fill="${c}" fill-opacity="${t==='seal'?.2:.07}" stroke="${c}" stroke-width="3"/>`;
+  // stripes band
+  g+=`<clipPath id="cl${t}${s}"><rect x="12" y="62" width="76" height="22"/></clipPath><g clip-path="url(#cl${t}${s})" opacity=".85">`;
+  for(let x=-20;x<100;x+=9)g+=`<line x1="${x}" y1="86" x2="${x+24}" y2="60" stroke="${c}" stroke-width="3.2"/>`;
+  g+='</g>';
+  const lab={work:'WK',rec:'PR',beat:'+1',seal:'7/7'}[t];
+  g+=`<text x="50" y="${s>60?50:52}" fill="${c}" font-family="Archivo" font-weight="800" font-stretch="125%" font-size="${t==='seal'?26:30}" text-anchor="middle">${lab}</text>`;
+  if(s>60)g+=`<text x="14" y="20" fill="${c}" font-family="JetBrains Mono" font-size="7" opacity=".8">${code||'W-38'}</text>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 100 100">${g}</svg>`;
+}
+const MONTH=[...Array(31)].map((_,i)=>i+1), START=2; // Dec 2026 starts Tue
+const LOG={2:'rec',3:'rec',5:'seal',7:'rec',9:'beat',10:'beat',12:'seal',14:'beat',16:'beat',17:'rec',19:'seal',21:'beat',23:'miss'};
+function month(fn){
+  let h='<div class="mg">'+['S','M','T','W','T','F','S'].map(d=>`<div class="wd">${d}</div>`).join('');
+  for(let i=0;i<START;i++)h+='<div></div>';
+  for(const d of MONTH){const t=LOG[d];h+=`<div class="${d===24?'today':''}"><em>${String(d).padStart(2,'0')}</em>${t?fn(t,30):''}</div>`}
+  const rest=(7-(START+31)%7)%7;for(let i=0;i<rest;i++)h+='<div></div>';
+  return h+'</div>';
+}
+const SOPT=[
+ ['A','Hex seal','A hexagon badge with a symbol for each kind: dumbbell, diamond for a record, arrow for beating last time, star when the week is sealed.',stampA],
+ ['B','Reticle','A targeting ring with tick marks. The center shape changes with the kind, and sealed weeks get a filled gold ring.',stampB],
+ ['C','Plate','A cut-corner chip with a short code (WK, PR, +1, 7/7) over a striped band, like a part label.',stampC]];
+$('#st').innerHTML=SOPT.map(([L,n,d,fn])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p>
+ <div class="lbl" style="margin-bottom:6px">DECEMBER · GYM DATA</div>${month(fn)}
+ <div class="leg">${TIERS.map(([t,l])=>`<span>${fn(t,16)}${l}</span>`).join('')}</div>
+ <div class="big">${fn('seal',96,'W-51')}${fn('rec',72,'W-38')}<div class="t">END OF WORKOUT<b>Week sealed</b>4 of 4 · 3 records</div></div></div>`).join('');
+
+/* ---------- body ---------- */
+/* one geometric figure; muscles as polygons on a 200 x 420 grid, left side mirrored */
+const M={ // front
+ head:[[88,8],[112,8],[120,22],[118,44],[108,56],[92,56],[82,44],[80,22]],
+ neck:[[90,56],[110,56],[112,70],[88,70]],
+ trapF:[[88,66],[100,72],[72,80]],
+ delt:[[70,80],[58,84],[48,100],[50,124],[64,110],[72,96]],
+ chest:[[72,80],[100,78],[100,118],[86,124],[66,118],[64,104]],
+ bicep:[[50,126],[64,112],[66,140],[60,166],[48,158],[44,140]],
+ fore:[[44,162],[60,168],[56,204],[46,232],[36,230],[36,196]],
+ hand:[[36,232],[46,234],[44,252],[34,250]],
+ abs1:[[86,126],[99,122],[99,146],[86,148]],
+ abs2:[[86,150],[99,148],[99,172],[87,174]],
+ abs3:[[87,176],[99,174],[99,200],[90,198]],
+ obl:[[66,122],[84,128],[86,190],[72,196],[68,168]],
+ hip:[[72,198],[90,200],[100,214],[100,226],[70,214]],
+ quad:[[68,214],[100,228],[96,286],[88,318],[74,318],[64,280]],
+ add:[[100,230],[96,286],[94,250]],
+ knee:[[74,320],[90,320],[90,336],[76,336]],
+ calf:[[74,338],[90,338],[94,366],[86,398],[78,398],[70,366]],
+ foot:[[76,400],[90,400],[94,414],[70,414]]
+};
+const MB={ // back
+ head:M.head,neck:M.neck,
+ trap:[[90,62],[100,64],[110,62],[134,82],[100,126],[66,82]].map(([x,y])=>[x,y]),
+ delt:[[66,82],[56,84],[48,100],[50,124],[62,108],[74,94]],
+ rhomb:[[78,92],[100,108],[100,130],[84,118]],
+ lat:[[64,104],[84,120],[100,132],[100,170],[86,184],[68,160]],
+ tri:[[50,126],[62,110],[66,140],[60,166],[48,158],[44,140]],
+ fore:M.fore,hand:M.hand,
+ low:[[86,186],[100,174],[100,206],[88,206]],
+ glute:[[70,198],[88,206],[100,208],[100,244],[80,246],[66,228]],
+ abd:[[66,200],[70,198],[66,228],[62,214]],
+ ham:[[66,232],[80,248],[100,246],[96,300],[88,318],[74,318],[64,280]],
+ knee:M.knee,
+ calf:[[72,338],[92,338],[96,360],[88,398],[78,398],[68,360]],
+ foot:M.foot
+};
+const mir=p=>p.map(([x,y])=>[200-x,y]);
+const CENTER=['head','neck','abs1','abs2','abs3','low'];
+function fig(map,act,style,side){
+  let g='',lead='';
+  const ptsS=p=>p.map(q=>q.join(',')).join(' ');
+  for(const [k,p] of Object.entries(map)){
+    const lvl=act[k]||0, polys=(k==='head'||k==='neck'||k==='trap')?[p]:[p,mir(p)];
+    for(const q of polys){
+      if(style==='A'){ // facet: filled panels with hairlines
+        const fill=lvl===2?'#7fd3ee':lvl===1?'#2f6b80':'#0f1a21';
+        g+=`<polygon points="${ptsS(q)}" fill="${fill}" stroke="${lvl?'#bfeefc':'rgba(140,215,240,.35)'}" stroke-width="${lvl?1:.8}" stroke-linejoin="round"/>`;
+        if(lvl){ // facet split: line from first vertex to the middle vertex for a low-poly look
+          const m=q[Math.floor(q.length/2)];g+=`<line x1="${q[0][0]}" y1="${q[0][1]}" x2="${m[0]}" y2="${m[1]}" stroke="#07090c" stroke-opacity=".35" stroke-width="1"/>`;}
+      } else if(style==='B'){ // wire: outlines, hatch on active
+        g+=`<polygon points="${ptsS(q)}" fill="${lvl?`url(#h${lvl})`:'none'}" stroke="${lvl===2?'#f5b83d':lvl===1?'#7fd3ee':'rgba(140,215,240,.4)'}" stroke-width="${lvl?1.4:.9}" stroke-linejoin="round"/>`;
+      } else { // schematic: outline + nodes
+        g+=`<polygon points="${ptsS(q)}" fill="${lvl?'rgba(127,211,238,.07)':'none'}" stroke="${lvl?'rgba(127,211,238,.7)':'rgba(140,215,240,.28)'}" stroke-width=".9" stroke-linejoin="round"/>`;
+      }
+    }
+    if(style==='C'&&lvl){ // node at muscle center + leader line out to the side
+      const cx=p.reduce((a,b)=>a+b[0],0)/p.length, cy=p.reduce((a,b)=>a+b[1],0)/p.length, col=lvl===2?'#f5b83d':'#7fd3ee';
+      lead+=`<rect x="${cx-4}" y="${cy-4}" width="8" height="8" transform="rotate(45 ${cx} ${cy})" fill="${lvl===2?col:'#07090c'}" stroke="${col}" stroke-width="1.4"/>`;
+      lead+=`<polyline points="${cx-5},${cy} ${18},${cy} ${10},${cy-8}" fill="none" stroke="${col}" stroke-width=".8" stroke-dasharray="2 2"/>`;
+    }
+  }
+  const defs=`<defs><pattern id="h1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#7fd3ee" stroke-width="1.2"/></pattern><pattern id="h2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#f5b83d" stroke-width="1.6"/></pattern></defs>`;
+  const grid=style==='C'?[...Array(11)].map((_,i)=>`<line x1="0" x2="200" y1="${i*42}" y2="${i*42}" stroke="rgba(140,215,240,.06)"/>`).join('')+`<line x1="100" x2="100" y1="0" y2="420" stroke="rgba(140,215,240,.12)" stroke-dasharray="3 4"/>`:'';
+  return `<svg viewBox="0 0 200 420" width="116" height="244">${defs}${grid}${g}${lead}</svg>`;
+}
+const ACTF={chest:2,delt:1,bicep:0,fore:0}, ACTB={tri:1,delt:1};
+const triF=Object.assign({},ACTF); // triceps show on the back
+const MUS=[['Chest','m'],['Shoulders','h'],['Triceps','h'],['Biceps',''],['Forearms',''],['Abs',''],['Obliques',''],['Traps',''],['Lats',''],['Quads',''],['Hamstrings',''],['Glutes',''],['Calves','']];
+const BOPT=[['A','Facets','Flat angled panels, like a low-poly model. The muscles that work glow cyan, the main one brightest.'],
+ ['B','Wireframe','Outlines only. The main muscle gets gold hatching and the helpers get cyan hatching.'],
+ ['C','Schematic','Faint outlines on a measuring grid, with a diamond marker on each working muscle, like a technical drawing.']];
+$('#bd').innerHTML=BOPT.map(([L,n,d])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p>
+ <div class="lbl" style="margin-bottom:6px">BENCH PRESS · WORKS</div>
+ <div class="bodyw"><div class="ml">${MUS.map(([m,c])=>`<div class="${c}">${m}${c?`<em>${c==='m'?'Main':'Helps'}</em>`:''}</div>`).join('')}</div>
+ <div class="fig"><span class="cap">FRONT · BACK</span>${fig(M,ACTF,L)}${fig(MB,ACTB,L)}</div></div></div>`).join('')+
+ `<p class="note">The same figure also shows on the gym's Today card, so your pick changes both.</p>`;
+
+/* ---------- loading ---------- */
+const ghost=`<div class="ghost"><div class="gh"><span>THU · 24 DEC</span><span>LIFE/OS · 7F-03</span></div><div class="lbl" style="margin-top:16px">01 · NEXT</div><h3>Push day</h3><div class="cd">T-00:22:34</div><div class="rows"><div>Write the onboarding flow</div><div>Return Amazon package</div><div>Fix the roster scraper</div><div>Pay phone bill</div></div></div>`;
+const LOPT=[['A','Boot log','System lines type in fast with green-light checks, a gold progress line fills, then the screen slides up into Today.'],
+ ['B','Assemble','The wireframe object builds itself edge by edge while a scan line sweeps down, then LIFE/OS decodes in.'],
+ ['C','Calibrate','Hairlines shoot across the screen, corner brackets snap in, crosshairs blink at the joints and a counter runs 00 to 100.']];
+$('#ld').innerHTML=LOPT.map(([L,n,d])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p><div class="stage" id="s${L}">${ghost}</div></div>`).join('')+`<p class="note">Each runs about 1.4 seconds, once per app launch. Tap <b>REPLAY</b> to see one again.</p>`;
+function addReplay(st,fn){const b=document.createElement('button');b.className='replay';b.textContent='REPLAY';b.onclick=fn;st.appendChild(b)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function runA(){
+  const st=$('#sA'),gh=st.querySelector('.ghost');gh.classList.remove('show');st.querySelector('.l1')?.remove();
+  const el=document.createElement('div');el.className='l1';st.appendChild(el);
+  const L=[['LIFE/OS v43 · BOOT',0],['mount local store',1],['tasks 41 · ideas 10 · projects 10',1],['calendar · 19 events',1],['gym · 38 workouts',1],['sync · mac link',2]];
+  let h='';for(const [t,k] of L){h+=`<div>${k?`<span class="dim">&gt;</span> ${t} <span class="${k===2?'dim':'ok'}">${k===2?'···':'[ OK ]'}</span>`:`<b style="color:var(--ink)">${t}</b>`}</div>`;el.innerHTML=h+'<span class="cur"></span><div class="bar"><i></i></div>';await sleep(120)}
+  const bar=el.querySelector('.bar i');bar.style.transition='width .45s cubic-bezier(.6,0,.2,1)';requestAnimationFrame(()=>bar.style.width='100%');
+  await sleep(500);el.classList.add('out');gh.classList.add('show');await sleep(450);el.remove();
+}
+const WI=(()=>{const t=(1+Math.sqrt(5))/2,nr=p=>{const l=Math.hypot(...p);return p.map(c=>c/l)};const v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nr);
+ const f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+ const m={},vv=v.slice(),mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(m[k]!=null)return m[k];vv.push(nr(vv[a].map((c,i)=>(c+vv[b][i])/2)));return m[k]=vv.length-1};
+ const e=new Set();for(const [a,b,c] of f){const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);for(const [x,y] of [[a,ab],[ab,b],[b,bc],[bc,c],[c,ca],[ca,a],[ab,bc],[bc,ca],[ca,ab]])e.add(x<y?x+'_'+y:y+'_'+x)}
+ return {v:vv,e:[...e].map(s=>s.split('_').map(Number))}})();
+async function runB(){
+  const st=$('#sB'),gh=st.querySelector('.ghost');gh.classList.remove('show');st.querySelector('.l2')?.remove();
+  const el=document.createElement('div');el.className='l2';el.innerHTML='<canvas width="360" height="360"></canvas><div class="scan"></div><div class="nm">&nbsp;</div><div class="sub">&nbsp;</div>';st.appendChild(el);
+  const cv=el.querySelector('canvas'),g=cv.getContext('2d'),sc=el.querySelector('.scan'),nm=el.querySelector('.nm'),sub=el.querySelector('.sub');
+  const order=WI.e.map((e,i)=>[e,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);const t0=performance.now(),D=1100;
+  await new Promise(res=>{function fr(now){const p=Math.min(1,(now-t0)/D),a=now/1400,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(.5),sb=Math.sin(.5);
+    g.clearRect(0,0,360,360);const P=WI.v.map(([x,y,z])=>{const x1=x*ca-z*sa,z1=x*sa+z*ca,y1=y*cb-z1*sb,z2=y*sb+z1*cb;return [180+x1*150,180+y1*150,z2]});
+    const n=Math.floor(order.length*Math.min(1,p*1.15));for(let i=0;i<n;i++){const [a1,b1]=order[i],A=P[a1],B=P[b1];g.strokeStyle=`rgba(127,211,238,${.25+.55*((A[2]+B[2])/4+.5)})`;g.lineWidth=1.3;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
+    if(p>.85){g.fillStyle='#f5b83d';const Q=P[0];g.fillRect(Q[0]-3,Q[1]-3,6,6)}
+    sc.style.top=(p*100)+'%';
+    if(p<1)requestAnimationFrame(fr);else res()}requestAnimationFrame(fr)});
+  sc.style.opacity=0;const fin='LIFE/OS',CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#';for(let t=0;t<=fin.length*2;t++){nm.textContent=[...fin].map((c,i)=>i<t/2?c:CH[Math.floor(Math.random()*CH.length)]).join('');await sleep(22)}
+  sub.textContent='SYSTEMS NOMINAL · 24 DEC';await sleep(380);el.classList.add('out');gh.classList.add('show');await sleep(420);el.remove();
+}
+async function runC(){
+  const st=$('#sC'),gh=st.querySelector('.ghost');gh.classList.remove('show');st.querySelector('.l3')?.remove();
+  const el=document.createElement('div');el.className='l3';const W=st.clientWidth,H=st.clientHeight;
+  const ys=[H*.25,H*.5,H*.75],xs=[W*.33,W*.66];
+  el.innerHTML=ys.map(y=>`<div class="hl" style="top:${y}px"></div>`).join('')+xs.map(x=>`<div class="vl" style="left:${x}px"></div>`).join('')+
+   [[14,14,'2px 0 0 2px'],[W-36,14,'2px 2px 0 0'],[14,H-36,'0 0 2px 2px'],[W-36,H-36,'0 2px 2px 0']].map(([x,y,b],i)=>`<div class="br" style="left:${x+(i%2?14:-14)}px;top:${y+(i>1?14:-14)}px;border-width:${b}" data-x="${x}" data-y="${y}"></div>`).join('')+
+   ys.flatMap(y=>xs.map(x=>`<div class="xh" style="left:${x-5}px;top:${y-5}px"></div>`)).join('')+
+   `<div class="coord" style="left:18px;top:${H*.25-14}px">Y.250</div><div class="coord" style="left:${W*.66+6}px;top:18px">X.660</div><div class="num"><span>00</span><small>CALIBRATING</small></div>`;
+  st.appendChild(el);await sleep(30);
+  el.querySelectorAll('.hl').forEach((h,i)=>setTimeout(()=>h.style.width='100%',i*70));el.querySelectorAll('.vl').forEach((v,i)=>setTimeout(()=>v.style.height='100%',120+i*70));
+  await sleep(260);el.querySelectorAll('.br').forEach(b=>{b.style.opacity=1;b.style.left=b.dataset.x+'px';b.style.top=b.dataset.y+'px'});
+  await sleep(200);el.querySelectorAll('.xh').forEach((x,i)=>setTimeout(()=>x.style.opacity=1,i*40));
+  const num=el.querySelector('.num span');for(let k=0;k<=100;k+=4){num.textContent=String(k).padStart(2,'0');await sleep(26)}
+  el.querySelector('.num small').textContent='READY';num.style.color='var(--acc)';await sleep(260);el.classList.add('out');gh.classList.add('show');await sleep(380);el.remove();
+}
+let ran=false;function runAll(){if(ran)return;ran=true;addReplay($('#sA'),runA);addReplay($('#sB'),runB);addReplay($('#sC'),runC);runA();runB();runC()}
+</script></body></html>
