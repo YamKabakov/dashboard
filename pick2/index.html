@@ -94,10 +94,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .dy .dh .w em{display:block;font-style:normal;color:var(--mute)}
 .dy .dh .meter{margin-left:auto;display:flex;gap:2px}.dy .dh .meter s{width:8px;height:3px;background:rgba(127,211,238,.15)}.dy .dh .meter s.on{background:var(--cy)}
 .dy.td .dh b{color:var(--acc)}
-.dy .e{display:grid;grid-template-columns:58px 1fr;align-items:baseline;padding:6px 14px 6px 70px;position:relative}
-.dy .e .t{position:absolute;left:14px;font:500 10.5px var(--mono);color:var(--ink2)}
-.dy .e b{font:500 14px var(--row);grid-column:1/3}.dy .e span{grid-column:1/3;font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
-.dy .e.task b::before{content:'';display:inline-block;width:10px;height:10px;border:1px solid var(--line2);margin-right:7px}
+.dy .e{display:grid;grid-template-columns:58px 1fr;column-gap:0;padding:6px 14px}
+.dy .e .t{grid-row:1/3;font:500 10.5px var(--mono);color:var(--ink2);padding-top:3px}
+.dy .e b{font:500 14px var(--row)}.dy .e span:not(.t){font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.dy .e.task b::before{content:'';display:inline-block;width:10px;height:10px;border:1px solid var(--line2);margin-right:8px}
 .dy .gap{height:10px}
 .free{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute)}
 .free::before{content:'';width:44px;height:1px;background:repeating-linear-gradient(90deg,var(--line2) 0 3px,transparent 3px 6px)}
@@ -169,7 +169,7 @@ function calC(){const days=[24,25,26,27,28,29,30,31,1,2,3];let s='<div class="sc
  const flush=()=>{if(free.length){h+=`<div class="free">FREE · ${free.length===1?WD[free[0][1]]+' '+free[0][0]:free.length+' DAYS'}</div>`;free=[]}};
  days.forEach((d,i)=>{const jn=i>7,e=EV[jn?'j'+d:d]||[],t=jn?[]:TK[d]||[],w=jn?(d+4)%7:dow(d),mo=jn?'JAN':'DEC';if(!e.length&&!t.length&&(jn||!AD[d])){free.push([d,w]);return}flush();
   h+=`<div class="dy ${i===0?'td':''}" id="dy${i}"><div class="dh"><b>${String(d).padStart(2,'0')}</b><span class="w">${i===0?'TODAY':i===1?'TOMORROW':WD[w]}<em>${mo} ${d}${!jn&&AD[d]?' · '+AD[d].split(' ·')[0].toUpperCase():''}</em></span><span class="meter">${[...Array(6)].map((_,k)=>`<s class="${k<e.length?'on':''}"></s>`).join('')}</span></div>
-  ${e.map(([a,b,n,p])=>`<div class="e"><span class="t">${ap(a)}</span><b>${n}</b><span>${Math.round((b-a)*60)} MIN${p?' · '+p:''}</span></div>`).join('')}${t.map(([n,wh,l])=>`<div class="e task"><span class="t" style="${l?'color:#ff4a3d':''}">${l?'LATE':wh}</span><b>${n}</b></div>`).join('')}<div class="gap"></div></div>`});flush();h+='</div>';
+  ${e.map(([a,b,n,p])=>`<div class="e"><span class="t">${ap(a)}</span><b>${n}</b><span>${Math.round((b-a)*60)} MIN${p?' · '+p:''}</span></div>`).join('')}${t.map(([n,wh,l])=>`<div class="e task"><span class="t" style="${l?'color:#ff4a3d':''}">${l?'LATE':wh==='Today'?'ANY':wh}</span><b>${n}</b></div>`).join('')}<div class="gap"></div></div>`});flush();h+='</div>';
  return `<div class="ph"><div class="phh"><h3>Next 14 days</h3><span class="k"><b>${Object.values(EV).flat().length} EVENTS</b></span></div>${s}${h}</div>`}
 const CO={A:['A','Week rail + timeline','A row of the 7 days on top with a small load bar under each. Below it, the day you picked as a timeline from 5 AM to 10 PM, with a gold NOW line, and its tasks docked at the bottom. Tap a day on the rail.',calA],
  B:['B','Clean month + mission log','The month as plain day numbers with no boxes, dots for what is on each day and gold corners on the day you picked. Under it, that day as a log: time, what, how long, with a NOW divider. Tap any day.',calB],
