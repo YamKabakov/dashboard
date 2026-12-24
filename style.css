@@ -1689,3 +1689,4 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .csws{grid-template-columns:repeat(6,34px)!important}
 .csw{width:34px!important;height:34px!important;border-radius:0!important;background:color-mix(in srgb,var(--sw) 14%,transparent)!important;border:1px solid var(--sw)!important;box-shadow:none!important}
 .csw.on{outline:1px solid var(--sw);outline-offset:3px;background:color-mix(in srgb,var(--sw) 34%,transparent)!important}
+.g-mp .g-fb{justify-content:center!important;gap:28px}
