@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Dashboard</title>
 <meta name="description" content="Personal projects dashboard">
-<meta name="theme-color" content="#ffffff">
-<script>try{var c=JSON.parse(localStorage.getItem('ws-cfg')||'{}'),t=(c.themeV||0)>=3?c.theme:'light';if(t&&t!=='system')document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}</script>
+<meta name="theme-color" content="#07090c">
+<script>document.documentElement.dataset.theme='dark'</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Dashboard">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" sizes="64x64">
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="boot" aria-hidden="true"><span>Life/OS · 7F-03</span><b>Online</b><i></i><span>Local data · ready</span></div>
+<script>try{if(sessionStorage.getItem('dash-boot'))document.getElementById('boot').remove();else{sessionStorage.setItem('dash-boot','1');setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},1500)}}catch(e){document.getElementById('boot').remove()}</script>
 <div id="app">
   <aside id="side">
     <div class="brand"><span class="mark" aria-hidden="true"></span>Dashboard</div>
