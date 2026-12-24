@@ -127,11 +127,30 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wk{display:flex;align-items:center;gap:8px;height:44px;border:1px solid var(--line2);padding:0 10px}
 .wk .st{display:flex;gap:3px}.wk .st s{width:4px;height:14px;background:rgba(127,211,238,.16)}.wk .st s.p{background:rgba(127,211,238,.55)}.wk .st s.d{background:var(--cy)}.wk .st s.t{background:var(--acc)}
 .wk em{font:500 9.5px var(--mono);font-style:normal;color:var(--ink2);letter-spacing:.1em}
+
+.c1{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.c1:last-child{border-bottom:0}
+.c1 .tl{width:48px;height:48px;position:relative;display:grid;place-items:center;font:800 15px var(--wide);font-stretch:125%;color:var(--c)}
+.c1 .tl::before,.c1 .tl::after{content:'';position:absolute;width:11px;height:11px;border:1.5px solid var(--c)}
+.c1 .tl::before{left:0;top:0;border-width:1.5px 0 0 1.5px}.c1 .tl::after{right:0;bottom:0;border-width:0 1.5px 1.5px 0}
+.c1 .tl i{position:absolute;right:0;top:0;width:5px;height:5px;background:var(--c)}
+.c1 .n b{display:block;font:500 15.5px var(--row)}.c1 .n span{font:500 9.5px var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.c1 .n span em{font-style:normal;color:var(--ink2)}
+.c1 .q{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.c1 .q b{font:500 12px var(--mono);color:var(--ink)}
+.c1 .q .tk{display:flex;gap:2px}.c1 .q .tk s{width:6px;height:3px;background:rgba(127,211,238,.15)}.c1 .q .tk s.on{background:var(--c)}
+.c2{display:grid;grid-template-columns:46px 1fr auto;gap:14px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}.c2:last-child{border-bottom:0}
+.c2 svg text{font:800 13px 'Archivo';font-stretch:125%}
+.c2 .n b{display:block;font:500 15.5px var(--row)}.c2 .n span{font-size:13px;color:var(--ink2)}
+.c2 .d{font:500 9.5px var(--mono);letter-spacing:.08em;color:var(--mute);text-align:right}.c2 .d.l{color:#ff4a3d}.c2 .d b{display:block;font:500 11px var(--mono);color:var(--ink2);margin-bottom:3px}
+.c3{position:relative;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:12px 14px 13px;border-bottom:1px solid var(--line)}.c3:last-child{border-bottom:0}
+.c3 .ch{width:34px;height:22px;background:var(--c);color:#07090c;display:grid;place-items:center;font:700 10.5px var(--mono);letter-spacing:.06em}
+.c3 .n b{font:500 15.5px var(--row)}.c3 .n span{display:block;font-size:13px;color:var(--ink2);margin-top:1px}
+.c3 .d{font:500 9.5px var(--mono);letter-spacing:.08em;color:var(--mute)}.c3 .d.l{color:#ff4a3d}
+.c3 .bl{position:absolute;left:0;bottom:-1px;height:1px;background:var(--c)}
 </style></head><body>
-<div class="top"><div class="k">LIFE/OS · ROUND 7</div><h1>Calendar, colors, icon</h1>
-<p>Three new takes on the calendar, three fixes for the project colors, and four schedule icons. Tap around in each one.</p></div>
-<nav class="seg"><button class="on" data-p="cal"><i>01</i><span>Calendar</span></button><button data-p="prj"><i>02</i><span>Colors</span></button><button data-p="ico"><i>03</i><span>Icon</span></button></nav>
-<section class="pane on" id="cal"></section><section class="pane" id="prj"></section><section class="pane" id="ico"></section>
+<div class="top"><div class="k">LIFE/OS · ROUND 8</div><h1>Calendar, colors, icon</h1>
+<p>You picked the clean month calendar and the Plan label. Colors has 3 sharper takes on the code tiles at the top.</p></div>
+<nav class="seg"><button data-p="cal"><i>01</i><span>Calendar</span></button><button class="on" data-p="prj"><i>02</i><span>Colors</span></button><button data-p="ico"><i>03</i><span>Icon</span></button></nav>
+<section class="pane" id="cal"></section><section class="pane on" id="prj"></section><section class="pane" id="ico"></section>
 <script>
 const $=s=>document.querySelector(s);
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));scrollTo(0,0)});
@@ -190,6 +209,16 @@ $('#prj').innerHTML=`<div class="opt"><div class="oh"><b>NOW</b><h2>Today's colo
  <div class="opt"><div class="oh"><b>A</b><h2>One color</h2></div><p class="d">No color per project. Every project is cyan, told apart by a short code instead. Gold stays for the next task and red for late, so color always means something.</p><div class="pl">${PR.map((p,i)=>pa(p,i,'')).join('')}</div></div>
  <div class="opt"><div class="oh"><b>B</b><h2>HUD tones</h2></div><p class="d">Each project keeps its own color, but only from 6 tones that belong to the theme (cyan, gold, teal, ice, amber, steel), and only as a thin edge, the code and the progress bar.</p><div class="pl">${PR.map((p,i)=>pa(p,i,'b')).join('')}</div></div>
  <div class="opt"><div class="oh"><b>C</b><h2>Code tiles</h2></div><p class="d">A new row layout: a square tile with the project's code in its tone, the name and next task beside it, and the count on the right. No bars, so the color sits in one small place.</p><div class="pl">${PR.map((p,i)=>pc(p,i)).join('')}</div></div>`;
+
+const ring=(a,b,c,code)=>{const P=4*42,L=P*a/b;return `<svg width="46" height="46" viewBox="0 0 46 46"><rect x="2" y="2" width="42" height="42" fill="none" stroke="rgba(127,211,238,.14)" stroke-width="1.5"/><rect x="2" y="2" width="42" height="42" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="${L.toFixed(1)} ${P}" pathLength="${P}"/><text x="23" y="28" text-anchor="middle" fill="${c}">${code}</text></svg>`};
+const c1=(p,i)=>`<div class="c1" style="--c:${HUD[i]}"><div class="tl">${p[1]}${p[6]?'<i style="background:#ff4a3d"></i>':''}</div><div class="n"><b>${p[0]}</b><span>NEXT · <em>${p[4]}</em></span></div><div class="q"><b>${p[2]}/${p[3]}</b><span class="tk">${[...Array(p[3])].map((_,k)=>`<s class="${k<p[2]?'on':''}"></s>`).join('')}</span></div></div>`;
+const c2=(p,i)=>`<div class="c2">${ring(p[2],p[3],HUD[i],p[1])}<div class="n"><b>${p[0]}</b><span>${p[4]}</span></div><div class="d ${p[6]?'l':''}"><b>${p[2]}/${p[3]}</b>${p[5].toUpperCase()}</div></div>`;
+const c3=(p,i)=>`<div class="c3" style="--c:${HUD[i]}"><span class="ch">${p[1]}</span><div class="n"><b>${p[0]}</b><span>${p[4]}</span></div><span class="d ${p[6]?'l':''}">${p[5].toUpperCase()}</span><i class="bl" style="width:${(p[2]/p[3]*100).toFixed(0)}%"></i></div>`;
+document.querySelector('#prj').insertAdjacentHTML('afterbegin',`
+ <div class="opt"><div class="oh"><b>C1</b><h2>Bracket tiles</h2></div><p class="d">The tile loses its box. Two gold-style corner brackets in the project's tone frame the code, like the stamps and the Today panel. The next task is a small mono line, and the count has tick marks under it.</p><div class="pl">${PR.map((p,i)=>c1(p,i)).join('')}</div></div>
+ <div class="opt"><div class="oh"><b>C2</b><h2>Progress frame</h2></div><p class="d">The tile's own border is the progress bar: it fills around the square as tasks get done. Nothing else on the row needs color.</p><div class="pl">${PR.map((p,i)=>c2(p,i)).join('')}</div></div>
+ <div class="opt"><div class="oh"><b>C3</b><h2>Solid chip</h2></div><p class="d">The quietest one. A small solid chip with the code, the name and next task, the due time on the right, and a hairline along the bottom of the row that fills with progress.</p><div class="pl">${PR.map((p,i)=>c3(p,i)).join('')}</div></div>
+ <div class="opt" style="padding-bottom:6px"><div class="lbl">Below, for comparison: the code tiles you picked and the earlier options</div></div>`);
 /* schedule icon */
 const IC={now:['Now','The calendar icon in a box, as it is today.','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="5" width="17" height="15"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'],
  wk:['Week strip','Seven bars for the days of this week: done in cyan, planned in dim cyan, today in gold. It shows your week before you tap.','<span class="st"><s class="d"></s><s></s><s class="d"></s><s class="p"></s><s class="t"></s><s></s><s class="p"></s></span>'],
