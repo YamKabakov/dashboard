@@ -312,7 +312,7 @@ const GEO={ico:ico(1),globe:globe(),core:core()};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(tm){
  for(const cv of document.querySelectorAll('canvas[data-obj]')){
-  const g=cv.getContext('2d'),W=cv.width,H=cv.height,k=cv.dataset.obj,o=GEO[k],big=k==='globe';
+  const g=cv.getContext('2d');if(!g)continue;const W=cv.width,H=cv.height,k=cv.dataset.obj,o=GEO[k],big=k==='globe';
   const R=Math.min(W,H)*(big?.39:.4),cx=W*(big?.71:.5),cy=H*(big?.57:.5);
   const a=(still?0:tm*(k==='core'?.0005:.00018))+.6+scr.scrollTop*.004,b=.42;
   g.clearRect(0,0,W,H);
@@ -336,13 +336,13 @@ document.addEventListener('click',e=>{
   case'sort':ui.sort=ui.sort===id?null:id;ui.sortP=false;break;
   case'pick-p':ui.sortP=true;break;
   case'to-todo':it.k='todo';ui.sort=null;break;
-  case'to-task':it.k='task';it.p=b.dataset.p;ui.sort=null;break;
+  case'to-task':{it.k='task';it.p=b.dataset.p;const pp=P(it.p);pp.total++;if(pp.done>=pp.total-1)pp.next=it.t;ui.sort=null;break}
   case'to-proj':S.projects.push({id:'p'+Date.now(),name:it.t,c:'#8f8a45',done:0,total:1,next:'Write the first step'});S.items=S.items.filter(i=>i!==it);ui.sort=null;break;
   case'done-tog':ui.showDone=!ui.showDone;break;
   case'plus':ui.tab='list';ui.seg='idea';ui.sort=null;render();setTimeout(()=>scr.querySelector('form input')?.focus(),30);return;
   default:return}
  save();render()});
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=f.t.value.trim();if(!v)return;const k=f.dataset.form;
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=f.elements.t.value.trim();if(!v)return;const k=f.dataset.form;
  if(k==='proj')S.projects.push({id:'p'+Date.now(),name:v,c:'#8f8a45',done:0,total:1,next:'Write the first step'});
  else S.items.unshift({id:'n'+Date.now(),k:k==='todo'?'todo':'idea',t:v});
  save();render();scr.querySelector('form input')?.focus()});
