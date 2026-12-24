@@ -1163,7 +1163,7 @@ function vProject({ id }) {
   if (!p) return `<div class="empty">This project doesn't exist or was deleted. <a href="#projects">Back to Lists</a></div>`;
   const steps = projSteps(id), open = steps.filter(s => !s.done), done = steps.filter(s => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const links = (p.links || []).map(l => { const u = safeUrl(l.u); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener">${icon(linkIcon(u), 'li')}${esc(l.t || hostOf(u))}</a>` : ''; }).join('');
-  const inbox = id === INBOX, c = inbox ? '' : pColor(p), show = ui.showDone[id];
+  const inbox = id === INBOX, c = inbox ? '' : pTone(p), show = ui.showDone[id];
   return `<div class="pbar"><a class="backlink" href="#projects">${icon('back')}Lists</a>${inbox ? '' : `<button class="ibtn" data-act="p-more" data-id="${id}" aria-label="Project details">${icon('more')}</button>`}</div>
   ${inbox ? '<h1 class="ptitle">Inbox</h1><p class="psub">To-dos that are not part of a project.</p>' : `<div class="pt"><button type="button" class="pmark${cpOpen === id ? ' on' : ''}" data-act="p-mark" data-id="${id}" style="--c:${esc(c)}" aria-label="Project color" aria-expanded="${cpOpen === id}"></button><input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off"></div>
   ${cpOpen === id ? colorRow(p) : ''}
