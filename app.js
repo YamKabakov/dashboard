@@ -731,7 +731,7 @@ function renderView() {
   if (r.v === 'gym' && !r.sub) wireCarousel();
   if (sheet && String(sheet.kind).startsWith('set-')) renderSheet();
   $$('textarea.ta', view).forEach(grow);
-  const cv = r.v === 'calendar' ? ui.calView || 'month' : '';
+  const cv = r.v === 'calendar' ? 'month' : '';
   if (cv === 'week' || cv === 'day') {
     const key = cv + '|' + calAnchor();
     if (key !== lastCalScroll) { lastCalScroll = key; $('#main').scrollTop = 0; scrollTo(0, 0); }
@@ -960,10 +960,15 @@ function flowHead(stage, q) {
   ${ui.psearch || q ? `<input type="search" class="search" placeholder="Search projects, tasks and ideas" value="${esc(ui.pq || '')}" data-pq autocomplete="off">` : ''}
   ${q ? '' : `<nav class="track" aria-label="Stages">${st.map(([k, l, d]) => `<button class="${k === stage ? 'on' : ''}" data-act="flow" data-v="${k}"${k === stage ? ' aria-current="page"' : ''}>${stDot(d)}<span>${l}<b>${n[k]}</b></span></button>`).join('')}</nav>`}`;
 }
+/* a project's code: the first letters of its first two words, or its first two letters */
+const pCode = p => { const w = String(p.name || 'Untitled').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || 'XX').slice(0, 2)) || 'XX').toUpperCase(); };
+/* project tones: six that belong to the theme, picked from the project's own color so it stays the same */
+const TONES = ['#7fd3ee', '#f5b83d', '#4fd1b5', '#bfe9f5', '#ff9f43', '#8aa4b3'];
+const pTone = p => { const c = String(pColor(p)).toLowerCase(), i = COLORS.indexOf(c); return TONES[(i >= 0 ? i : [...(p.id || 'x')].reduce((a, ch) => a + ch.charCodeAt(0), 0)) % TONES.length]; };
 function slot(p) {
   const st = projSteps(p.id), done = st.filter(s => s.done).length, cur = st.find(s => !s.done);
-  const segs = !st.length ? '' : st.length <= 16 ? `<span class="segs">${st.map((s, i) => `<i class="${i < done ? 'f' : i === done ? 'w' : ''}"></i>`).join('')}</span>` : `<span class="segs bar"><i class="f" style="width:${(done / st.length * 100).toFixed(1)}%"></i></span>`;
-  return `<a class="slot" href="#p/${p.id}" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${esc(pColor(p))}"><span class="h"><span>${esc(p.name || 'Untitled')}</span>${st.length ? `<em>${done} of ${st.length}</em>` : ''}</span><span class="doing">${cur ? `${stDot('now')}<span>${esc(cur.text || 'Untitled task')}</span>${cur.due ? `<time${isLate(cur) ? ' class="late"' : ''}>${esc(isLate(cur) ? lateTxt(cur) : dueLabel(cur.due, cur.time))}</time>` : ''}` : `<span class="mu">${st.length ? 'All tasks done' : 'No tasks yet'}</span>`}</span>${segs}${GRIP}</a>`;
+  const due = cur && cur.due ? `<time${isLate(cur) ? ' class="late"' : ''}>${esc(isLate(cur) ? lateTxt(cur) : dueLabel(cur.due, cur.time))}</time>` : '';
+  return `<a class="slot ctile" href="#p/${p.id}" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${pTone(p)}"><span class="cd">${esc(pCode(p))}</span><span class="nm"><b>${esc(p.name || 'Untitled')}</b><span class="nx">${cur ? `<span>${esc(cur.text || 'Untitled task')}</span>${due}` : `<span class="mu">${st.length ? 'All tasks done' : 'No tasks yet'}</span>`}</span></span><span class="ct">${st.length ? `<b>${done}<i>/${st.length}</i></b><s><u style="width:${(done / st.length * 100).toFixed(1)}%"></u></s>` : ''}</span>${GRIP}</a>`;
 }
 function waitRow(p, to) {
   const st = projSteps(p.id), open = st.filter(s => !s.done).length;
@@ -1005,13 +1010,13 @@ const calAnchor = () => ui.calDay || today();
 const wk0 = () => cfg.wk0 === 1 ? 1 : 0;
 const weekStart = d => addDays(d, -((parseDay(d).getDay() - wk0() + 7) % 7));
 function calHead(title, yr) {
-  const v = ui.calView || 'month', a = calAnchor(), t = today();
+  const v = 'month', a = calAnchor(), t = today();
   const atToday = v === 'month' ? a === t : v === 'week' ? weekStart(a) === weekStart(t) : a === t;
-  return `<div class="ch"><h1>${esc(title)}${yr ? ` <span class="yr">${esc(yr)}</span>` : ''}</h1><span class="cnav"><button class="ibtn" data-act="cal-prev" aria-label="Previous">${icon('back')}</button><button class="ibtn flip" data-act="cal-next" aria-label="Next">${icon('back')}</button></span>${atToday ? '' : '<button class="txt ctoday" data-act="cal-today">Today</button>'}<div class="vs" role="group" aria-label="View">${['month', 'week', 'day'].map(k => `<button class="${v === k ? 'on' : ''}" data-act="cal-view" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
+  return `<div class="ch"><h1>${esc(title)}${yr ? ` <span class="yr">${esc(yr)}</span>` : ''}</h1><span class="cnav"><button class="ibtn" data-act="cal-prev" aria-label="Previous">${icon('back')}</button><button class="ibtn flip" data-act="cal-next" aria-label="Next">${icon('back')}</button></span>${atToday ? '' : '<button class="txt ctoday" data-act="cal-today">Today</button>'}</div>
   ${G.loading ? '<p class="cload">Updating…</p>' : ''}${gBanner()}`;
 }
 function vCalendar() {
-  const v = ui.calView || 'month';
+  const v = 'month';
   return `<div class="calv" data-swipe>${v === 'week' ? vWeek() : v === 'day' ? vDay() : vMonth()}</div>`;
 }
 function agendaRows(d) {
@@ -1033,7 +1038,7 @@ function dayLog(d) {
   if (!nowDone && items.length) body += `<div class="nowd">NOW · ${hm24(nowMs)}</div>`;
   const ad = allDay.map(o => `<button class="adl" data-act="open-event" data-k="${esc(o.key)}"><span>ALL DAY</span><b>${esc(o.title)}</b>${o.d1 > o.d0 ? `<small>TO ${esc(fmtDay(o.d1).toUpperCase())}</small>` : ''}</button>`).join('');
   const nE = timed.length + allDay.length, nT = tasks.length;
-  return `<div class="lh"><button class="txt" data-act="cal-open-day" data-d="${d}">${esc(longDay(d).toUpperCase())}</button><b>${nE} EVENT${nE === 1 ? '' : 'S'} · ${nT} TASK${nT === 1 ? '' : 'S'}</b></div>${ad}${body || (ad ? '' : '<p class="free">NOTHING PLANNED</p>')}`;
+  return `<div class="lh"><span class="dl">${esc(longDay(d).toUpperCase())}</span><b>${nE} EVENT${nE === 1 ? '' : 'S'} · ${nT} TASK${nT === 1 ? '' : 'S'}</b></div>${ad}${body || (ad ? '' : '<p class="free">NOTHING PLANNED</p>')}`;
 }
 function vMonth() {
   const t = today(), a = calAnchor(), [y, m] = a.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
@@ -1935,6 +1940,9 @@ function gyMissed() {
 
 /* the Gym page: swipe between routines, start, this week */
 let gyCarI = 0;
+const GLYPH_FR = '<path d="M4 14V4h10M44 4h10v10M54 44v10H44M14 54H4V44" stroke="#f5b83d" stroke-width="1.5"/>';
+const GLYPH_BOLT = `<svg class="gg" width="58" height="58" viewBox="0 0 58 58" fill="none" stroke="#7fd3ee" stroke-width="1.3" aria-hidden="true">${GLYPH_FR}<path d="M32 13L19 31h9l-2 14 13-18h-9z"/></svg>`;
+const GLYPH_NEW = `<svg class="gg" width="58" height="58" viewBox="0 0 58 58" fill="none" stroke="#7fd3ee" stroke-width="1.3" aria-hidden="true">${GLYPH_FR}<rect x="17" y="17" width="24" height="24"/><path d="M29 22v14M22 29h14"/></svg>`;
 function gyCard(r, isToday, moved) {
   const its = r.items || [], n = its.length;
   const list = n ? its.slice(0, 3).map(i => `<span>${esc(exOf(i.ex).name)}</span>`).join('') + `<span class="more">${n > 3 ? `+${n - 3} more` : 'See all'}${icon('chev')}</span>` : `<span class="more">Add exercises${icon('chev')}</span>`;
@@ -1947,7 +1955,7 @@ function vGymHome() {
   if (!tdR && !miss) rs = rs.slice().sort((a, b) => lastDone(a.id) - lastDone(b.id));
   const front = [miss, tdR].filter(Boolean);
   rs = [...front.map(id => rs.find(r => r.id === id)).filter(Boolean), ...rs.filter(r => !front.includes(r.id))];
-  const cards = rs.map(r => gyCard(r, r.id === tdR, r.id === miss)).join('') + `<div class="g-rc nw" data-rid="custom"><button type="button" data-act="gy-start-empty">${icon('bolt')}<b>Custom</b><span>Pick as you go</span></button><button type="button" data-act="gy-new-routine">${icon('listplus')}<b>New routine</b><span>Build one to reuse</span></button></div>`;
+  const cards = rs.map(r => gyCard(r, r.id === tdR, r.id === miss)).join('') + `<div class="g-rc nw gl" data-rid="custom"><button type="button" data-act="gy-start-empty"><i>01</i>${GLYPH_BOLT}<b>Custom</b></button><button type="button" data-act="gy-new-routine"><i>02</i>${GLYPH_NEW}<b>New routine</b></button></div>`;
   const total = rs.length + 1; gyCarI = Math.min(gyCarI, total - 1);
   const first = rs[gyCarI];
   const now_ = cur ? `<a class="nowc gy-now" href="#gym/w/${cur.id}"><span class="lab"><i></i>Now · ${esc(cur.name)}</span><span class="ti">Back to your workout</span><span class="left gy-clock" data-since="${cur.start}">${gyClock((now() - cur.start) / 1000)}</span><span class="nxt">${wStats(cur).sets} of ${wStats(cur).all} sets done</span></a>` : '';
@@ -2273,7 +2281,7 @@ document.addEventListener('click', e => {
     case 'sort-todo': moveStep(id, LIFE); break;
     case 'sort-task': moveStep(id, a.dataset.p); break;
     case 'home-pin': pinToggle(a.dataset.c, id); renderSheet(); break;
-    case 'day-view': ui.calDay = ''; ui.calView = 'day'; saveUi(); go('#calendar'); break;
+    case 'day-view': ui.calDay = ''; ui.calView = 'month'; saveUi(); go('#calendar'); break;
     case 'toggle-grp': ui.collapsed[a.dataset.k] = !ui.collapsed[a.dataset.k]; saveUi(); renderSide(); break;
     case 'step-done': { setDone(id, a.checked); const li = a.closest('.task'); if (li) li.classList.toggle('done', a.checked); setTimeout(() => { renderView(); renderSide(); }, a.checked ? 300 : 0); break; }
     case 'step-toggle': { const s = D.steps[id]; setDone(id, !s.done); toast(s.done ? 'Done' : 'Back on the list'); closeSheet(); break; }
@@ -2312,7 +2320,7 @@ document.addEventListener('click', e => {
     case 'cal-prev': case 'cal-next': calMove(act === 'cal-next' ? 1 : -1); break;
     case 'cal-today': ui.calDay = ''; saveUi(); renderView(); break;
     case 'cal-day': case 'cal-pick-day': ui.calDay = a.dataset.d === today() ? '' : a.dataset.d; saveUi(); renderView(); gRefresh(); break;
-    case 'cal-open-day': ui.calDay = a.dataset.d === today() ? '' : a.dataset.d; ui.calView = 'day'; saveUi(); renderView(); break;
+    case 'cal-open-day': ui.calDay = a.dataset.d === today() ? '' : a.dataset.d; ui.calView = 'month'; saveUi(); renderView(); break;
     case 'cal-view': ui.calView = a.dataset.v; saveUi(); renderView(); break;
     case 'open-event': openSheet('event', a.dataset.k); break;
     case 'ghost-more': { const g = ghost; if (!g) break; const title = g.el.querySelector('input').value.trim(); closeGhost(); addPreset = { title, date: g.d, endDate: g.d, allDay: false, start: g.s, end: g.e, repeat: '', place: '', notes: '' }; ui.addKind = 'event'; saveUi(); openSheet('add'); break; }
@@ -2437,7 +2445,7 @@ async function deleteEvent(key) {
   catch (e) { toast(e.expired ? 'Google needs a tap. Use the bar at the top' : 'Could not delete: ' + e.message); }
 }
 function calMove(dir) {
-  const v = ui.calView || 'month', a = calAnchor(); let d;
+  const v = 'month', a = calAnchor(); let d;
   if (v === 'month') { const x = parseDay(a); x.setDate(1); x.setMonth(x.getMonth() + dir); d = ymd(x); if (d.slice(0, 7) === today().slice(0, 7)) d = today(); }
   else d = addDays(a, v === 'week' ? 7 * dir : dir);
   ui.calDay = d === today() ? '' : d; saveUi(); renderView(); gRefresh();
@@ -2686,7 +2694,7 @@ document.addEventListener('keydown', e => {
   if (e.key === '/') { e.preventDefault(); if (getComputedStyle($('#side')).display === 'none') { ui.psearch = true; saveUi(); go('#projects'); setTimeout(() => $('[data-pq]')?.focus(), 30); } else $('#q').focus(); }
   if (e.key === 'a') { e.preventDefault(); openSheet('add'); }
   if (route().v === 'calendar' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); calMove(e.key === 'ArrowRight' ? 1 : -1); }
-  if (route().v === 'calendar' && 'mwd'.includes(e.key) && e.key) { ui.calView = { m: 'month', w: 'week', d: 'day' }[e.key]; saveUi(); renderView(); }
+  
   if (e.key === 'n') { e.preventDefault(); createAndOpen({}); }
 });
 $('#sheet-wrap .dim').addEventListener('click', closeSheet);
