@@ -1721,3 +1721,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
   body::before{height:calc(env(safe-area-inset-top,0px) + 24px)}
   #view,#view:has(.home){padding-top:calc(env(safe-area-inset-top,0px) + 24px)!important}
 }
+/* home-screen app: with the page drawn under the status bar, 100% height comes up short by the status bar's height,
+   which left a gap under the tab bar. Use the full screen height instead. */
+@media (display-mode: standalone){
+  html,body,#app{height:100vh;height:100lvh}
+}
