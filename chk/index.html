@@ -1,0 +1,4 @@
+<!DOCTYPE html><html><body style="background:#333;margin:0;padding:20px;display:flex;gap:16px;align-items:end">
+<img id="a" width="180" height="180"><img id="b" width="64" height="64"><img id="c" width="192" height="192"><pre id="t" style="color:#fff"></pre>
+<script>const q='?t='+Date.now(),u='https://yamkabakov.github.io/dashboard/';a.src=u+'apple-touch-icon.png'+q;b.src=u+'favicon.png'+q;c.src=u+'icon-maskable-512.png'+q;
+fetch(u+'sw.js'+q).then(r=>r.text()).then(s=>t.textContent=(s.match(/VERSION = '[^']*'/)||['?'])[0]).catch(e=>t.textContent='fetch blocked');</script></body></html>
