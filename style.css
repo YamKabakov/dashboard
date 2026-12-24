@@ -1575,7 +1575,7 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-rc.nw{box-shadow:none;border:1px solid var(--line2)}
 .g-rc.nw button{padding:0 16px;gap:4px;position:relative}
 .g-rc.nw button+button{border-left:1px solid var(--line2)}
-.g-rc.nw .ic{width:36px;height:36px;padding:8px;box-sizing:border-box;border:1px solid var(--line2);color:#7fd3ee;margin-bottom:12px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.g-rc.nw .ic{width:36px;height:36px;padding:8px;box-sizing:border-box;border:1px solid var(--line2);color:#7fd3ee;margin-bottom:12px}
 .g-rc.nw b{font:800 16px var(--wide);font-stretch:125%;text-transform:uppercase;letter-spacing:.01em}
 .g-rc.nw span{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .g-rc.nw button:active{background:rgba(127,211,238,.06)}
