@@ -1688,7 +1688,9 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .csw.on{outline:1px solid var(--sw);outline-offset:3px;background:color-mix(in srgb,var(--sw) 34%,transparent)!important}
 .g-mp .g-fb{justify-content:center!important;gap:28px}
 /* selected day: the box frames the whole cell, number and dots */
-.mx2 .mc .dn{position:relative}
+.mx2 .mc .dn{position:relative;padding:0 0 0 .1em!important}
+/* the older month style left 5px of padding on the left, which pushed every day right */
+.mx2 .mc{padding:6px 0 0!important}
 .mx2 .mc.sday::before,.mx2 .mc.sday::after{content:''!important;position:absolute;width:8px;height:8px;border-color:var(--acc);border-style:solid;pointer-events:none}
 .mx2 .mc.sday::before{left:2px;top:1px;border-width:1.5px 0 0 1.5px}
 .mx2 .mc.sday::after{right:2px;bottom:1px;border-width:0 1.5px 1.5px 0}
