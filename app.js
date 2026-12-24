@@ -2077,15 +2077,7 @@ function monthGrid(off) {
     else { const rid = d < td && d >= since && plannedOn(d, p), miss = rid && !madeUp(d, rid, done); h += `<span class="d${d === td ? ' td' : d > td ? ' fut' : miss ? ' miss' : ''}">${i}</span>`; }
   }
   const seals = Object.values(st.sealed).filter(w => wDay(w).slice(0, 7) === first.slice(0, 7)).length;
-  /* compare with last month up to the same day */
-  let vs = '';
-  if (off === 0) {
-    const pm = new Date(y, mo - 1, 1), cut = Math.min(parseDay(td).getDate(), new Date(y, mo, 0).getDate()), pf = ymd(pm), pt = ymd(new Date(pm.getFullYear(), pm.getMonth(), cut + 1));
-    const pn = done.filter(w => { const d = wDay(w); return d >= pf && d < pt; }).length, nowN = done.filter(w => { const d = wDay(w); return d >= first && d <= td; }).length, df = nowN - pn;
-    const pmn = MONTHS[pm.getMonth()].slice(0, 3);
-    vs = pn || nowN ? `<span class="${df > 0 ? 'up' : ''}">${df > 0 ? `${df} more than ${pmn}` : df < 0 ? `${-df} fewer than ${pmn}` : `Same as ${pmn}`} so far</span>` : '';
-  }
-  return { title: MONTHS[mo] + (y !== new Date().getFullYear() ? ' ' + y : ''), grid: h, n, recs, seals, vs };
+  return { title: MONTHS[mo] + (y !== new Date().getFullYear() ? ' ' + y : ''), grid: h, n, recs, seals };
 }
 function sessionsOf(ex) {
   const k = exOf(ex).kind, out = [];
@@ -2113,7 +2105,7 @@ function vGymData() {
   const open = !!ui.gyHist;
   return `<div class="gym gy-data g-data">
   <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym/data')}</div>
-  <section class="g-sec"><div class="g-mh"><h2>${mg.title}</h2><span class="g-nav"><button class="ibtn" data-act="gy-mon" data-d="-1" aria-label="Previous month">${icon('back')}</button><button class="ibtn flip" data-act="gy-mon" data-d="1" aria-label="Next month"${off >= 0 ? ' disabled' : ''}>${icon('back')}</button></span>${mg.vs}</div>
+  <section class="g-sec"><div class="g-mh"><h2>${mg.title}</h2><span class="g-nav"><button class="ibtn" data-act="gy-mon" data-d="-1" aria-label="Previous month">${icon('back')}</button><button class="ibtn flip" data-act="gy-mon" data-d="1" aria-label="Next month"${off >= 0 ? ' disabled' : ''}>${icon('back')}</button></span></div>
   <p class="g-dt">${plural(mg.n, 'workout')} · ${plural(mg.seals, 'week')} sealed · ${plural(mg.recs, 'record')}</p>
   <div class="g-mg">${mg.grid}</div>
   <div class="g-lg"><span>${stamp('ink', 14)}Workout</span><span>${stamp('red', 14)}Record</span><span>${stamp('silver', 14)}Beat last</span><span>${stamp('gold', 14)}Sealed</span><span><i></i>Missed</span></div></section>
