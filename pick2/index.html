@@ -49,7 +49,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tl .ev.gy{border-color:var(--acc);background:rgba(245,184,61,.08)}
 .tl .now{position:absolute;left:44px;right:0;height:0;border-top:1px solid var(--acc)}
 .tl .now::before{content:'';position:absolute;left:-4px;top:-4px;width:7px;height:7px;background:var(--acc);transform:rotate(45deg)}
-.tl .now em{position:absolute;right:8px;top:-15px;font:500 9.5px var(--mono);font-style:normal;color:var(--acc);letter-spacing:.08em}
+.tl .now em{position:absolute;right:8px;top:3px;font:500 9.5px var(--mono);font-style:normal;color:var(--acc);letter-spacing:.08em}
 .dock{border-top:1px solid var(--line2);padding:8px 14px}
 .dock .lbl{margin-bottom:4px}
 .trow{display:flex;align-items:center;gap:10px;height:36px;border-bottom:1px solid var(--line);font-size:14px}
@@ -149,7 +149,7 @@ const ap=h=>{const H=Math.floor(h),m=Math.round((h-H)*60),hh=H%12||12;return hh+
 const tt=(w,l)=>{const m=!l&&w.match(/^(\d+) (AM|PM)$/);return m?String(+m[1]+(m[2]==='PM'&&+m[1]<12?12:0)).padStart(2,'0')+':00':'—'};
 let cv='A',selA=24,selB=24;
 function rail(){let h='<div class="rail">';for(const d of [20,21,22,23,24,25,26]){const n=(EV[d]||[]).length;h+=`<button class="${d===TODAY?'td':''} ${d===selA?'on':''}" data-a="${d}"><i>${WD[dow(d)].slice(0,2)}</i><b>${d}</b><span class="ld">${'<s></s>'.repeat(Math.min(n,4))}${(TK[d]||[]).some(t=>t[2])?'<s class="l"></s>':''}</span></button>`}return h+'</div>'}
-function timeline(d){const t0=6,t1=22,H=430/(t1-t0);let h='<div class="tl">';for(let x=t0;x<t1;x+=2)h+=`<div class="hr" style="top:${(x-t0)*H}px">${fh(x)}</div>`;
+function timeline(d){const t0=5,t1=22,H=430/(t1-t0);let h='<div class="tl">';for(let x=t0+1;x<t1;x+=2)h+=`<div class="hr" style="top:${(x-t0)*H}px">${fh(x)}</div>`;
  for(const [a,b,n,p,k] of EV[d]||[]){if(a<t0)continue;h+=`<div class="ev ${k||''}" style="top:${(a-t0)*H+1}px;height:${Math.max(26,(b-a)*H-2)}px"><b>${n}</b>${(b-a)*H>38?`<span>${ap(a)} – ${ap(b)}${p?' · '+p:''}</span>`:''}</div>`}
  if(d===TODAY)h+=`<div class="now" style="top:${(Math.max(NOW,t0+.05)-t0)*H}px"><em>NOW · T-00:30 TO PUSH DAY</em></div>`;return h+'</div>'}
 function dock(d){const t=TK[d]||[];if(!t.length)return '';return `<div class="dock"><div class="lbl">Tasks · ${String(t.length).padStart(2,'0')}</div>${t.map(([n,w,l])=>`<div class="trow"><span class="cb"></span>${n}<span class="tm ${l?'l':''}">${w.toUpperCase()}</span></div>`).join('')}</div>`}
@@ -170,10 +170,10 @@ function calC(){const days=[24,25,26,27,28,29,30,31,1,2,3];let s='<div class="sc
   h+=`<div class="dy ${i===0?'td':''}" id="dy${i}"><div class="dh"><b>${String(d).padStart(2,'0')}</b><span class="w">${i===0?'TODAY':i===1?'TOMORROW':WD[w]}<em>${mo} ${d}${AD[d]?' · '+AD[d].split(' ·')[0].toUpperCase():''}</em></span><span class="meter">${[...Array(6)].map((_,k)=>`<s class="${k<e.length?'on':''}"></s>`).join('')}</span></div>
   ${e.map(([a,b,n,p])=>`<div class="e"><span class="t">${ap(a)}</span><b>${n}</b><span>${Math.round((b-a)*60)} MIN${p?' · '+p:''}</span></div>`).join('')}${t.map(([n,wh,l])=>`<div class="e task"><span class="t" style="${l?'color:#ff4a3d':''}">${l?'LATE':wh}</span><b>${n}</b></div>`).join('')}<div class="gap"></div></div>`});flush();h+='</div>';
  return `<div class="ph"><div class="phh"><h3>Next 14 days</h3><span class="k"><b>${Object.values(EV).flat().length} EVENTS</b></span></div>${s}${h}</div>`}
-const CO={A:['A','Week rail + timeline','A row of the 7 days on top with a small load bar under each. Below it, the day you picked as a timeline from 6 AM to 10 PM, with a gold NOW line, and its tasks docked at the bottom. Tap a day on the rail.',calA],
+const CO={A:['A','Week rail + timeline','A row of the 7 days on top with a small load bar under each. Below it, the day you picked as a timeline from 5 AM to 10 PM, with a gold NOW line, and its tasks docked at the bottom. Tap a day on the rail.',calA],
  B:['B','Clean month + mission log','The month as plain day numbers with no boxes, dots for what is on each day and gold corners on the day you picked. Under it, that day as a log: time, what, how long, with a NOW divider. Tap any day.',calB],
  C:['C','Day stream','No grid. The next two weeks as one scrolling list, a big number for each day, a busy meter, and empty days folded into one FREE line. The bars on top jump to a day.',calC]};
-function renderCal(){const [k,t,d,f]=CO[cv];$('#cal').innerHTML=`<div class="opt"><div class="tg">${Object.keys(CO).map(x=>`<button class="${x===cv?'on':''}" data-cv="${x}">${x} · ${CO[x][1].split(' ')[0]}${x==='B'?' month':''}</button>`).join('')}</div><div class="oh"><b>${k}</b><h2>${t}</h2></div><p class="d">${d}</p>${f()}</div>`}
+function renderCal(){const [k,t,d,f]=CO[cv];$('#cal').innerHTML=`<div class="opt"><div class="tg">${Object.keys(CO).map(x=>`<button class="${x===cv?'on':''}" data-cv="${x}">${x} · ${['Week rail','Clean month','Day stream'][x.charCodeAt(0)-65]}</button>`).join('')}</div><div class="oh"><b>${k}</b><h2>${t}</h2></div><p class="d">${d}</p>${f()}</div>`}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-cv]'),b=e.target.closest('[data-a]'),c=e.target.closest('[data-b]'),s=e.target.closest('[data-c]');
  if(a){cv=a.dataset.cv;renderCal()}if(b){selA=+b.dataset.a;renderCal()}if(c){selB=+c.dataset.b;renderCal()}
  if(s){const i=+s.dataset.c,dd=i<8?24+i:i-7,days=[24,25,26,27,28,29,30,31,1,2,3],ix=days.indexOf(dd);let el=null;for(let j=ix;j>=0&&!el;j--)el=document.getElementById('dy'+j);const st=$('#strm');if(el&&st)st.scrollTop=el.offsetTop-st.offsetTop}});
