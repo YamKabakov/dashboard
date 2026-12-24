@@ -702,12 +702,12 @@ function renderSide() {
   let ps = live('projects');
   if (q) ps = ps.filter(p => [p.name, p.area].join(' ').toLowerCase().includes(q));
   const inboxN = looseOpen();
-  $('#folders').innerHTML = (q ? '' : `<div class="grp"><a class="folder${r.v === 'projects' && lseg() === 'idea' ? ' on' : ''}" href="#ideas"><span class="name">Ideas</span><span class="muted small">${inboxN || ''}</span></a><a class="folder${r.v === 'projects' && lseg() === 'todo' ? ' on' : ''}" href="#todos"><span class="name">To-dos</span><span class="muted small">${projSteps(LIFE).filter(s => !s.done).length || ''}</span></a></div>`) + STATUSES.map(([k, l]) => {
-    const list = ps.filter(p => p.status === k).sort(byOrder);
-    if (!list.length && (q || k === 'done')) return '';
-    const col = !q && ui.collapsed[k];
-    return `<div class="grp"><button class="grp-h" data-act="toggle-grp" data-k="${k}" aria-expanded="${!col}">${l}<span>${list.length}</span></button>${col ? '' : list.map(p => `<a class="folder${r.v === 'project' && r.id === p.id ? ' on' : ''}" href="#p/${p.id}"><span class="name">${esc(p.name || 'Untitled')}</span>${ring(p.id, true)}</a>`).join('')}</div>`;
-  }).join('') || '<div class="sync">No matches</div>';
+  $('#folders').innerHTML = (q ? '' : `<div class="grp"><a class="folder${r.v === 'projects' && lseg() === 'idea' ? ' on' : ''}" href="#ideas"><span class="name">Ideas</span><span class="muted small">${inboxN || ''}</span></a><a class="folder${r.v === 'projects' && lseg() === 'todo' ? ' on' : ''}" href="#todos"><span class="name">To-dos</span><span class="muted small">${projSteps(LIFE).filter(s => !s.done).length || ''}</span></a></div>`) + (() => {
+    const list = ps.slice().sort(byOrder);
+    if (!list.length) return q ? '' : '';
+    const col = !q && ui.collapsed.proj;
+    return `<div class="grp"><button class="grp-h" data-act="toggle-grp" data-k="proj" aria-expanded="${!col}">Projects<span>${list.length}</span></button>${col ? '' : list.map(p => `<a class="folder${r.v === 'project' && r.id === p.id ? ' on' : ''}" href="#p/${p.id}"><span class="name">${esc(p.name || 'Untitled')}</span>${ring(p.id, true)}</a>`).join('')}</div>`;
+  })() || (q ? '<div class="sync">No matches</div>' : '');
   const on = k => r.v === k || (k === 'projects' && r.v === 'project');
   const lw = liveWorkout(), tab = k => `<a href="#${k}" class="${on(k) ? 'on' : ''}" aria-label="${VIEWS.find(x => x[0] === k)[1]}">${icon(k)}<span>${VIEWS.find(x => x[0] === k)[1]}</span>${k === 'calendar' && late ? '<i class="dot"></i>' : k === 'gym' && lw ? '<i class="dot live"></i>' : ''}</a>`, plus = `<button type="button" class="add" data-act="quick-add" aria-label="Add">${icon('plus')}</button>`;
   $('#tabs').innerHTML = tab('home') + tab('projects') + plus + tab('calendar') + tab('gym');
@@ -822,7 +822,7 @@ const byDue = (a, b) => (a.due || '9').localeCompare(b.due || '9') || (a.time ? 
 
 /* ---------- pin anything to Home: `home` holds when it was pinned (0 = not pinned) ---------- */
 function pinnedItems() {
-  return [...live('projects').filter(p => p.home && p.status !== 'done').map(p => ['projects', p]),
+  return [...live('projects').filter(p => p.home).map(p => ['projects', p]),
     ...live('steps').filter(s => s.home && !s.done && inList(s)).map(s => ['steps', s]),
     ...live('ideas').filter(i => i.home && !i.done).map(i => ['ideas', i])].sort((a, b) => a[1].home - b[1].home);
 }
@@ -844,7 +844,7 @@ function pinRow(c, x) {
 const LSEG = [['idea', 'Ideas'], ['todo', 'To-dos'], ['proj', 'Projects']];
 const lseg = () => LSEG.some(x => x[0] === ui.lseg) ? ui.lseg : 'todo';
 function vLists() {
-  const k = lseg(), n = { idea: looseOpen(), todo: projSteps(LIFE).filter(s => !s.done).length, proj: live('projects').filter(p => p.status !== 'done').length };
+  const k = lseg(), n = { idea: looseOpen(), todo: projSteps(LIFE).filter(s => !s.done).length, proj: live('projects').length };
   const late = projSteps(LIFE).filter(isLate).length;
   const h = `<div class="lhd"><h1>Lists</h1><span class="k">${n2(n.todo)} to-dos · ${late ? `<em>${n2(late)} late</em>` : '00 late'}</span><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div>
   <nav class="lseg" aria-label="Lists">${LSEG.map(([v, l], i) => `<button class="${k === v ? 'on' : ''}" data-act="lseg" data-v="${v}"${k === v ? ' aria-current="page"' : ''}><i>${n2(i + 1)}</i><span>${l}</span><b>${n2(n[v])}</b></button>`).join('')}</nav>`;
@@ -852,7 +852,14 @@ function vLists() {
   return h + (k === 'idea' ? ideasPage() : k === 'todo' ? todoPage() : projPage());
 }
 /* the project stages, without the old Flow title (search sits in the Lists header) */
-const projPage = () => vFlow(flowStage()).replace(/^<div class="ftop">[\s\S]*?<\/div>/, '');
+/* projects are one list: no stages. Search reuses the old Flow search results */
+function projPage() {
+  const q = (ui.pq || '').trim();
+  if (q) return vFlow('doing').replace(/^<div class="ftop">[\s\S]*?<\/div>/, '');
+  const srch = ui.psearch ? `<input type="search" class="search" placeholder="Search projects, tasks and ideas" value="" data-pq autocomplete="off">` : '';
+  const all = live('projects').sort(byOrder);
+  return srch + (all.length ? `<div data-sort="proj|all">${all.map(slot).join('')}</div>` : '<p class="empty">No projects yet.</p>') + `<button class="addl" data-act="new-project"><b>+</b>New project</button>`;
+}
 function todoPage() {
   const all = projSteps(LIFE), o = all.filter(s => !s.done), t = today(), wk = addDays(t, 7), show = ui.showDone[LIFE];
   const g = [['LATE', o.filter(isLate).sort(byDue), 1], ['TODAY', o.filter(s => s.due === t).sort(byDue)], ['THIS WEEK', o.filter(s => s.due > t && s.due < wk).sort(byDue)], ['LATER', o.filter(s => s.due >= wk).sort(byDue)], ['ANYTIME', o.filter(s => !s.due)]];
@@ -864,7 +871,7 @@ function todoPage() {
 }
 /* an idea row: tap to open it, Sort to turn it into a to-do, a task in a project, or a new project */
 function ideaStepRow(s) {
-  const op = ui.sortId === s.id, ps = live('projects').filter(p => p.status !== 'done').sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
+  const op = ui.sortId === s.id, ps = live('projects').sort((a, b) => byOrder(a, b));
   return `<li class="task idea-s${s.done ? ' done' : ''}" data-id="${s.id}"${s.done ? '' : ` data-rid="${s.id}"`} data-sdel="step|${s.id}" data-pin="steps|${s.id}"><i class="idot" aria-hidden="true"></i><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled idea')}${s.home ? '<i class="pinm" title="Pinned to Home"></i>' : ''}</span>${s.notes ? '<small>Notes</small>' : ''}</button>${s.done ? '' : `<button type="button" class="sortb${op ? ' on' : ''}" data-act="sort" data-id="${s.id}" aria-expanded="${op}">${op ? 'Close' : 'Sort'}</button>${GRIP}`}</li>`
     + (op ? `<li class="sortp">${ui.sortP ? `<span>Task in which project</span><div>${ps.map(p => `<button type="button" data-act="sort-task" data-id="${s.id}" data-p="${p.id}"><i style="background:${esc(pColor(p))}"></i>${esc(p.name || 'Untitled')}</button>`).join('') || '<em>No projects yet</em>'}</div>` : `<span>Sort into</span><div><button type="button" data-act="sort-todo" data-id="${s.id}">To-do</button><button type="button" data-act="sort-pick" data-id="${s.id}">Task in a project</button><button type="button" data-act="step-next" data-id="${s.id}">New project</button></div>`}</li>` : '');
 }
@@ -923,7 +930,9 @@ function decodeIn(root) {
   for (const el of root.querySelectorAll('.cx-dec, .lhd h1, .hx-t, #view > .ch h1, .gy-h1')) {
     if (el.children.length) continue;
     const fin = el.textContent; let t = 0;
-    const id = setInterval(() => { t++; if (!el.isConnected) return clearInterval(id); el.textContent = [...fin].map((c, i) => c === ' ' || i < t / 1.6 ? c : CH[Math.floor(Math.random() * CH.length)]).join(''); if (t / 1.6 > fin.length) { clearInterval(id); el.textContent = fin; } }, 28);
+    el.style.height = el.offsetHeight + 'px'; el.style.overflow = 'hidden'; el.style.whiteSpace = 'nowrap';
+    const done = () => { el.textContent = fin; el.style.height = el.style.overflow = el.style.whiteSpace = ''; };
+    const id = setInterval(() => { t++; if (!el.isConnected) return clearInterval(id); el.textContent = [...fin].map((c, i) => c === ' ' || i < t / 1.6 ? c : CH[Math.floor(Math.random() * CH.length)]).join(''); if (t / 1.6 > fin.length) { clearInterval(id); done(); } }, 28);
   }
 }
 const upDay = d => dayDiff(d) === 1 ? 'Tmrw' : `${WDAY[parseDay(d).getDay()].slice(0, 3)} ${parseDay(d).getDate()}`;
@@ -957,8 +966,8 @@ function slot(p) {
 }
 function waitRow(p, to) {
   const st = projSteps(p.id), open = st.filter(s => !s.done).length;
-  const sub = p.status === 'done' ? (st.length ? plural(st.length, 'task') : '') : open ? plural(open, 'task') : 'No tasks yet';
-  return `<div class="wait" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${esc(pColor(p))}"><a href="#p/${p.id}">${stDot(PDOT[p.status], p.status === 'someday' ? '' : pColor(p))}<span>${esc(p.name || 'Untitled')}</span><small>${sub}</small></a>${to ? `<button class="up" data-act="p-move" data-id="${p.id}" data-v="${to}" aria-label="Move to ${FL[to]}">${icon('up')}</button>` : ''}${GRIP}</div>`;
+  const sub = open ? plural(open, 'task') : st.length ? 'All done' : 'No tasks yet';
+  return `<div class="wait" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${esc(pColor(p))}"><a href="#p/${p.id}"><i class="pmk"></i><span>${esc(p.name || 'Untitled')}</span><small>${sub}</small></a>${to ? `<button class="up" data-act="p-move" data-id="${p.id}" data-v="${to}" aria-label="Move to ${FL[to]}">${icon('up')}</button>` : ''}${GRIP}</div>`;
 }
 function vFlow(stage) {
   const q = (ui.pq || '').trim().toLowerCase(), ps = live('projects');
@@ -1139,7 +1148,7 @@ function vProject({ id }) {
   ${inbox ? '<h1 class="ptitle">Inbox</h1><p class="psub">To-dos that are not part of a project.</p>' : `<div class="pt"><button type="button" class="pmark${cpOpen === id ? ' on' : ''}" data-act="p-mark" data-id="${id}" style="--c:${esc(c)}" aria-label="Project color" aria-expanded="${cpOpen === id}"></button><input id="p-name" class="ptitle" type="text" value="${esc(p.name)}" placeholder="Untitled" data-bind="projects|${id}|name" aria-label="Project name" autocomplete="off"></div>
   ${cpOpen === id ? colorRow(p) : ''}
   ${links ? `<div class="links">${links}</div>` : ''}
-  <div class="mini" role="group" aria-label="Stage">${[['someday', ''], ['next', 'next'], ['doing', 'now'], ['done', 'done']].map(([k, d]) => `<button class="${p.status === k ? 'on' : ''}" data-act="p-move" data-id="${id}" data-v="${k}"${p.status === k ? ' aria-pressed="true"' : ''}>${stDot(d)}${FL[k]}</button>`).join('')}</div>`}
+  `}
   ${sortHead(`TO DO<span>${open.length || ''}</span>`, 'step|' + id, true)}
   <ul class="tasks" data-steps="${id}" data-sort="step|${id}" style="--c:${esc(c || 'var(--ink)')}">${open.map(s => taskRow(s)).join('')}</ul>
   <form class="line-add" data-form="step" data-id="${id}"><span aria-hidden="true">+</span><input type="text" name="t" placeholder="Add a task" autocomplete="off"></form>
@@ -1178,11 +1187,10 @@ function renderSheet() {
     const p = get('projects', id); if (!p) return closeSheet();
     const b = f => `data-bind="projects|${id}|${f}"`;
     el.innerHTML = `<div class="grab"></div><h3>Project details</h3>
-    <label class="fld"><span>Group</span><select ${b('status')}>${opts(STATUSES, p.status)}</select></label>
     <label class="fld"><span>Area</span><input type="text" list="areas" ${b('area')} value="${esc(p.area)}" placeholder="Optional"><datalist id="areas">${allAreas().map(a => `<option value="${esc(a)}">`).join('')}</datalist></label>
     <div class="fld"><span>Links</span><button class="txt" data-act="add-link" data-id="${id}">Add a link</button></div>
     <div class="fld"><span>Home</span><button class="txt" data-act="home-pin" data-c="projects" data-id="${id}">${p.home ? 'Pinned · unpin' : 'Pin to Home'}</button></div>
-    <div class="fld"><span>Top of list</span><button class="txt" data-act="pin" data-id="${id}">${p.pinned ? 'Yes, unpin' : 'No, keep it at the top'}</button></div>
+    <div class="fld"><span>Top of list</span><button class="txt" data-act="pin" data-id="${id}">${p.pinned ? 'On · turn off' : 'Off · put it first'}</button></div>
     ${(p.links || []).length ? `<div class="fld top"><span>Links</span><ul class="plain">${p.links.map((l, i) => `<li><span class="grow">${esc(l.t || hostOf(l.u))}</span><button class="ibtn sm" data-act="del-link" data-id="${id}" data-i="${i}" aria-label="Remove link">✕</button></li>`).join('')}</ul></div>` : ''}
     <textarea class="sh-notes ta" rows="2" ${b('notes')} placeholder="Notes about the project" aria-label="Project notes">${esc(p.notes)}</textarea>
     <div class="sh-acts"><button class="txt danger" data-act="del-project" data-id="${id}">Delete project</button><button class="txt" data-act="dup" data-id="${id}">Duplicate</button></div>`;
@@ -1218,7 +1226,6 @@ function renderSheet() {
       <div class="idea-rec"><button type="button" class="go" data-act="rec-from-sheet" aria-label="Record an idea">${icon('mic')}</button><span>Or say it out loud</span></div>
       <div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`)}
     ${pane('project', `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
-      <label class="fld"><span>Group</span><select name="s">${opts(STATUSES.slice(0, 3), 'next')}</select></label>
       <textarea class="fillta" name="f" placeholder="First tasks, one per line" aria-label="First tasks, one per line"></textarea>
       <div class="sh-acts"><span></span><button class="txt strong">Create</button></div></form>`)}
     </div>`;
@@ -1265,7 +1272,7 @@ function eventForm(o, preset) {
 const nowClock = () => { const d = new Date(), h23 = /h2[34]/.test(new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hourCycle || ''); return h23 ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
 const nextHalfHour = () => { const d = new Date(); return m2hm(Math.min(Math.ceil((d.getHours() * 60 + d.getMinutes() + 1) / 30) * 30, 23 * 60)); };
 function listOpts(sel) {
-  const ps = live('projects').filter(p => p.status !== 'done' || p.id === sel).sort((a, b) => STATUSES.findIndex(x => x[0] === a.status) - STATUSES.findIndex(x => x[0] === b.status) || byOrder(a, b));
+  const ps = live('projects').sort((a, b) => byOrder(a, b));
   return opts([[LIFE, 'To-dos'], [INBOX, 'Ideas'], ...ps.map(p => [p.id, p.name || 'Untitled'])], sel || LIFE);
 }
 /* ---------- settings, phone first ---------- */
@@ -2356,6 +2363,22 @@ function swPinMark(row) {
   b.textContent = on ? 'Unpin' : 'Pin to Home'; return b;
 }
 const SWP = 76;
+/* the same swipe with two fingers on a Mac trackpad (or a sideways mouse wheel) */
+let wsw = null;
+document.addEventListener('wheel', e => {
+  if (!wsw && Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+  const row = wsw ? wsw.row : e.target.closest('[data-pin]'); if (!row) return;
+  e.preventDefault();
+  if (!wsw) { wsw = { row, x: 0 }; swPinMark(row); row.classList.add('sw-drag'); }
+  wsw.x = Math.max(0, Math.min(SWP + 34, wsw.x - e.deltaX));
+  row.style.transform = `translateX(${wsw.x.toFixed(1)}px)`; row.classList.toggle('sw-arm', wsw.x >= SWP);
+  clearTimeout(wsw.t);
+  wsw.t = setTimeout(() => {
+    const w = wsw; wsw = null; w.row.classList.remove('sw-drag', 'sw-arm'); swClose(w.row);
+    w.row.dataset.swiped = '1'; setTimeout(() => { delete w.row.dataset.swiped; }, 350);
+    if (w.x >= SWP) { const [c, id] = w.row.dataset.pin.split('|'); setTimeout(() => pinToggle(c, id), 200); }
+  }, 140);
+}, { passive: false });
 function swDelBtn(row) {
   let b = row.querySelector(':scope > .swdel');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'swdel'; b.textContent = 'Delete'; b.dataset.act = 'swipe-del'; row.appendChild(b); }
