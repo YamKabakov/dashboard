@@ -1602,8 +1602,8 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .idea-rec .go{border-radius:0;background:none;border:1px solid var(--line2);color:#7fd3ee}
 .idea-rec span{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 /* gym: the week plan button is a mono label */
-.g-plan{display:flex;align-items:center;height:40px;padding:0 12px;border:1px solid var(--line2);font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);text-decoration:none;white-space:nowrap}
-.g-plan:active{border-color:var(--acc);color:var(--acc)}
+.g-planb{display:flex;align-items:center;height:40px;padding:0 12px;border:1px solid var(--line2);font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.g-planb:active{border-color:var(--acc);color:var(--acc)}
 /* calendar month: plain day numbers, dots, gold corners on the picked day */
 .mx2 .mgrid{border:0!important;row-gap:2px}
 .mx2 .mc{height:50px!important;border:0!important;background:none!important;padding-top:6px!important;box-shadow:none!important}
@@ -1690,3 +1690,10 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .csw{width:34px!important;height:34px!important;border-radius:0!important;background:color-mix(in srgb,var(--sw) 14%,transparent)!important;border:1px solid var(--sw)!important;box-shadow:none!important}
 .csw.on{outline:1px solid var(--sw);outline-offset:3px;background:color-mix(in srgb,var(--sw) 34%,transparent)!important}
 .g-mp .g-fb{justify-content:center!important;gap:28px}
+/* selected day: the brackets hug the number, not the cell */
+.mx2 .mc.sday::before,.mx2 .mc.sday::after{content:none!important}
+.mx2 .mc .dn{position:relative;padding:0 7px!important}
+.mx2 .mc.sday .dn::before,.mx2 .mc.sday .dn::after{content:'';position:absolute;width:6px;height:6px;border-color:var(--acc);border-style:solid}
+.mx2 .mc.sday .dn::before{left:0;top:-1px;border-width:1.5px 0 0 1.5px}
+.mx2 .mc.sday .dn::after{right:0;bottom:-1px;border-width:0 1.5px 1.5px 0}
+.idea-rec-w .rec{border-top:1px solid var(--line);border-bottom:0;padding:4px 0}

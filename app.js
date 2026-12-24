@@ -224,14 +224,14 @@ const aDrop = id => aStore('readwrite', s => s.delete(id)).catch(() => {});
 const audioPath = it => '/api/' + it.audio;
 
 /* recording */
-let rec = null;
+let rec = null, recSheet = false;
 async function recStart() {
   if (rec) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This browser can\'t record audio');
   rec = { starting: true };
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { rec = null; renderRec(); return toast(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings' : 'Could not start the microphone'); }
+  catch (e) { rec = null; recSheet = false; renderRec(); return toast(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings' : 'Could not start the microphone'); }
   const type = REC_TYPES.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
   let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch { mr = new MediaRecorder(stream); }
   rec = { mr, stream, chunks: [], t0: now(), lv: [], peak: 0 };
@@ -254,12 +254,13 @@ function recTick() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
 function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEach(t => t.stop()); } catch {} try { rec.ac && rec.ac.close(); } catch {} }
-function recCancel() { if (!rec || !rec.mr) return; const r = rec; r.mr.onstop = null; try { r.mr.stop(); } catch {} recEnd(); rec = null; renderRec(); }
+function recCancel() { if (!rec || !rec.mr) return; const r = rec; recSheet = false; r.mr.onstop = null; try { r.mr.stop(); } catch {} recEnd(); rec = null; renderRec(); }
 function recStop(silent) {
   if (!rec || !rec.mr) return;
   const r = rec;
   r.mr.onstop = async () => {
     recEnd(); rec = null;
+    if (recSheet) { recSheet = false; closeSheet(); }
     const dur = Math.max(1, Math.round((now() - r.t0) / 1000)), type = (r.mr.mimeType || r.chunks[0]?.type || 'audio/mp4').split(';')[0];
     const blob = new Blob(r.chunks, { type });
     if (!blob.size) { renderRec(); return toast('Nothing was recorded'); }
@@ -273,14 +274,19 @@ function recStop(silent) {
   r.mr.stop();
 }
 /* the recorder's look lives in the view; these keep its timer and live waveform moving */
-function renderRec() { renderView(); }
+function renderRec() {
+  renderView();
+  const w = $('#sheet .idea-rec-w'); if (w) w.innerHTML = rec ? recLine() : ideaMic();
+}
+const ideaMic = () => `<div class="idea-rec"><button type="button" class="go" data-act="rec-from-sheet" aria-label="Record an idea">${icon('mic')}</button><span>Or say it out loud</span></div>`;
 function paintRec() {
   if (!rec || !rec.mr) return;
-  const el = $('.rec'); if (!el) return;
-  const t = el.querySelector('.tm'); if (t) t.textContent = fmtClock((now() - rec.t0) / 1000);
-  const w = el.querySelector('.wave'); if (!w) return;
-  const n = w.childElementCount || 0, h = w.clientHeight || 26, lv = rec.lv.slice(-n);
-  [...w.children].forEach((x, k) => { const v = lv[k - (n - lv.length)]; x.style.height = (v == null ? 3 : 3 + v * (h - 3)).toFixed(1) + 'px'; });
+  document.querySelectorAll('.rec').forEach(el => {
+    const t = el.querySelector('.tm'); if (t) t.textContent = fmtClock((now() - rec.t0) / 1000);
+    const w = el.querySelector('.wave'); if (!w) return;
+    const n = w.childElementCount || 0, h = w.clientHeight || 26, lv = rec.lv.slice(-n);
+    [...w.children].forEach((x, k) => { const v = lv[k - (n - lv.length)]; x.style.height = (v == null ? 3 : 3 + v * (h - 3)).toFixed(1) + 'px'; });
+  });
 }
 /* 32 bars, each a digit 1 to 9, so the waveform travels with the idea in data.json */
 function waveOf(lv) {
@@ -1186,7 +1192,7 @@ function showAddKind() {
   setTimeout(() => { const f = $('#sheet .kpane.on [data-autofocus]'); if (f) f.focus(); }, 0);
 }
 function openSheet(kind, id) { sheet = { kind, id }; renderSheet(); $('#sheet-wrap').hidden = false; document.body.classList.add('sheet-on'); setTimeout(() => { const f = $('#sheet .kpane.on [data-autofocus]') || $('#sheet [data-autofocus]'); if (f) f.focus(); }, 30); }
-function closeSheet() { if (!sheet) return; sheet = null; addPreset = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); renderView(); renderSide(); }
+function closeSheet() { if (!sheet) return; if (recSheet && rec && rec.mr) { recSheet = false; recStop(); } sheet = null; addPreset = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); renderView(); renderSide(); }
 function renderSheet() {
   if (!sheet) return;
   const el = $('#sheet'), { kind, id } = sheet;
@@ -1242,7 +1248,7 @@ function renderSheet() {
       <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`)}
     ${pane('event', eventForm(null, addPreset || { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' }).replace('class="sh-notes ta" rows="2"', 'class="fillta"'))}
     ${pane('idea', `<form class="sh-form" data-form="qa-idea"><textarea name="t" class="fillta big1" placeholder="The idea" aria-label="The idea" data-autofocus required></textarea>
-      <div class="idea-rec"><button type="button" class="go" data-act="rec-from-sheet" aria-label="Record an idea">${icon('mic')}</button><span>Or say it out loud</span></div>
+      <div class="idea-rec-w">${rec && recSheet ? recLine() : ideaMic()}</div>
       <div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`)}
     ${pane('project', `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
       <textarea class="fillta" name="f" placeholder="First tasks, one per line" aria-label="First tasks, one per line"></textarea>
@@ -1961,7 +1967,7 @@ function vGymHome() {
   const go = cur ? `<a class="g-btn" href="#gym/w/${cur.id}">Back to your workout</a>` : `<button class="g-btn" data-act="gy-go" data-rid="${first ? first.id : 'custom'}">${first ? 'Start ' + esc(first.name || 'workout') : 'Start a custom workout'}</button>`;
   const wc = weekCount();
   return `<div class="gym gy-main g-home">
-  <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym')}<div class="hright"><a class="g-plan" href="#gym/plan" aria-label="Plan your week">Plan · W${pad(isoWeek(new Date()))}</a></div></div>
+  <div class="head gy-head">${tsw([['gym', 'Gym'], ['gym/data', 'Data']], 'gym')}<div class="hright"><a class="g-planb" href="#gym/plan" aria-label="Plan your week">Plan · W${pad(isoWeek(new Date()))}</a></div></div>
   ${now_}${missLine}
   <div class="g-car" data-car>${cards}</div>
   <div class="g-dots" data-cardots>${Array.from({ length: total }, (_, i) => `<i class="${i === gyCarI ? 'on' : ''}" data-i="${i}"></i>`).join('')}</div>
@@ -2288,7 +2294,7 @@ document.addEventListener('click', e => {
     case 'play-idea': togglePlay(id); break;
     case 'swipe-del': swipeDelete(a.closest('[data-sdel]')); break;
     case 'rec-start': recStart(); break;
-    case 'rec-from-sheet': recStart(); closeSheet(); if (route().v !== 'ideas' && route().v !== 'home') go('#ideas'); break;
+    case 'rec-from-sheet': recSheet = true; recStart(); break;
     case 'tin-clear': { const t = a.parentElement, i = t.querySelector('input'); i.value = ''; t.classList.remove('has'); break; }
     case 'rec-stop': recStop(); break;
     case 'rec-cancel': recCancel(); break;
