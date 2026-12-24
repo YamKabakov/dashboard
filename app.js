@@ -2100,7 +2100,7 @@ function vGymData() {
   <p class="g-dt">${plural(mg.n, 'workout')} · ${plural(mg.seals, 'week')} sealed · ${plural(mg.recs, 'record')}</p>
   <div class="g-mg">${mg.grid}</div>
   <div class="g-lg"><span>${stamp('ink', 14)}Workout</span><span>${stamp('red', 14)}Record</span><span>${stamp('silver', 14)}Beat last</span><span>${stamp('gold', 14)}Sealed</span><span><i></i>Missed</span></div></section>
-  <a class="g-bookl" href="#gym/book"><span class="g-bkst">${['gold', 'silver', 'red', 'ink'].map((k, i) => stamp(k, 34, [-8, 5, -4, 7][i])).join('')}</span><span class="t"><b>Stamp book</b><span>${plural(hist.length, 'stamp')} · ${counts.gold} gold${counts.holo ? ` · ${counts.holo} holo` : ''}</span></span>${icon('chev')}</a>
+  <a class="g-bookl" href="#gym/book"><span class="g-bkst">${['gold', 'silver', 'red', 'ink'].map((k, i) => stamp(k, 34, [-8, 5, -4, 7][i])).join('')}</span><span class="t"><b>Stamp book</b><span>${plural(hist.length, 'stamp')}</span></span>${icon('chev')}</a>
   <section class="gy-prog"><h2 class="lbl">Progress</h2>${prog}</section>
   <button class="sect fold gy-hfold" data-act="gy-hist" aria-expanded="${open}"><span><b>History</b> ${hist.length ? plural(hist.length, 'workout') : ''}</span><span>${open ? 'Hide' : 'Show'}</span></button>
   ${open ? `<div class="gy-hl">${historyBlock(hist)}</div>` : ''}
