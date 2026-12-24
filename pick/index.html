@@ -105,7 +105,7 @@ svg{display:block}
 .bfig .mk text{font:3.3px 'JetBrains Mono';letter-spacing:.25px}.bfig .mk.g text{fill:#f5b83d}.bfig .mk.c text{fill:#7fd3ee}
 .exs{display:flex;border:1px solid var(--line);margin-bottom:10px}.exs button{flex:1;padding:8px 0;font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border-right:1px solid var(--line)}.exs button:last-child{border-right:0}.exs button.on{color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
 .fig{flex-direction:column;align-items:stretch}.fig .fb{justify-content:center}
-.ml div{height:21px;font-size:12.5px}
+.ml div{height:29px;font-size:13px}
 .gcard{display:grid;grid-template-columns:1fr 190px;border:1px solid var(--line2);padding:12px 6px 12px 16px;align-items:start}
 .gcard b{display:block;font:700 24px var(--wide);font-stretch:125%;text-transform:uppercase}.gcard span{font:500 10px var(--mono);color:var(--ink2);letter-spacing:.08em}
 .gf{display:grid;grid-template-columns:1fr 1fr}.gf .bfig .gt,.gf .bfig .mk text,.gf .bfig .ld,.gf .bfig .gl{display:none}
@@ -272,9 +272,9 @@ function bodyFig(side,lv){
     g+=`<path d="${d}" class="${st}"/>`;
     if(l&&!seen[m]){seen[m]=1;const [x,y]=cen(d);marks+=`<g class="mk ${l===2?'g':'c'}"><polyline points="${x},${y} 24,${y} 18,${y}" class="ld"/><rect x="${x-1.9}" y="${y-1.9}" width="3.8" height="3.8" transform="rotate(45 ${x} ${y})"/><text x="15" y="${y+1.3}" text-anchor="end">${MLIST.find(q=>q[0]===m)[1].toUpperCase()}</text></g>`}
   }
-  const grid=[...Array(13)].map((_,i)=>`<line x1="-30" x2="140" y1="${4+i*20}" y2="${4+i*20}" class="gl"/><text x="${128}" y="${4+i*20-1}" class="gt">${String(i*20).padStart(3,'0')}</text>`).join('')+`<line x1="70" x2="70" y1="0" y2="256" class="gc"/>`;
+  const grid=[...Array(13)].map((_,i)=>`<line x1="-30" x2="140" y1="${4+i*20}" y2="${4+i*20}" class="gl"/><text x="131" y="${4+i*20-1}" class="gt" text-anchor="end">${String(i*20).padStart(3,'0')}</text>`).join('')+`<line x1="70" x2="70" y1="0" y2="256" class="gc"/>`;
   return `<svg viewBox="-34 0 166 256" class="bfig"><defs><pattern id="hg" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.2" stroke="#f5b83d" stroke-width=".7"/></pattern><pattern id="hc" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="2.6" stroke="#7fd3ee" stroke-width=".55"/></pattern></defs>
-  ${grid}<path d="${GEO.sil}" class="sil"/><g>${g}</g><g transform="matrix(-1 0 0 1 140 0)">${g}</g><g class="hdg">${HEAD[side]}</g><path d="${GEO.sil}" class="sol"/>${marks}
+  ${grid}<g transform="matrix(1.1 0 0 1 -7 0)"><path d="${GEO.sil}" class="sil"/><g>${g}</g><g transform="matrix(-1 0 0 1 140 0)">${g}</g><g class="hdg" transform="matrix(.91 0 0 1 6.3 0)">${HEAD[side]}</g><path d="${GEO.sil}" class="sol"/>${marks}</g>
   <text x="-32" y="252" class="gt">${side==='f'?'VIEW A · ANTERIOR':'VIEW B · POSTERIOR'}</text></svg>`;
 }
 function renderBody(){
