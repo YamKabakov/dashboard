@@ -106,7 +106,7 @@ function progress(pid) { const s = projSteps(pid); const done = s.filter(x => x.
 const nextStep = pid => projSteps(pid).find(s => !s.done);
 const pColor = p => OLD_COLORS[String(p.color).toLowerCase()] || p.color || COLORS[[...(p.id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const initial = p => { const n = (p.name || '?').trim(); const ch = [...n][0] || '?'; return /\p{L}|\p{N}/u.test(ch) ? ch.toUpperCase() : ch; };
-const av = (p, cls = '') => `<span class="av ${cls}" style="background:${esc(pColor(p))}" aria-hidden="true">${esc(initial(p))}</span>`;
+const av = (p, cls = '') => `<span class="av ${cls}" style="background:${pTone(p)}" aria-hidden="true">${esc(initial(p))}</span>`;
 const byOrder = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0) || (a.name || '').localeCompare(b.name || '');
 const allAreas = () => [...new Set([...AREAS, ...live('projects').map(p => p.area).filter(Boolean)])];
 const allTags = () => [...new Set(live('projects').flatMap(p => p.tags || []))].sort();
@@ -775,11 +775,11 @@ function prow(p) {
 function taskRow(s, showProject, o = {}) {
   const p = showProject && s.project !== INBOX && s.project !== LIFE ? get('projects', s.project) : null;
   const sub = [];
-  if (p) sub.push(`<i style="background:${esc(pColor(p))}"></i>${esc(p.name || 'Untitled')}`);
+  if (p) sub.push(`<i style="background:${pTone(p)}"></i>${esc(p.name || 'Untitled')}`);
   if (s.notes) sub.push('Notes');
   if (safeUrl(s.link)) sub.push('Link');
   const tm = s.due ? (isLate(s) ? lateTxt(s) : dueLabel(s.due, s.time)) : '';
-  return `<li class="task${s.done ? ' done' : ''}${o.cur ? ' cur' : ''}" data-id="${s.id}"${showProject || s.done ? '' : ` data-rid="${s.id}"`} data-sdel="step|${s.id}" data-pin="steps|${s.id}"${p ? ` style="--c:${esc(pColor(p))}"` : ''}><input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}${s.home ? '<i class="pinm" title="Pinned to Home"></i>' : ''}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${tm ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(tm)}</span>` : ''}${showProject || s.done ? '' : GRIP}</li>`;
+  return `<li class="task${s.done ? ' done' : ''}${o.cur ? ' cur' : ''}" data-id="${s.id}"${showProject || s.done ? '' : ` data-rid="${s.id}"`} data-sdel="step|${s.id}" data-pin="steps|${s.id}"${p ? ` style="--c:${pTone(p)}"` : ''}><input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}"${s.done ? ' checked' : ''} aria-label="Done"><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled task')}${s.home ? '<i class="pinm" title="Pinned to Home"></i>' : ''}</span>${sub.length ? `<small>${sub.join(' · ')}</small>` : ''}</button>${tm ? `<span class="due${isLate(s) ? ' late' : ''}">${esc(tm)}</span>` : ''}${showProject || s.done ? '' : GRIP}</li>`;
 }
 const linkIcon = u => /github\.com/.test(u) ? 'gh' : /drive\.google\.com|dropbox\.com|onedrive|sharepoint/.test(u) ? 'folder' : 'link';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -881,7 +881,7 @@ function todoPage() {
 function ideaStepRow(s) {
   const op = ui.sortId === s.id, ps = live('projects').sort((a, b) => byOrder(a, b));
   return `<li class="task idea-s${s.done ? ' done' : ''}" data-id="${s.id}"${s.done ? '' : ` data-rid="${s.id}"`} data-sdel="step|${s.id}" data-pin="steps|${s.id}"><i class="idot" aria-hidden="true"></i><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled idea')}${s.home ? '<i class="pinm" title="Pinned to Home"></i>' : ''}</span>${s.notes ? '<small>Notes</small>' : ''}</button>${s.done ? '' : `<button type="button" class="sortb${op ? ' on' : ''}" data-act="sort" data-id="${s.id}" aria-expanded="${op}">${op ? 'Close' : 'Sort'}</button>${GRIP}`}</li>`
-    + (op ? `<li class="sortp">${ui.sortP ? `<span>Task in which project</span><div>${ps.map(p => `<button type="button" data-act="sort-task" data-id="${s.id}" data-p="${p.id}"><i style="background:${esc(pColor(p))}"></i>${esc(p.name || 'Untitled')}</button>`).join('') || '<em>No projects yet</em>'}</div>` : `<span>Sort into</span><div><button type="button" data-act="sort-todo" data-id="${s.id}">To-do</button><button type="button" data-act="sort-pick" data-id="${s.id}">Task in a project</button><button type="button" data-act="step-next" data-id="${s.id}">New project</button></div>`}</li>` : '');
+    + (op ? `<li class="sortp">${ui.sortP ? `<span>Task in which project</span><div>${ps.map(p => `<button type="button" data-act="sort-task" data-id="${s.id}" data-p="${p.id}"><i style="background:${pTone(p)}"></i>${esc(p.name || 'Untitled')}</button>`).join('') || '<em>No projects yet</em>'}</div>` : `<span>Sort into</span><div><button type="button" data-act="sort-todo" data-id="${s.id}">To-do</button><button type="button" data-act="sort-pick" data-id="${s.id}">Task in a project</button><button type="button" data-act="step-next" data-id="${s.id}">New project</button></div>`}</li>` : '');
 }
 function moveStep(id, pid) {
   const s = D.steps[id]; if (!s) return;
@@ -979,7 +979,7 @@ function slot(p) {
 function waitRow(p, to) {
   const st = projSteps(p.id), open = st.filter(s => !s.done).length;
   const sub = open ? plural(open, 'task') : st.length ? 'All done' : 'No tasks yet';
-  return `<div class="wait" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${esc(pColor(p))}"><a href="#p/${p.id}"><i class="pmk"></i><span>${esc(p.name || 'Untitled')}</span><small>${sub}</small></a>${to ? `<button class="up" data-act="p-move" data-id="${p.id}" data-v="${to}" aria-label="Move to ${FL[to]}">${icon('up')}</button>` : ''}${GRIP}</div>`;
+  return `<div class="wait" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${pTone(p)}"><a href="#p/${p.id}"><i class="pmk"></i><span>${esc(p.name || 'Untitled')}</span><small>${sub}</small></a>${to ? `<button class="up" data-act="p-move" data-id="${p.id}" data-v="${to}" aria-label="Move to ${FL[to]}">${icon('up')}</button>` : ''}${GRIP}</div>`;
 }
 function vFlow(stage) {
   const q = (ui.pq || '').trim().toLowerCase(), ps = live('projects');
