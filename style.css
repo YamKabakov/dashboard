@@ -1508,3 +1508,8 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .hx-stat>div+div::before,.hx-stat>div+div::after{content:'';position:absolute;left:-5px;width:9px;height:9px;pointer-events:none;opacity:.75;
   background:linear-gradient(var(--ink2),var(--ink2)) center/1px 9px no-repeat,linear-gradient(var(--ink2),var(--ink2)) center/9px 1px no-repeat}
 .hx-stat>div+div::before{top:-5px}.hx-stat>div+div::after{bottom:-5px}
+/* desktop sidebar */
+#side .brand{font:700 15px var(--wide);font-stretch:125%;text-transform:uppercase;letter-spacing:.02em}
+#side .grp-h{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+#side .folder .muted.small{font-family:var(--mono);font-size:11px}
+#side input[type=search],#side .search{background:none;box-shadow:inset 0 0 0 1px var(--line2);font-family:var(--mono);font-size:12px}
