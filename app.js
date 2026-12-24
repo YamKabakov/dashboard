@@ -15,6 +15,7 @@ const AREAS = ['Build', 'Content', 'Startup', 'Career', 'School', 'Personal'];
 /* project colors: 12 calm tones that sit quietly on white */
 const COLORS = ['#5b7bb5', '#3e5c8a', '#3e8e8a', '#6f9a6a', '#8f8a45', '#c19a3e', '#c7744d', '#b85450', '#c06c8a', '#8a5c9e', '#8b85c9', '#7d7a74'];
 /* projects made before the calm set keep a bright color in their data; show its calm match until a new one is picked */
+const TONES = ['#7fd3ee', '#f5b83d', '#4fd1b5', '#bfe9f5', '#ff9f43', '#8aa4b3'];
 const OLD_COLORS = { '#2f6feb': '#5b7bb5', '#0b9aa5': '#3e8e8a', '#1f9d55': '#6f9a6a', '#c99700': '#c19a3e', '#e8710a': '#c7744d', '#d93025': '#b85450', '#d63384': '#c06c8a', '#7c4dff': '#8a5c9e', '#6b7280': '#7d7a74' };
 const DAY = 864e5;
 const TOMB_DAYS = 30;
@@ -963,12 +964,11 @@ function flowHead(stage, q) {
 /* a project's code: the first letters of its first two words, or its first two letters */
 const pCode = p => { const w = String(p.name || 'Untitled').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || 'XX').slice(0, 2)) || 'XX').toUpperCase(); };
 /* project tones: six that belong to the theme, picked from the project's own color so it stays the same */
-const TONES = ['#7fd3ee', '#f5b83d', '#4fd1b5', '#bfe9f5', '#ff9f43', '#8aa4b3'];
-const pTone = p => { const c = String(pColor(p)).toLowerCase(), i = COLORS.indexOf(c); return TONES[(i >= 0 ? i : [...(p.id || 'x')].reduce((a, ch) => a + ch.charCodeAt(0), 0)) % TONES.length]; };
+const pTone = p => { const c = String(pColor(p)).toLowerCase(); if (TONES.includes(c)) return c; const i = COLORS.indexOf(c); return TONES[(i >= 0 ? i : [...(p.id || 'x')].reduce((a, ch) => a + ch.charCodeAt(0), 0)) % TONES.length]; };
 function slot(p) {
   const st = projSteps(p.id), done = st.filter(s => s.done).length, cur = st.find(s => !s.done);
   const due = cur && cur.due ? `<time${isLate(cur) ? ' class="late"' : ''}>${esc(isLate(cur) ? lateTxt(cur) : dueLabel(cur.due, cur.time))}</time>` : '';
-  return `<a class="slot ctile" href="#p/${p.id}" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${pTone(p)}"><span class="cd">${esc(pCode(p))}</span><span class="nm"><b>${esc(p.name || 'Untitled')}</b><span class="nx">${cur ? `<span>${esc(cur.text || 'Untitled task')}</span>${due}` : `<span class="mu">${st.length ? 'All tasks done' : 'No tasks yet'}</span>`}</span></span><span class="ct">${st.length ? `<b>${done}<i>/${st.length}</i></b><s><u style="width:${(done / st.length * 100).toFixed(1)}%"></u></s>` : ''}</span>${GRIP}</a>`;
+  return `<a class="slot ctile" href="#p/${p.id}" data-rid="${p.id}" data-pin="projects|${p.id}" style="--c:${pTone(p)}"><span class="cd">${esc(pCode(p))}</span><span class="nm"><b>${esc(p.name || 'Untitled')}</b><span class="nx">${cur ? `<span>${esc(cur.text || 'Untitled task')}</span>${due}` : `<span class="mu">${st.length ? 'All tasks done' : 'No tasks yet'}</span>`}</span></span><span class="ct">${st.length ? `<b>${done}<i>/${st.length}</i></b>` : ''}</span>${GRIP}</a>`;
 }
 function waitRow(p, to) {
   const st = projSteps(p.id), open = st.filter(s => !s.done).length;
@@ -1028,17 +1028,15 @@ function agendaRows(d) {
 const hm24 = ms => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const durTxt = ms => { const m = Math.round(ms / 60e3); return m >= 120 && m % 60 === 0 ? `${m / 60}H` : `${m}M`; };
 function dayLog(d) {
-  const ev = occsOn(d), tasks = tasksDue(d), t = today(), nowMs = now();
-  const allDay = ev.filter(o => o.allDay || o.d0 < d), timed = ev.filter(o => !o.allDay && o.d0 >= d);
-  const items = timed.map(o => ({ at: o.s, h: `<div class="swrow"${o.ro ? '' : ` data-sdel="event|${esc(o.key)}"`}><button class="lr${d === t && o.e < nowMs ? ' past' : ''}" data-act="open-event" data-k="${esc(o.key)}"><span class="t">${hm24(o.s)}</span><span class="n"><b>${esc(o.title)}</b>${o.place ? `<small>${esc(o.place)}</small>` : ''}</span><span class="du">${durTxt(o.e - o.s)}</span></button></div>` }))
-    .concat(tasks.map(s => { const at = s.time ? atMs(d, s.time) : Infinity, late = isLate(s); return { at, h: `<div class="lr tk${s.done ? ' done' : ''}" data-sdel="step|${s.id}"><span class="t${late ? ' late' : ''}">${late ? 'LATE' : s.time ? s.time : '—'}</span><span class="n"><input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}" aria-label="Done"${s.done ? ' checked' : ''}><button class="tt" data-act="open-task" data-id="${s.id}">${esc(s.text)}</button></span><span class="du">TASK</span></div>` }; }))
-    .sort((x, y) => x.at - y.at);
-  let body = '', nowDone = d !== t;
-  for (const it of items) { if (!nowDone && it.at > nowMs) { body += `<div class="nowd">NOW · ${hm24(nowMs)}</div>`; nowDone = true; } body += it.h; }
-  if (!nowDone && items.length) body += `<div class="nowd">NOW · ${hm24(nowMs)}</div>`;
+  const ev = occsOn(d), tasks = tasksDue(d).slice().sort((x, y) => (x.time || '99').localeCompare(y.time || '99')), t = today(), nowMs = now();
+  const allDay = ev.filter(o => o.allDay || o.d0 < d), timed = ev.filter(o => !o.allDay && o.d0 >= d).sort((x, y) => x.s - y.s);
   const ad = allDay.map(o => `<button class="adl" data-act="open-event" data-k="${esc(o.key)}"><span>ALL DAY</span><b>${esc(o.title)}</b>${o.d1 > o.d0 ? `<small>TO ${esc(fmtDay(o.d1).toUpperCase())}</small>` : ''}</button>`).join('');
-  const nE = timed.length + allDay.length, nT = tasks.length;
-  return `<div class="lh"><span class="dl">${esc(longDay(d).toUpperCase())}</span><b>${nE} EVENT${nE === 1 ? '' : 'S'} · ${nT} TASK${nT === 1 ? '' : 'S'}</b></div>${ad}${body || (ad ? '' : '<p class="free">NOTHING PLANNED</p>')}`;
+  const evH = timed.map(o => `<div class="swrow"${o.ro ? '' : ` data-sdel="event|${esc(o.key)}"`}><button class="lr${d === t && o.e < nowMs ? ' past' : ''}" data-act="open-event" data-k="${esc(o.key)}"><span class="t">${hm24(o.s)}</span><span class="n"><b>${esc(o.title)}</b>${o.place ? `<small>${esc(o.place)}</small>` : ''}</span><span class="du">${durTxt(o.e - o.s)}</span></button></div>`).join('');
+  const tkH = tasks.map(s => { const late = isLate(s); return `<div class="lr tk${s.done ? ' done' : ''}" data-sdel="step|${s.id}"><span class="n"><input type="checkbox" class="ck" data-act="step-done" data-id="${s.id}" aria-label="Done"${s.done ? ' checked' : ''}><button class="tt" data-act="open-task" data-id="${s.id}">${esc(s.text)}</button></span><span class="du${late ? ' late' : ''}">${late ? 'LATE' : s.time ? s.time : ''}</span></div>`; }).join('');
+  const nE = timed.length + allDay.length;
+  return `<div class="lh"><span class="dl">${esc(longDay(d).toUpperCase())}</span></div>
+  <div class="sh"><span>SCHEDULE</span><b>${pad(nE)}</b></div>${ad}${evH || (ad ? '' : '<p class="free">NOTHING SCHEDULED</p>')}
+  <div class="sh tks"><span>TASKS</span><b>${pad(tasks.length)}</b></div>${tkH ? `<div class="tkl">${tkH}</div>` : '<p class="free">NO TASKS</p>'}`;
 }
 function vMonth() {
   const t = today(), a = calAnchor(), [y, m] = a.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
@@ -1055,7 +1053,7 @@ function vMonth() {
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(start, i), out = d.slice(0, 7) !== a.slice(0, 7), dow = i % 7;
     const items = (byDay[d] || []).map(() => '<u></u>').concat((due[d] || []).map(s => `<u class="${isLate(s) ? 'tk late' : 'tk'}"></u>`));
-    const dots = items.length > 5 ? items.slice(0, 4).join('') + `<em>+${items.length - 4}</em>` : items.join('');
+    const dots = items.length > 4 ? items.slice(0, 3).join('') + `<em>+${items.length - 3}</em>` : items.join('');
     const b = bars[d], bs = b && (d === b.d0 || dow === 0), be = b && (d === b.d1 || dow === 6);
     cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sday' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${pad(parseDay(d).getDate())}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}"></span>` : ''}</button>`;
   }
@@ -2564,8 +2562,8 @@ const sortHead = (label, key, keep) => label || keep ? `<div class="lbl2">${labe
 
 /* project color: a row of swatches under the name */
 function colorRow(p) {
-  const cur = String(pColor(p)).toLowerCase();
-  const sw = COLORS.map(c => `<button type="button" class="csw${c === cur ? ' on' : ''}" style="--sw:${c}" data-act="p-color" data-id="${p.id}" data-c="${c}" aria-label="Use this color"></button>`).join('');
+  const cur = pTone(p);
+  const sw = TONES.map(c => `<button type="button" class="csw${c === cur ? ' on' : ''}" style="--sw:${c}" data-act="p-color" data-id="${p.id}" data-c="${c}" aria-label="Use this color"></button>`).join('');
   return `<div class="cpick"><div class="csws" role="group" aria-label="Project color">${sw}</div></div>`;
 }
 
