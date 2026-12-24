@@ -1216,13 +1216,12 @@ function renderSheet() {
     <div class="kpanes">
     ${pane('task', `<form class="sh-form" data-form="qa-task"><input type="text" name="t" class="big" placeholder="What needs doing?" autocomplete="off" data-autofocus required>
       <label class="fld"><span>List</span><select name="p">${listOpts(cur)}</select></label>
-      <label class="fld"><span>When</span><span class="tin${day ? ' has' : ''}"><input type="date" name="d" value="${esc(day)}"><i class="tph" aria-hidden="true">No date</i></span></label>
-      <label class="fld"><span>Time</span><span class="tin"><input type="time" name="tm"><i class="tph" aria-hidden="true">${nowClock()}</i></span></label>
+      <label class="fld"><span>When</span><span class="tin${day ? ' has' : ''}"><input type="date" name="d" value="${esc(day)}"><i class="tph" aria-hidden="true">No date</i><button type="button" class="tclr" data-act="tin-clear" aria-label="Clear the date">✕</button></span></label>
+      <label class="fld"><span>Time</span><span class="tin"><input type="time" name="tm"><i class="tph" aria-hidden="true">Optional</i><button type="button" class="tclr" data-act="tin-clear" aria-label="Clear the time">✕</button></span></label>
       <textarea class="fillta" name="n" placeholder="Notes" aria-label="Notes"></textarea>
       <div class="sh-acts"><span></span><button class="txt strong">Add task</button></div></form>`)}
     ${pane('event', eventForm(null, addPreset || { title: '', date: day || today(), endDate: day || today(), allDay: false, start: nextHalfHour(), end: m2hm(Math.min(hm2m(nextHalfHour()) + 60, 1439)), repeat: '', place: '', notes: '' }).replace('class="sh-notes ta" rows="2"', 'class="fillta"'))}
-    ${pane('idea', `<form class="sh-form" data-form="qa-idea"><input type="text" name="t" class="big" placeholder="The idea" autocomplete="off" data-autofocus required>
-      <textarea class="fillta" name="n" placeholder="More about it" aria-label="More about the idea"></textarea>
+    ${pane('idea', `<form class="sh-form" data-form="qa-idea"><textarea name="t" class="fillta big1" placeholder="The idea" aria-label="The idea" data-autofocus required></textarea>
       <div class="idea-rec"><button type="button" class="go" data-act="rec-from-sheet" aria-label="Record an idea">${icon('mic')}</button><span>Or say it out loud</span></div>
       <div class="sh-acts"><span></span><button class="txt strong">Save idea</button></div></form>`)}
     ${pane('project', `<form class="sh-form" data-form="qa-project"><input type="text" name="t" class="big" placeholder="Project or list name" autocomplete="off" data-autofocus required>
@@ -1588,13 +1587,13 @@ for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, e
 function setRow(w, ii, si, rec = -1) {
   const it = w.items[ii], s = it.sets[si], k = exOf(it.ex).kind, prev = lastOf(it.ex, w.start), ps = prev ? doneSets(prev.it)[si] || null : null;
   const beat = s.done && ps && k !== 't' && gyScore(k, s) > gyScore(k, ps) + 1e-9, key = `${w.id}|${ii}|${si}|${s.w}|${s.r}`;
-  const recH = rec === si ? `<span class="g-rec${gyRecSeen.has(key) || w.end ? '' : ' slam'}" aria-label="New record">RECORD<b>${esc(setTxt(k, s))}</b></span>` : '';
+  const isRec = rec === si, recH = isRec && !w.end ? `<span class="g-rec${gyRecSeen.has(key) ? '' : ' slam'}" aria-label="New record">RECORD<b>${esc(setTxt(k, s))}</b></span>` : '';
   if (recH) gyRecSeen.add(key);
   const b = f => `data-gy="${w.id}|${ii}|${si}|${f}"`, fs = setFields(k);
   const ph = { t: ps ? fmtN(num(ps.t)) : 'min', d: ps ? fmtN(num(ps.d)) : dist(), w: k === 'b' ? (ps && num(ps.w) ? fmtN(num(ps.w)) : '+0') : ps ? fmtN(num(ps.w)) : unit(), r: ps ? fmtN(num(ps.r)) : (repTop(it.target) || 'reps') };
   const lbl = { t: 'Minutes', d: dist(), w: unit(), r: 'Reps' };
   const ins = fs.map((f, i) => `<input class="gy-in" inputmode="${f === 'r' ? 'numeric' : 'decimal'}" enterkeyhint="${i < fs.length - 1 ? 'next' : 'done'}" value="${esc(s[f] ?? '')}" placeholder="${esc(ph[f])}" ${b(f)} aria-label="${lbl[f]}">`).join('');
-  return `<div class="gy-set${s.done ? ' on' : ''}${beat ? ' beat' : ''}" data-sdel="set|${w.id}|${ii}|${si}">${recH}<span class="gy-sn"${beat ? ' title="Beat last time"' : ''}>${si + 1}</span><span class="gy-prev">${ps ? esc(setTxt(k, ps)) : '—'}</span>${ins}<span class="gy-ck"><input type="checkbox" class="ck" data-act="gy-done" ${b('done')}${s.done ? ' checked' : ''} aria-label="Set done"></span></div>`;
+  return `<div class="gy-set${s.done ? ' on' : ''}${beat ? ' beat' : ''}${isRec && w.end ? ' rec' : ''}" data-sdel="set|${w.id}|${ii}|${si}">${recH}<span class="gy-sn"${beat ? ' title="Beat last time"' : ''}>${si + 1}</span><span class="gy-prev">${isRec && w.end ? '<em class="rtag">Record</em>' : ps ? esc(setTxt(k, ps)) : '—'}</span>${ins}<span class="gy-ck"><input type="checkbox" class="ck" data-act="gy-done" ${b('done')}${s.done ? ' checked' : ''} aria-label="Set done"></span></div>`;
 }
 const gyRecSeen = new Set();
 function exBlock(w, ii) {
@@ -1813,7 +1812,7 @@ const B_FRONT = [
   ['traps', 'traps', 'N1 T0 T1 C1 N2'], ['chest', 'chest', 'N3 N2 C1 D2 D3 P1 P2 P3'],
   ['delt', 'shoulders', 'C1 T1 D1 D4 DA X1 D3 D2'], ['bicep', 'biceps', 'DA BO E1 E2 BI X1'],
   ['fore', 'forearms', 'E1 E2 F1 W2 W1 F0'], ['hand', '', 'W1 W2 HA HB HC HD'],
-  ['serr', 'lats', 'D3 P1 S1 S0'],
+  ['serr', 'lats', 'D3 P1 S1 S0'], ['pitF', 'lats', 'X1 BI S0 D3'],
   ['abs1', 'abs', 'P2 P3 A11 A10'], ['abs2', 'abs', 'A10 A11 A21 A20'], ['abs3', 'abs', 'A20 A21 A31 A30'], ['abs4', 'abs', 'A30 A31 A41 A40 O1'],
   ['obl', 'obliques', 'P1 P2 A10 A20 A30 O1 O2 O3 S1'],
   ['abd', 'abductors', 'O2 O1 Q0 H7'], ['add', 'adductors', 'O1 A40 A41 CR AD1 Q2 Q0'],
@@ -1826,7 +1825,7 @@ const B_BACK = [
   ['head', '', 'H0 H1 H2 H3 H4 H5 H6'], ['neck', '', 'H5 H6 NB N1'],
   ['trapU', 'traps', 'N1 NB TB TS T1 T0'], ['trapL', 'traps', 'TB TL TM TS'],
   ['delt', 'shoulders', 'T1 TS R1 DA D4 D1'], ['rhomb', 'rhomb', 'TS TM R2 R1'],
-  ['lats', 'lats', 'R1 R2 TM TL LB LW O3 S1 S0'],
+  ['lats', 'lats', 'R1 R2 TM TL LB LW O3 S1 S0'], ['teres', 'lats', 'R1 S0 TX DA'],
   ['tri', 'triceps', 'DA BO E1 E2 BI TX'], ['fore', 'forearms', 'E1 E2 F1 W2 W1 F0'], ['hand', '', 'W1 W2 HA HB HC HD'],
   ['lower', 'lower', 'LB GB EB LW'], ['obl', 'obliques', 'O3 LW EB O2'],
   ['abd', 'abductors', 'O2 EB GM H7'], ['glute', 'glutes', 'GM EB GB GL GLB GO H7'],
@@ -1835,7 +1834,8 @@ const B_BACK = [
   ['gasL', 'calves', 'KB0 KC KM L2 L1'], ['gasM', 'calves', 'KC KB2 L3 L4 KM'], ['ach', 'calves', 'L2 KM L4 AK2 AK0'],
   ['foot', '', 'AK0 AK2 HE FB FA']
 ];
-for (const k in BV) { const f = /^H[0-6]$/.test(k) ? 1.05 : 1.28; BV[k] = [+(100 + (BV[k][0] - 100) * f).toFixed(1), BV[k][1]]; }
+const B_UP = new Set('T1 C1 D1 D2 D3 D4 DA X1 BO E1 E2 BI F0 F1 W1 W2 HA HB HC HD TS R1 TX S0'.split(' ')), B_UP2 = new Set('T0 P1 P2 S1 R2 TM'.split(' '));
+for (const k in BV) { const f = /^H[0-6]$/.test(k) ? 1.05 : B_UP.has(k) ? 1.43 : B_UP2.has(k) ? 1.36 : 1.28; BV[k] = [+(100 + (BV[k][0] - 100) * f).toFixed(1), BV[k][1]]; }
 const bMk = list => list.map(([k, m, s]) => [k, m, s.split(' ').map(n => { if (!BV[n]) throw new Error('no point ' + n); return BV[n]; })]);
 const B_MODEL = { f: bMk(B_FRONT), b: bMk(B_BACK) };
 
@@ -2266,6 +2266,7 @@ document.addEventListener('click', e => {
     case 'swipe-del': swipeDelete(a.closest('[data-sdel]')); break;
     case 'rec-start': recStart(); break;
     case 'rec-from-sheet': recStart(); closeSheet(); if (route().v !== 'ideas' && route().v !== 'home') go('#ideas'); break;
+    case 'tin-clear': { const t = a.parentElement, i = t.querySelector('input'); i.value = ''; t.classList.remove('has'); break; }
     case 'rec-stop': recStop(); break;
     case 'rec-cancel': recCancel(); break;
     case 'idea-done': { patch('ideas', id, { done: a.checked, doneAt: a.checked ? now() : 0 }); const li = a.closest('li'); if (li) li.classList.toggle('done', a.checked); setTimeout(() => { renderView(); renderSide(); }, a.checked ? 300 : 0); break; }
@@ -2375,7 +2376,7 @@ document.addEventListener('submit', e => {
   }
   if (kind === 'qa-project' && v('t')) { const st = v('s') || 'next', first = (f.elements.f?.value || '').split('\n').map(x => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); closeSheet(); const p = newProject({ name: v('t'), status: st }); first.forEach(t => addStep(p.id, t)); if (first.length) changed(); go('#p/' + p.id); }
   if (kind === 'gy-new-ex' && ui.gyq) { const x = put('exercises', { id: uid(), name: ui.gyq.trim(), muscle: v('m') || 'Chest', kind: v('k') || 'w', createdAt: now() }); addExTo(f.dataset.id, x.id, !!f.dataset.r); }
-  if (kind === 'qa-idea' && v('t')) { const st = addStep(INBOX, v('t')); if (v('n')) { st.notes = f.elements.n.value.trim(); put('steps', st); } changed(); closeSheet(); toast('Idea saved'); }
+  if (kind === 'qa-idea' && v('t')) { addStep(INBOX, v('t')); changed(); closeSheet(); toast('Idea saved'); }
   if (kind === 'mac') { const l = parseLink(v('l')); if (!l) return toast('That does not look like the sync link from your Mac'); Object.assign(cfg, l, { rev: '' }); saveCfg(); store.set('ws-sent', ''); renderView(); sync().then(() => toast(sync$.state === 'ok' ? `Connected to ${macName()}` : sync$.state === 'offline' ? `Saved. It syncs once ${macName()} is in reach` : sync$.msg || 'Sync problem')); }
 });
 async function saveEvent(f) {

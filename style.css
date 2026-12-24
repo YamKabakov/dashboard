@@ -1563,3 +1563,41 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-bdg svg>circle:first-child{fill-opacity:.1;stroke:currentColor;stroke-width:2.4}
 .g-bdg{color:#7fd3ee}
 .g-lock .lp{stroke:#7fd3ee!important}
+/* history: a record set is a red row with a Record label, no stamp */
+.gy-set.rec{background:rgba(255,74,61,.08);box-shadow:inset 2px 0 0 #ff4a3d}
+.gy-set.rec .gy-in{color:#ff4a3d}
+.gy-set.rec .gy-sn{border-color:#ff4a3d!important;color:#ff4a3d!important}
+.gy-prev .rtag{font:600 10px var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#ff4a3d}
+/* long exercise names wrap, the "3 of 3" meter stays on one line */
+.gy-exh .gy-exn{flex:0 1 auto;min-width:0;text-align:left}
+.g-meter{flex:none;white-space:nowrap}
+/* Custom and New routine: outlined tiles with a framed icon, wide title and a mono line */
+.g-rc.nw{box-shadow:none;border:1px solid var(--line2)}
+.g-rc.nw button{padding:0 16px;gap:4px;position:relative}
+.g-rc.nw button+button{border-left:1px solid var(--line2)}
+.g-rc.nw .ic{width:36px;height:36px;padding:8px;box-sizing:border-box;border:1px solid var(--line2);color:#7fd3ee;margin-bottom:12px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.g-rc.nw b{font:800 16px var(--wide);font-stretch:125%;text-transform:uppercase;letter-spacing:.01em}
+.g-rc.nw span{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.g-rc.nw button:active{background:rgba(127,211,238,.06)}
+/* checkboxes in forms: a light cyan X when on */
+.fld input.ck:checked{background:rgba(127,211,238,.12)!important;border-color:#7fd3ee!important}
+.fld input.ck:checked::after{content:"";width:9px;height:9px;border:0;transform:none;background:linear-gradient(45deg,transparent 42%,#7fd3ee 42%,#7fd3ee 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#7fd3ee 42%,#7fd3ee 58%,transparent 58%)}
+/* optional date and time: a clear button once set */
+.tclr{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);font:500 13px var(--mono);padding:6px 4px;cursor:pointer}
+.tin.has .tclr{display:block}
+.kpane .fillta.big1{border-top:0;font-size:19px;padding-top:4px;min-height:120px}
+/* voice: square controls, mono timer, cyan wave */
+.flow-ideas .rec,.rec{background:none;border:1px solid var(--line2);gap:12px;padding:0 6px 0 14px;min-height:50px}
+.rec .rd{border-radius:0;width:8px;height:8px;background:#ff4a3d}
+.rec .tm{font:500 13px var(--mono);letter-spacing:.06em;width:44px}
+.rec .wave i{background:rgba(127,211,238,.45)}
+.rec .wave i:nth-last-child(-n+5){background:#ff4a3d}
+.rec .cx{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.rec .stop{border-radius:0;width:34px;height:34px;background:none;border:1px solid #ff4a3d}
+.rec .stop b{background:#ff4a3d;border-radius:0;width:10px;height:10px}
+.vi .play{border-radius:0;background:none;border:1px solid var(--line2);color:#7fd3ee;width:32px;height:32px}
+.vi .wave i{background:rgba(127,211,238,.22)}
+.vi .wave i.p{background:#7fd3ee}
+.vi .d{font:500 10.5px var(--mono);letter-spacing:.08em}
+.idea-rec .go{border-radius:0;background:none;border:1px solid var(--line2);color:#7fd3ee}
+.idea-rec span{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
