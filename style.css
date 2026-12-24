@@ -1718,11 +1718,15 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 /* home-screen app on iPhone: the system softens whatever sits just under the status bar.
    Keep that band a plain solid strip and start the page below it, so headers stay sharp. */
 @media (display-mode: standalone){
-  body::before{height:calc(env(safe-area-inset-top,0px) + 24px)}
-  #view,#view:has(.home){padding-top:calc(env(safe-area-inset-top,0px) + 24px)!important}
+  body::before{height:calc(env(safe-area-inset-top,0px) + 12px)}
+  #view,#view:has(.home){padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important}
 }
 /* home-screen app: with the page drawn under the status bar, 100% height comes up short by the status bar's height,
    which left a gap under the tab bar. Use the full screen height instead. */
 @media (display-mode: standalone){
   html,body,#app{height:100vh;height:100lvh}
+}
+/* home-screen app: tab bar sits closer to the bottom edge, just clear of the home indicator */
+@media (display-mode: standalone) and (max-width:820px){
+  #tabs{padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 16px))!important}
 }
