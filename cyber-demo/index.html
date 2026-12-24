@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cybernetic demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0a0a0b;--ink:#ecebe6;--ink2:#b4b3ad;--mute:#6f6e69;--line:rgba(236,235,230,.11);--line2:rgba(236,235,230,.22);--acc:#ff5b1f;--mono:"JetBrains Mono",ui-monospace,monospace;--wide:Archivo,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1b1b1d;color:var(--ink);font:15px/1.4 var(--wide);font-stretch:100%;-webkit-font-smoothing:antialiased;padding:28px 32px}
+.oh{display:flex;align-items:baseline;gap:14px;margin:0 0 4px;color:#ecebe6}
+.oh b{font-size:22px;letter-spacing:-.01em;font-stretch:112%}.oh span{font-size:15px;color:#a9a8a2}
+.sub{font-size:14px;color:#a9a8a2;margin:0 0 18px;max-width:880px}
+.row{display:flex;gap:26px;align-items:flex-start}
+.cap{font:600 11px var(--mono);letter-spacing:.08em;color:#85847e;margin:0 0 8px}
+.ph{width:390px;height:780px;background:var(--bg);border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 14px 40px rgba(0,0,0,.45)}
+.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font:600 14px var(--wide)}
+.sc{flex:1;overflow:hidden;position:relative}
+.mono{font-family:var(--mono)}
+.ix{font:500 10.5px var(--mono);color:var(--mute);letter-spacing:.04em}
+.k{font:500 10.5px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+.acc{color:var(--acc)}
+h1,.h{font-family:var(--wide);font-stretch:125%;font-weight:700;letter-spacing:-.01em;line-height:1.02;text-transform:uppercase}
+/* corner brackets */
+.br{position:relative}
+.br::before,.br::after,.br>.b2::before,.br>.b2::after{content:"";position:absolute;width:9px;height:9px;border-color:var(--ink2);border-style:solid;pointer-events:none}
+.br::before{top:-1px;left:-1px;border-width:1px 0 0 1px}.br::after{top:-1px;right:-1px;border-width:1px 1px 0 0}
+.br>.b2::before{bottom:-1px;left:-1px;border-width:0 0 1px 1px}.br>.b2::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.b2{position:absolute;inset:0;pointer-events:none}
+/* section head: index, label, count on one hairline */
+.sh{display:flex;align-items:center;gap:8px;height:30px;border-top:1px solid var(--line);padding:0 18px;font:500 10.5px var(--mono);letter-spacing:.1em;color:var(--mute)}
+.sh .n{margin-left:auto;color:var(--ink2)}
+.sh.late{color:var(--acc)}.sh.late .n{color:var(--acc)}
+.rows{list-style:none}
+.rows li{display:grid;grid-template-columns:30px 18px 1fr auto;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-top:1px solid var(--line);font-size:15px}
+.rows li .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows li .t small{display:block;font:400 10.5px var(--mono);color:var(--mute);letter-spacing:.04em;margin-top:1px;text-transform:uppercase}
+.rows li .d{font:500 11px var(--mono);color:var(--mute);letter-spacing:.04em}
+.rows li .d.late{color:var(--acc)}
+.ck{width:14px;height:14px;border:1px solid var(--line2)}
+.tg{font:500 9.5px var(--mono);letter-spacing:.08em;color:var(--mute);border:1px solid var(--line2);padding:1px 4px;justify-self:start}
+.sq{width:8px;height:8px;background:var(--c)}
+.dt{width:5px;height:5px;background:var(--ink2);margin-left:5px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);padding:0 0 24px;height:82px}
+.tabs i{font-style:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);position:relative;border-right:1px solid var(--line);height:58px}
+.tabs i:last-child{border-right:0}
+.tabs i small{font:500 9.5px var(--mono);letter-spacing:.1em}
+.tabs i.on{color:var(--ink)}
+.tabs i.on::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--acc)}
+.tabs i.add{color:var(--ink)}
+.tabs i.add span{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line2)}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter}
+canvas{display:block}
+/* --- A: console --- */
+.A .top{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line)}
+.A .top>div{padding:10px 18px}
+.A .hero{display:grid;grid-template-columns:1fr 132px;border-bottom:1px solid var(--line);margin:0}
+.A .hero .l{padding:14px 18px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.A .hero h1{font-size:26px}
+.A .tm{font:500 22px var(--mono);letter-spacing:.02em;color:var(--ink)}
+.A .stat{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.A .stat div{padding:8px 18px 9px;border-right:1px solid var(--line)}
+.A .stat div:last-child{border-right:0}
+.A .stat b{display:block;font:600 20px var(--wide);font-stretch:125%;line-height:1.1}
+/* --- B: hero object --- */
+.B .heroB{position:relative;height:270px;border-bottom:1px solid var(--line);overflow:hidden}
+.B .heroB canvas{position:absolute;inset:0}
+.B .heroB .tl,.B .heroB .tr{position:absolute;top:12px}
+.B .heroB .tl{left:18px}.B .heroB .tr{right:18px;text-align:right}
+.B .heroB .bl{position:absolute;left:18px;right:18px;bottom:14px}
+.B .heroB h1{font-size:34px;margin:4px 0 6px}
+.B .grid4{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.B .grid4 div{padding:7px 0 8px 18px;border-right:1px solid var(--line)}
+.B .grid4 div:last-child{border-right:0}
+.B .grid4 b{display:block;font:600 17px var(--wide);font-stretch:125%}
+.B .frame{position:absolute;inset:10px}
+/* --- C: assistant --- */
+.C .brief{display:grid;grid-template-columns:86px 1fr;border-bottom:1px solid var(--line)}
+.C .core{border-right:1px solid var(--line);display:grid;place-items:center;padding:10px 0}
+.C .say{padding:12px 16px 12px 14px;font:400 13px/1.55 var(--mono);color:var(--ink2)}
+.C .say b{color:var(--ink);font-weight:500}
+.C .cur{display:inline-block;width:7px;height:13px;background:var(--acc);vertical-align:-2px;margin-left:2px}
+.C .cmd{display:flex;align-items:center;gap:10px;height:44px;margin:10px 18px;border:1px solid var(--line2);padding:0 12px;font:400 13px var(--mono);color:var(--mute)}
+.C .cmd .p{color:var(--acc)}
+.C .cmd .mic{margin-left:auto}
+.C .hd{display:flex;align-items:baseline;justify-content:space-between;padding:4px 18px 10px}
+.C .hd h1{font-size:30px}
+/* B lists */
+.bsw{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:8px 18px 12px}
+.bsw h1{font-size:30px}.bsw .h{font-size:17px;color:var(--mute)}
+.bsw sup{font:500 10px var(--mono);letter-spacing:.04em;margin-left:3px;vertical-align:top;position:relative;top:3px;color:var(--mute)}
+.bsw h1 sup{color:var(--acc)}
+.rows.nb li{grid-template-columns:18px 1fr auto}.rows.nb li .ix{display:none}
+/* lists page */
+.lh{display:flex;align-items:flex-end;justify-content:space-between;padding:10px 18px 12px}
+.lh h1{font-size:34px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.seg a{padding:9px 0 10px 18px;border-right:1px solid var(--line);color:var(--mute);position:relative}
+.seg a:last-child{border-right:0}
+.seg a .ix{display:block;margin-bottom:2px}
+.seg a span{font:600 13px var(--wide);font-stretch:118%;text-transform:uppercase;letter-spacing:.02em}
+.seg a b{font:500 11px var(--mono);margin-left:6px}
+.seg a.on{color:var(--ink)}
+.seg a.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc)}
+.addl{display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;font:400 13px var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.addl .p{color:var(--ink2)}
+</style></head><body>
+<div id="out"></div>
+<script>
+const I={home:'<path d="M3.5 10.5 12 4l8.5 6.5V20h-6v-6h-5v6h-6z"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M3.5 5.5h2v2h-2zM3.5 11.5h2v2h-2zM3.5 17.5h2v2h-2z"/>',plus:'<path d="M12 5v14M5 12h14"/>',cal:'<path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4M16 3v4"/>',gym:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',mic:'<path d="M9 3h6v11H9zM5 11a7 7 0 0 0 14 0M12 18v3"/>'};
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24">${I[k]}</svg>`;
+const tabs=on=>`<div class="tabs">${[['home','HOME'],['list','LISTS'],['plus'],['cal','CAL'],['gym','GYM']].map(([k,l])=>k==='plus'?`<i class="add"><span>${ic('plus')}</span></i>`:`<i class="${k===on?'on':''}">${ic(k)}<small>${l}</small></i>`).join('')}</div>`;
+const phone=(cap,body,on)=>`<div><p class="cap">${cap}</p><div class="ph"><div class="sb"><span>4:40</span><span class="mono" style="font-size:11px;letter-spacing:.1em;color:#8a8984">5G ▮▮▮</span></div><div class="sc">${body}</div>${tabs(on)}</div></div>`;
+const P={chat:'#c7744d',polo:'#3e8e8a'};
+let n=0;const ix=()=>String(++n).padStart(2,'0');
+const todo=(t,d,late,sub)=>`<li><span class="ix">${ix()}</span><span class="ck"></span><span class="t">${t}${sub?`<small>${sub}</small>`:''}</span><span class="d${late?' late':''}">${d||''}</span></li>`;
+const pinned=()=>`<div class="sh"><span>02</span><span>PINNED</span><span class="n">03</span></div><ul class="rows">
+<li><span class="tg">PRJ</span><span class="sq" style="--c:${P.chat}"></span><span class="t">Chat Shop<small>Next · write the onboarding flow</small></span><span class="d">3/9</span></li>
+<li><span class="tg">TODO</span><span class="ck"></span><span class="t">Pay phone bill</span><span class="d">FRI</span></li>
+<li><span class="tg">IDEA</span><span class="dt"></span><span class="t">Lock Screen widget for the app</span><span class="d"></span></li></ul>`;
+const lateToday=(a=3,b=4)=>{n=0;return `<div class="sh late"><span>0${a}</span><span>LATE</span><span class="n">01</span></div><ul class="rows">${todo('Book dentist','1D LATE',1)}</ul>
+<div class="sh"><span>0${b}</span><span>TODAY</span><span class="n">03</span></div><ul class="rows">${todo('Return Amazon package','')}${todo('Write the onboarding flow','',0,'Chat Shop')}${todo('Fix the roster scraper','4:00 PM',0,'PoloMetrics')}</ul>`};
+const lists=(head='')=>{n=0;return `${head}<div class="lh"><h1 data-dec>Lists</h1><span class="k">07 OPEN · 01 LATE</span></div>
+<div class="seg"><a><span class="ix">01</span><span>Ideas</span><b>07</b></a><a class="on"><span class="ix">02</span><span>To-dos</span><b>07</b></a><a><span class="ix">03</span><span>Projects</span><b>05</b></a></div>
+<div class="addl"><span class="p">+</span>ADD A TO-DO_</div>
+<div class="sh late"><span>A</span><span>LATE</span><span class="n">01</span></div><ul class="rows">${todo('Book dentist','1D LATE',1)}</ul>
+<div class="sh"><span>B</span><span>TODAY</span><span class="n">01</span></div><ul class="rows">${todo('Return Amazon package','')}</ul>
+<div class="sh"><span>C</span><span>THIS WEEK</span><span class="n">02</span></div><ul class="rows">${todo('Pay phone bill','FRI')}${todo('Groceries for the week','SAT')}</ul>
+<div class="sh"><span>D</span><span>ANYTIME</span><span class="n">03</span></div><ul class="rows">${todo('Book a haircut','')}${todo('Clean out the desk drawer','')}${todo('Renew passport','')}</ul>`};
+
+const D={
+A:{t:'A · Console',s:'An instrument panel',d:'Everything sits in one strict hairline grid, like a flight console. The wireframe object is small and lives in the top cell beside what is next, with a live countdown. Three numbers sum up the day.',
+home:()=>`<div class="top"><div class="k">WED · 23 DEC</div><div class="k">LIFE / OS</div></div>
+<div class="hero"><div class="l"><span class="k"><span class="acc">●</span> 01 · NEXT</span><h1 data-dec>Push day</h1><span class="tm">T-01:20:00</span><span class="k">6:00–7:15 PM · LERNER GYM</span></div><div class="br" style="display:grid;place-items:center"><span class="b2"></span><canvas data-obj="ico" width="264" height="264" style="width:132px;height:132px"></canvas></div></div>
+<div class="stat"><div><span class="k">OPEN</span><b>07</b></div><div><span class="k">LATE</span><b class="acc">01</b></div><div><span class="k">DONE TODAY</span><b>02</b></div></div>
+${pinned()}${lateToday()}`,
+lists:()=>lists()},
+B:{t:'B · Hero object',s:'One big wireframe on Home',d:'Home opens on a large slow-turning wireframe globe, framed by corner brackets, with what is next written over it. Below it the lists are tight and plain. Other pages have no object, only the wide titles.',
+home:()=>`<div class="heroB"><canvas data-obj="globe" width="780" height="540" style="width:390px;height:270px"></canvas><div class="frame br"><span class="b2"></span></div>
+<div class="tl k">WED · 23.12</div><div class="tr k">02/09 DONE</div>
+<div class="bl"><span class="k"><span class="acc">●</span> NEXT · T-01:20:00</span><h1 data-dec>Push day</h1><span class="k">6:00–7:15 PM · LERNER GYM</span></div></div>
+${pinned()}${lateToday()}`,
+lists:()=>{n=0;return `<div class="bsw"><h1 data-dec>To-dos<sup>07</sup></h1><a class="h">Ideas<sup>07</sup></a><a class="h">Projects<sup>05</sup></a></div>
+<div class="addl"><span class="p">+</span>ADD A TO-DO_<span class="k" style="margin-left:auto">01 LATE</span></div>
+<div class="sh late"><span>LATE</span><span class="n">01</span></div><ul class="rows nb">${todo('Book dentist','1D LATE',1)}</ul>
+<div class="sh"><span>TODAY</span><span class="n">01</span></div><ul class="rows nb">${todo('Return Amazon package','')}</ul>
+<div class="sh"><span>THIS WEEK</span><span class="n">02</span></div><ul class="rows nb">${todo('Pay phone bill','FRI')}${todo('Groceries for the week','SAT')}</ul>
+<div class="sh"><span>ANYTIME</span><span class="n">03</span></div><ul class="rows nb">${todo('Book a haircut','')}${todo('Clean out the desk drawer','')}${todo('Renew passport','')}</ul>`}},
+C:{t:'C · Assistant',s:'Jarvis-style briefing',d:'Home opens with a short briefing that types itself out next to a small wireframe core, then a command line where you can add or ask. It reads like a mission brief, and the rest stays in the same grid.',
+home:()=>`<div class="hd"><h1 data-dec>Evening</h1><span class="k">WED · 23 DEC</span></div>
+<div class="brief" style="border-top:1px solid var(--line)"><div class="core"><canvas data-obj="core" width="140" height="140" style="width:70px;height:70px"></canvas></div>
+<div class="say">Push day starts in <b>1h 20m</b>. <b class="acc">1 late</b>: book the dentist. Clear <b>Return Amazon package</b> first, it is the quickest win.<span class="cur"></span></div></div>
+<div class="cmd"><span class="p">›</span>ADD OR ASK_<span class="mic">${ic('mic')}</span></div>
+${pinned()}${lateToday()}`,
+lists:()=>{n=0;const r=(t,d,late)=>`<li><span class="ix">${ix()}</span><span class="mono" style="color:var(--mute)">[ ]</span><span class="t">${t}</span><span class="d${late?' late':''}">${d||''}</span></li>`;return `<div class="hd"><h1 data-dec>Lists</h1><span class="k">IDEAS 07 · <span style="color:var(--ink)">TO-DOS 07</span> · PROJECTS 05</span></div>
+<div class="cmd" style="margin-top:0"><span class="p">›</span>ADD A TO-DO OR ASK_<span class="mic">${ic('mic')}</span></div>
+<div class="say" style="padding:0 18px 10px;font:400 12.5px/1.5 var(--mono);color:var(--ink2)">7 open. <b class="acc" style="font-weight:500">1 late</b>. 2 due this week, nothing else dated.</div>
+<div class="sh late"><span>LATE</span><span class="n">01</span></div><ul class="rows">${r('Book dentist','1D LATE',1)}</ul>
+<div class="sh"><span>TODAY</span><span class="n">01</span></div><ul class="rows">${r('Return Amazon package','')}</ul>
+<div class="sh"><span>THIS WEEK</span><span class="n">02</span></div><ul class="rows">${r('Pay phone bill','FRI')}${r('Groceries for the week','SAT')}</ul>
+<div class="sh"><span>ANYTIME</span><span class="n">03</span></div><ul class="rows">${r('Book a haircut','')}${r('Clean out the desk drawer','')}${r('Renew passport','')}</ul>`}}};
+
+const q=new URLSearchParams(location.search),x=D[q.get('d')||'A'];
+document.getElementById('out').innerHTML=`<div class="${q.get('d')||'A'}"><div class="oh"><b>${x.t}</b><span>${x.s}</span></div><p class="sub">${x.d}</p><div class="row">${phone('HOME',x.home(),'home')}${phone('LISTS · TO-DOS',x.lists(),'list')}</div></div>`;
+
+/* wireframe objects */
+function ico(sub){const t=(1+Math.sqrt(5))/2;let v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nrm);
+let f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+for(let s=0;s<sub;s++){const m={},nf=[];const mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(m[k]!=null)return m[k];v.push(nrm(v[a].map((c,i)=>(c+v[b][i])/2)));return m[k]=v.length-1};for(const[a,b,c]of f){const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);nf.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca])}f=nf}
+const e=new Set();for(const[a,b,c]of f)for(const[p,r]of[[a,b],[b,c],[c,a]])e.add(p<r?p+'_'+r:r+'_'+p);return{v,e:[...e].map(s=>s.split('_').map(Number))}}
+function nrm(p){const l=Math.hypot(...p);return p.map(c=>c/l)}
+function globe(){const v=[],e=[];const L=14,M=28;for(let i=1;i<L;i++){const th=Math.PI*i/L;const st=v.length;for(let j=0;j<M;j++){const ph=2*Math.PI*j/M;v.push([Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)]);e.push([st+j,st+(j+1)%M])}}
+for(let j=0;j<M;j+=2){let prev=null;for(let i=0;i<=L;i++){const th=Math.PI*i/L,ph=2*Math.PI*j/M;v.push([Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)]);if(prev!=null)e.push([prev,v.length-1]);prev=v.length-1}}return{v,e}}
+function core(){const v=[],e=[];for(let r=0;r<3;r++){const st=v.length,M=40;for(let j=0;j<M;j++){const a=2*Math.PI*j/M;let p=[Math.cos(a),Math.sin(a),0];const t=r*Math.PI/3;p=[p[0],p[1]*Math.cos(t),p[1]*Math.sin(t)];const u=r*.6;p=[p[0]*Math.cos(u)-p[2]*Math.sin(u),p[1],p[0]*Math.sin(u)+p[2]*Math.cos(u)];v.push(p);e.push([st+j,st+(j+1)%M])}}const s=ico(1);const o=v.length;s.v.forEach(p=>v.push(p.map(c=>c*.42)));s.e.forEach(([a,b])=>e.push([a+o,b+o]));return{v,e}}
+const objs={ico:()=>ico(1),globe,core};
+const T0=performance.now();
+function draw(cv){const g=cv.getContext('2d'),W=cv.width,H=cv.height,o=objs[cv.dataset.obj](),big=cv.dataset.obj==='globe';
+const R=Math.min(W,H)*(big?.62:.4),cx=W*(big?.62:.5),cy=H*(big?.42:.5);
+function f(tm){const a=tm*.00018+.6,b=.42;g.clearRect(0,0,W,H);const P=o.v.map(([x,y,z])=>{let X=x*Math.cos(a)+z*Math.sin(a),Z=-x*Math.sin(a)+z*Math.cos(a),Y=y;const Y2=Y*Math.cos(b)-Z*Math.sin(b),Z2=Y*Math.sin(b)+Z*Math.cos(b);const s=3.2/(3.2+Z2);return[cx+X*R*s,cy+Y2*R*s,Z2]});
+g.lineWidth=big?1.2:1.4;for(const[i,j]of o.e){const z=(P[i][2]+P[j][2])/2;g.strokeStyle=`rgba(236,235,230,${(.5-z*.38).toFixed(3)})`;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[j][0],P[j][1]);g.stroke()}
+let k=0,best=1e9;P.forEach((p,i)=>{if(p[2]<best){best=p[2];k=i}});g.fillStyle='#ff5b1f';const s=big?7:5;g.fillRect(P[k][0]-s/2,P[k][1]-s/2,s,s);
+if(!window.__still)requestAnimationFrame(f)}requestAnimationFrame(f)}
+document.querySelectorAll('canvas[data-obj]').forEach(draw);
+/* text decode on load */
+const CH='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#';
+document.querySelectorAll('[data-dec]').forEach(el=>{const fin=el.textContent;let t=0;const id=setInterval(()=>{t++;el.textContent=[...fin].map((c,i)=>c===' '||i<t/1.6?c:CH[Math.floor(Math.random()*CH.length)]).join('');if(t/1.6>fin.length){clearInterval(id);el.textContent=fin}},28)});
+</script></body></html>
