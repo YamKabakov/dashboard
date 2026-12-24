@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Life manager · project chips</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,600;125,700;125,800&family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090c;--ink:#e9f6fb;--ink2:#9fc6d3;--mute:#5a7380;--line:rgba(140,215,240,.12);--line2:rgba(140,215,240,.27);--acc:#f5b83d;--red:#ff4a3d;
+--wide:'Archivo',sans-serif;--mono:'JetBrains Mono',monospace;--row:'Geist',sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--row)}
+body{max-width:520px;margin:0 auto;padding:0 0 60px;border-left:1px solid var(--line);border-right:1px solid var(--line);min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.top{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.top .k{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute)}
+.top h1{font:800 24px var(--wide);font-stretch:125%;text-transform:uppercase;margin:6px 0 4px}
+.top p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.45}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.seg button{padding:10px 12px 9px;text-align:left;border-right:1px solid var(--line);color:var(--mute)}
+.seg button:last-child{border-right:0}
+.seg i{display:block;font:500 10px var(--mono);font-style:normal;letter-spacing:.1em}
+.seg span{font:700 12.5px var(--wide);font-stretch:125%;text-transform:uppercase}
+.seg button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.desc{padding:14px 18px 4px;color:var(--ink2);font-size:13px;line-height:1.45;min-height:58px}
+.tones{display:flex;gap:10px;padding:10px 18px 14px;border-bottom:1px solid var(--line);align-items:center}
+.tones .lbl{margin-right:auto}
+.tones button{width:26px;height:26px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.tones button.on{outline:1px solid var(--c);outline-offset:3px;background:color-mix(in srgb,var(--c) 40%,transparent)}
+.lbl{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+.sec{padding:14px 18px 0}.sec .lbl{display:block;margin-bottom:6px}
+
+/* project page header */
+.ph{border:1px solid var(--line2);padding:12px 14px 14px}
+.ph .bk{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute);margin-bottom:14px;display:flex;justify-content:space-between}
+.ph .tt{display:flex;align-items:center;gap:14px}
+.ph h3{font:800 26px var(--wide);font-stretch:125%;text-transform:uppercase;margin:0;line-height:1}
+.ph .sub{font:500 10px var(--mono);letter-spacing:.1em;color:var(--mute);margin-top:6px}
+.ph .sub b{color:var(--ink2);font-weight:500}
+/* rows */
+.rows{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:14px;min-height:68px;border-bottom:1px solid var(--line)}
+.row .nm{flex:1;min-width:0}.row .nm b{display:block;font:500 16px var(--row)}
+.row .nm span{display:block;font:500 13px var(--row);color:var(--ink2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm span i{font:500 9.5px var(--mono);font-style:normal;letter-spacing:.08em;color:var(--mute);margin-left:6px}
+.row .ct{font:700 18px var(--wide);font-stretch:125%}.row .ct i{font-style:normal;font-size:12px;color:var(--mute)}
+.hr{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--line)}
+.hr .tg{font:500 9px var(--mono);letter-spacing:.1em;color:var(--mute);width:30px}
+.hr .nm{flex:1}.hr .nm b{display:block;font:500 15px var(--row)}.hr .nm span{display:block;font:500 12px var(--row);color:var(--ink2);margin-top:2px}
+.hr .ct{font:500 11px var(--mono);color:var(--ink2);letter-spacing:.06em}
+
+/* ---- chip styles; --c is the project tone, --s is the size ---- */
+.ch{--s:40px;width:var(--s);height:var(--s);flex:none;position:relative;display:grid;place-items:center;font:700 calc(var(--s)*.32) var(--wide);font-stretch:125%;letter-spacing:.02em}
+.ch.m{--s:28px}.ch.l{--s:56px}
+/* K1 code tile, refined */
+.k1 .ch{border:1px solid color-mix(in srgb,var(--c) 75%,transparent);background:color-mix(in srgb,var(--c) 11%,transparent);color:var(--c)}
+.k1 .ch::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--c)}
+/* K2 bracket */
+.k2 .ch{color:var(--ink)}
+.k2 .ch::before,.k2 .ch::after{content:'';position:absolute;width:30%;height:30%;border:1.5px solid var(--c)}
+.k2 .ch::before{left:0;top:0;border-width:1.5px 0 0 1.5px}.k2 .ch::after{right:0;bottom:0;border-width:0 1.5px 1.5px 0}
+.k2 .ch u{position:absolute;right:-1px;top:-1px;width:4px;height:4px;background:var(--c)}
+/* K3 notched plate */
+.k3 .ch{color:var(--bg);background:var(--c);clip-path:polygon(0 0,calc(100% - var(--s)*.26) 0,100% calc(var(--s)*.26),100% 100%,0 100%)}
+.k3 .ch u{display:none}
+/* K4 reticle */
+.k4 .ch{color:var(--c);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.k4 .ch::before{content:'';position:absolute;inset:calc(var(--s)*-.14);background:
+ linear-gradient(var(--c),var(--c)) 50% 0/1.5px 22% no-repeat,linear-gradient(var(--c),var(--c)) 50% 100%/1.5px 22% no-repeat,
+ linear-gradient(var(--c),var(--c)) 0 50%/22% 1.5px no-repeat,linear-gradient(var(--c),var(--c)) 100% 50%/22% 1.5px no-repeat}
+.k4 .row,.k4 .hr{padding-left:4px}.k4 .ph .tt{padding-left:6px}
+/* K5 index plate: tone strip with the list number, then the code */
+.k5 .ch{width:calc(var(--s)*1.32);border:1px solid var(--line2);display:flex;justify-content:flex-start;color:var(--ink)}
+.k5 .ch em{align-self:stretch;width:28%;background:var(--c);color:var(--bg);font:600 calc(var(--s)*.2) var(--mono);font-style:normal;display:grid;place-items:center;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.05em}
+.k5 .ch span{flex:1;text-align:center}
+.ch em{display:none}.k5 .ch em{display:grid}
+.note{padding:16px 18px;color:var(--mute);font:500 10px var(--mono);letter-spacing:.08em;line-height:1.6;text-transform:uppercase}
+</style></head><body>
+<div class="top"><div class="k">LIFE/OS · ROUND 10</div><h1>Project chips</h1>
+<p>Five chip looks. Each shows in the Lists row, on Today's pinned list and at the top of the project page, so the chip replaces the plain color box everywhere. Tap a color to recolor every chip.</p></div>
+<nav class="seg" id="seg"></nav>
+<div class="desc" id="desc"></div>
+<div class="tones" id="tones"><span class="lbl">Project color</span></div>
+<div id="view"></div>
+<p class="note">Your current color picks carry over: each old color maps to the nearest of these six.</p>
+<script>
+const K=[['K1','Code tile','The tiles you picked, cleaner: a thin outline in the project color, a faint fill, and a solid bar along the bottom like a status light.'],
+['K2','Brackets','No box at all. Two corner brackets in the project color frame the code, with a small square in the top corner. Matches the today box on the calendar.'],
+['K3','Plate','A solid plate in the project color with one corner cut off, and the code in dark letters. The boldest of the five.'],
+['K4','Reticle','A faint frame with four crosshair ticks in the project color, the same marks as the gym stamps.'],
+['K5','Index plate','A strip in the project color carries the list number, then the code beside it. Reads like a part label.']];
+const TONES=['#7fd3ee','#f5b83d','#4fd1b5','#bfe9f5','#ff9f43','#8aa4b3'];
+const P=[['CS','Chat Shop','Write the onboarding flow','TODAY','2','5',0],['PO','PoloMetrics','Fix the roster scraper','4 PM','1','3',2],['NE','nerdnapkin','Edit the planes video','TOMORROW','2','6',4],['SL','Smush Lifts','Fix the rest timer bug','SUN','0','3',1]];
+let k='K1',tone=null;
+const chip=(code,c,sz,n)=>`<span class="ch ${sz||''}" style="--c:${c}"><em>${String(n).padStart(2,'0')}</em><span>${code}</span><u></u></span>`;
+function render(){
+  document.getElementById('seg').innerHTML=K.map(([id,t])=>`<button class="${id===k?'on':''}" data-k="${id}"><i>${id}</i><span>${t}</span></button>`).join('').replace(/<\/button>$/,'</button>');
+  document.getElementById('seg').style.gridTemplateColumns='repeat(5,1fr)';
+  document.getElementById('desc').textContent=K.find(x=>x[0]===k)[2];
+  document.getElementById('tones').innerHTML='<span class="lbl">Chat Shop color</span>'+TONES.map(c=>`<button class="${c===(tone||TONES[0])?'on':''}" style="--c:${c}" data-t="${c}" aria-label="color"></button>`).join('');
+  const tc=i=>i===0?(tone||TONES[0]):TONES[P[i][6]];
+  document.getElementById('view').innerHTML=`<div class="${k.toLowerCase()}">
+  <div class="sec"><span class="lbl">Project page</span><div class="ph"><div class="bk"><span>‹ LISTS</span><span>···</span></div><div class="tt">${chip('CS',tc(0),'l',1)}<div><h3>Chat Shop</h3><div class="sub"><b>3</b> TO DO · <b>2</b> DONE</div></div></div></div></div>
+  <div class="sec"><span class="lbl">Lists · Projects</span><div class="rows">${P.map((p,i)=>`<div class="row">${chip(p[0],tc(i),'',i+1)}<div class="nm"><b>${p[1]}</b><span>${p[2]}<i>${p[3]}</i></span></div><div class="ct">${p[4]}<i>/${p[5]}</i></div></div>`).join('')}</div></div>
+  <div class="sec"><span class="lbl">Today · Pinned</span><div class="rows">${P.slice(0,2).map((p,i)=>`<div class="hr">${chip(p[0],tc(i),'m',i+1)}<div class="nm"><b>${p[1]}</b><span>Next · ${p[2]}</span></div><div class="ct">${p[4]}/${p[5]}</div></div>`).join('')}
+  <div class="hr"><span class="tg">TODO</span><div class="nm"><b>Pay phone bill</b></div><div class="ct">SAT</div></div></div></div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){k=b.dataset.k;render();}const t=e.target.closest('[data-t]');if(t){tone=t.dataset.t;render();}});
+render();
+</script></body></html>
