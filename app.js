@@ -1053,7 +1053,7 @@ function vMonth() {
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(start, i), out = d.slice(0, 7) !== a.slice(0, 7), dow = i % 7;
     const items = (byDay[d] || []).map(() => '<u></u>').concat((due[d] || []).map(s => `<u class="${isLate(s) ? 'tk late' : 'tk'}"></u>`));
-    const dots = items.length > 4 ? items.slice(0, 3).join('') + `<em>+${items.length - 3}</em>` : items.join('');
+    const dots = items.slice(0, 4).join('');
     const b = bars[d], bs = b && (d === b.d0 || dow === 0), be = b && (d === b.d1 || dow === 6);
     cells += `<button class="mc${out ? ' out' : ''}${d === t ? ' today' : ''}${d === a ? ' sday' : ''}" data-act="cal-day" data-d="${d}" aria-label="${esc(longDay(d))}"><span class="dn">${pad(parseDay(d).getDate())}</span><span class="dots">${dots}</span>${b ? `<span class="mbar${bs ? ' s' : ''}${be ? ' e' : ''}"></span>` : ''}</button>`;
   }
