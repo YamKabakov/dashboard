@@ -1,0 +1,66 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#07090c;margin:0;display:flex;gap:10px;padding:10px;flex-wrap:wrap}svg{width:240px;height:528px;border:1px solid #123}</style></head><body>
+<script>
+/* New figure, drawn by hand on a 200 x 440 grid, center x = 100. Left half only; mirrored for the right.
+   Heroic proportions: 8 heads tall (head 52), shoulders about 3 heads wide, V taper to the waist. */
+var F = { // front
+  head: [[100, 4], [90, 6], [83, 14], [81, 28], [83, 42], [89, 52], [100, 57]],
+  neck: [[89, 52], [100, 57], [100, 72], [91, 69], [88, 60]],
+  traps: [[88, 60], [91, 69], [76, 74], [64, 77], [74, 70]],
+  shoulders: [[64, 77], [76, 74], [80, 84], [74, 104], [62, 122], [52, 116], [47, 98], [52, 84]],
+  chest: [[100, 78], [91, 76], [80, 84], [74, 104], [79, 116], [92, 121], [100, 119]],
+  biceps: [[52, 118], [62, 124], [66, 142], [63, 160], [55, 166], [48, 158], [45, 138]],
+  forearms: [[47, 166], [58, 168], [63, 180], [59, 206], [53, 224], [44, 224], [41, 202], [41, 182]],
+  hand: [[44, 226], [53, 226], [56, 240], [52, 256], [45, 257], [40, 242]],
+  obliques: [[79, 118], [86, 123], [86, 150], [85, 178], [79, 189], [71, 174], [70, 146], [72, 126]],
+  abs1: [[87, 123], [100, 121], [100, 141], [87, 142]],
+  abs2: [[87, 144], [100, 143], [100, 162], [87, 162]],
+  abs3: [[87, 164], [100, 164], [100, 182], [88, 181]],
+  abs4: [[88, 183], [100, 184], [100, 210], [93, 204]],
+  abductors: [[71, 176], [79, 190], [82, 206], [74, 222], [66, 212], [66, 192]],
+  quads1: [[66, 214], [74, 223], [80, 240], [81, 282], [76, 306], [69, 298], [64, 262]], // outer
+  quads2: [[74, 223], [86, 215], [90, 240], [89, 276], [83, 300], [81, 282], [80, 240]], // middle
+  quads3: [[89, 276], [94, 266], [97, 292], [91, 310], [83, 300]], // inner teardrop
+  adductors: [[86, 215], [93, 206], [100, 213], [98, 228], [94, 266], [89, 276], [90, 240]],
+  knee: [[69, 300], [76, 308], [83, 302], [91, 311], [89, 326], [77, 328], [70, 318]],
+  calves: [[70, 330], [77, 330], [79, 362], [75, 396], [71, 398], [65, 370], [65, 346]],
+  shin: [[77, 330], [89, 328], [90, 358], [84, 400], [78, 400], [79, 362]],
+  foot: [[71, 402], [84, 402], [91, 426], [86, 432], [67, 432], [67, 416]]
+};
+var B = { // back
+  head: F.head,
+  neck: [[89, 52], [100, 57], [100, 64], [90, 62]],
+  traps: [[100, 64], [90, 62], [76, 72], [64, 77], [84, 86], [100, 88]],
+  traps2: [[100, 88], [84, 86], [91, 106], [100, 132]],
+  shoulders: [[64, 77], [84, 86], [80, 96], [70, 112], [60, 122], [52, 116], [47, 98], [52, 84]],
+  rhomb: [[84, 86], [91, 106], [83, 112], [76, 104], [80, 96]],
+  lats: [[76, 104], [83, 112], [91, 106], [100, 132], [100, 158], [90, 172], [80, 182], [72, 156], [68, 126], [70, 112]],
+  triceps: [[52, 118], [60, 122], [66, 140], [63, 162], [55, 166], [47, 152], [45, 134]],
+  forearms: F.forearms,
+  hand: F.hand,
+  lower: [[90, 160], [100, 158], [100, 198], [89, 194], [86, 176]],
+  obliques: [[68, 128], [72, 156], [80, 182], [78, 190], [70, 178], [67, 152]],
+  abductors: [[70, 178], [78, 190], [88, 194], [80, 204], [68, 206], [65, 192]],
+  glutes: [[100, 198], [88, 194], [80, 204], [68, 206], [67, 224], [76, 244], [92, 246], [100, 240]],
+  hams1: [[67, 226], [76, 244], [84, 246], [84, 290], [80, 310], [72, 300], [66, 266]],
+  hams2: [[84, 246], [92, 246], [98, 250], [95, 280], [90, 312], [84, 300], [84, 290]],
+  knee: [[72, 302], [80, 312], [90, 312], [89, 326], [77, 328], [70, 318]],
+  calves: [[70, 330], [81, 328], [82, 366], [77, 380], [67, 360], [66, 342]],
+  calves2: [[81, 328], [91, 330], [92, 352], [87, 376], [82, 366]],
+  achilles: [[72, 382], [87, 378], [84, 400], [76, 400]],
+  foot: [[72, 402], [84, 402], [86, 420], [80, 432], [70, 430], [68, 416]]
+};
+var MUS = { traps: 'traps', traps2: 'traps', shoulders: 'shoulders', chest: 'chest', biceps: 'biceps', triceps: 'triceps', forearms: 'forearms',
+  obliques: 'obliques', abs1: 'abs', abs2: 'abs', abs3: 'abs', abs4: 'abs', abductors: 'abductors', quads1: 'quads', quads2: 'quads', quads3: 'quads',
+  adductors: 'adductors', calves: 'calves', calves2: 'calves', shin: 'calves', rhomb: 'rhomb', lats: 'lats', lower: 'lower', glutes: 'glutes', hams1: 'hams', hams2: 'hams' };
+// !== 'undefined') module.exports = { F, B, MUS };
+
+const LV={chest:2,shoulders:1,triceps:1,lats:2,biceps:1};
+const shade=(l,k)=>l===2?['rgba(245,184,61,.75)','rgba(245,184,61,.5)'][k]:l===1?['rgba(127,211,238,.55)','rgba(127,211,238,.36)'][k]:['rgba(127,211,238,.15)','rgba(127,211,238,.08)'][k];
+function part(p,l,nodes){const n=p.length,m=Math.floor(n/2),A=p.slice(0,m+1),Bp=p.slice(m).concat([p[0]]);const s=q=>q.map(v=>v.join(',')).join(' ');
+ return `<polygon points="${s(A)}" fill="${shade(l,0)}"/><polygon points="${s(Bp)}" fill="${shade(l,1)}"/><polygon points="${s(p)}" fill="none" stroke="#07090c" stroke-width="1.3" stroke-linejoin="round"/>`+(l?`<polygon points="${s(p)}" fill="none" stroke="${l===2?'#ffd27a':'#a8e6f7'}" stroke-width=".45" stroke-linejoin="round"/>`:'')}
+function fig(M,side){let g='';for(const [k,p] of Object.entries(M)){g+=part(p,LV[MUS[k]]||0)}
+ const head=side==='f'?`<polygon points="84,26 100,29 100,34 85,33" fill="#7fd3ee"/><polyline points="83,42 92,44 100,45" fill="none" stroke="#07090c" stroke-width="1"/><polyline points="90,6 92,26" fill="none" stroke="#07090c" stroke-width="1"/>`
+  :`<polyline points="100,4 100,57" fill="none" stroke="#07090c" stroke-width="1.2"/><polyline points="81,28 100,24" fill="none" stroke="#07090c" stroke-width="1"/><polyline points="83,42 100,40" fill="none" stroke="#07090c" stroke-width="1"/>`;
+ g+=head;return `<svg viewBox="30 0 140 440"><g>${g}</g><g transform="matrix(-1 0 0 1 200 0)">${g}</g></svg>`}
+document.body.innerHTML=fig(F,'f')+fig(B,'b');
+</script></body></html>
