@@ -1703,3 +1703,12 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-plan .g-seg button{border-radius:0!important;font:500 10.5px var(--mono)!important;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)!important;background:none!important;box-shadow:none!important}
 .g-plan .g-seg button.on{color:var(--acc)!important;box-shadow:inset 0 -2px 0 var(--acc)!important;background:rgba(245,184,61,.06)!important}
 .g-plan .pbar .txt.strong{text-decoration:none;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+/* project chip (tile): one look in Lists, on Today and on the project page */
+.ctile .cd,.pchip,.pt .pmark{position:relative;display:grid;place-items:center;flex:none;border:1px solid color-mix(in srgb,var(--c) 75%,transparent)!important;background:color-mix(in srgb,var(--c) 11%,transparent)!important;color:var(--c)!important;font-family:var(--wide);font-stretch:125%;font-weight:700;letter-spacing:.02em;font-style:normal;box-shadow:none!important;border-radius:0!important}
+.ctile .cd::after,.pchip::after,.pt .pmark::before{content:'';position:absolute;left:-1px;right:-1px;bottom:-1px;top:auto;width:auto;height:2px;border:0;background:var(--c)}
+.ctile .cd{width:44px;height:44px;font-size:13.5px}
+.pchip{width:26px;height:22px;margin:0 -6px;font-size:8.5px}
+.pt{gap:14px!important}
+.pt .pmark{width:46px!important;height:46px!important;font-size:14.5px}
+.pt .pmark::after{inset:-6px!important}
+.pt .pmark.on{outline:1px solid var(--c);outline-offset:3px}
