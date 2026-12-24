@@ -65,8 +65,9 @@
 })();
 /* preview only: a quiet test tone stands in for the microphone, so recording can be tried in a browser with no mic */
 (function () {
-  if (!/[?&]fakemic/.test(location.search) || !navigator.mediaDevices) return;
-  navigator.mediaDevices.getUserMedia = async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia = async c => { try { return await real(c); } catch {}
     const ac = new (window.AudioContext || window.webkitAudioContext)(), o = ac.createOscillator(), g = ac.createGain(), d = ac.createMediaStreamDestination();
     o.frequency.value = 220; g.gain.value = .4; o.connect(g); g.connect(d); o.start();
     setInterval(() => { g.gain.value = .1 + Math.random() * .6; }, 120);
