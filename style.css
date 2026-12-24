@@ -1666,3 +1666,8 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-rc.nw.gl b{font:500 10.5px var(--mono)!important;letter-spacing:.14em!important;text-transform:uppercase;color:var(--ink)}
 .g-rc.nw.gl .gg{width:58px!important;height:58px!important;padding:0!important;border:0!important;margin:0!important}
 .g-rc.nw.gl button:active b{color:var(--acc)}
+/* month only: the prev and next buttons take the place of the view switcher */
+.cnav{display:flex!important;flex:none}
+.cnav .ibtn{width:40px;height:40px;border:1px solid var(--line2);border-radius:0;color:var(--ink2)}
+.cnav .ibtn+.ibtn{border-left:0}
+.ch .ctoday{order:-1;margin-left:auto}
