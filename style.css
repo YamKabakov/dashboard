@@ -1558,3 +1558,7 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-body .bt.g polyline{stroke:#f5b83d}.g-body .bt.g rect{fill:#f5b83d;stroke:#f5b83d}.g-body .bt.g text{fill:#f5b83d}
 .g-body .bt.c polyline{stroke:#7fd3ee}.g-body .bt.c rect{fill:#07090c;stroke:#7fd3ee}.g-body .bt.c text{fill:#7fd3ee}
 .g-body .m,.g-mini .m{stroke:none;fill:none;fill-opacity:1}
+/* earned badges: outlined in cyan like the reticles, a faint fill instead of a solid coin */
+.g-bdg{--ink:#7fd3ee;--bg:#7fd3ee;--red2:#ff4a3d;transform:none!important}
+.g-bdg svg>circle:first-child{fill-opacity:.1;stroke:currentColor;stroke-width:2.4}
+.g-bdg{color:#7fd3ee}
