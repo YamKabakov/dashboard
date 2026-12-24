@@ -1671,3 +1671,16 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .cnav .ibtn{width:40px;height:40px;border:1px solid var(--line2);border-radius:0;color:var(--ink2)}
 .cnav .ibtn+.ibtn{border-left:0}
 .ch .ctoday{order:-1;margin-left:auto}
+/* month grid stays put however full a day is */
+.mx2 .mgrid{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+.mx2 .mc{min-width:0;overflow:hidden}
+.mx2 .mc .dots{max-width:100%;flex-wrap:nowrap;overflow:hidden;justify-content:center}
+.mx2 .mc .dots em{flex:none;margin-left:1px;line-height:4px}
+/* the day: schedule and tasks as two sections */
+.log2 .sh{display:flex;justify-content:space-between;align-items:center;height:30px;margin-top:6px;border-bottom:1px solid var(--line2);font:500 10px var(--mono);letter-spacing:.14em;color:var(--mute)}
+.log2 .sh b{color:var(--ink2);font-weight:500}
+.log2 .sh.tks{margin-top:22px}
+.log2 .sh.tks span{color:var(--acc)}
+.log2 .tkl .lr{grid-template-columns:1fr auto;min-height:44px}
+.log2 .tkl .du.late{color:#ff4a3d}
+.log2 .lh{min-height:34px}
