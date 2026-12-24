@@ -1641,3 +1641,28 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .log2 .nowd{display:flex;align-items:center;gap:8px;height:24px;font:500 10px var(--mono);color:var(--acc);letter-spacing:.1em}
 .log2 .nowd::after{content:'';flex:1;height:1px;background:var(--acc)}
 .log2 .free{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute);padding:14px 0;margin:0}
+/* projects: code tiles */
+.slot.ctile{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:14px;padding:12px 2px 12px 0!important;border-left:0!important;border-top:0!important;border-bottom:1px solid var(--line)!important}
+.slot.ctile::before{content:none!important}
+.ctile .cd{width:44px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 7%,transparent);color:var(--c);font:800 13.5px var(--wide);font-stretch:125%;letter-spacing:.02em;position:relative}
+.ctile .cd::after{content:'';position:absolute;left:-1px;top:-1px;width:7px;height:7px;border-left:1.5px solid var(--c);border-top:1.5px solid var(--c)}
+.ctile .nm{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ctile .nm b{font:500 15.5px var(--row);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctile .nx{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:13px;color:var(--ink2)}
+.ctile .nx>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctile .nx time{font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap;flex:none}
+.ctile .nx time.late{color:#ff4a3d}
+.ctile .nx .mu{color:var(--mute)}
+.ctile .ct{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:38px}
+.ctile .ct b{font:700 17px var(--wide);font-stretch:125%;line-height:1}
+.ctile .ct b i{font-style:normal;color:var(--mute);font-size:12px}
+.ctile .ct s{display:block;width:38px;height:2px;background:rgba(127,211,238,.14);text-decoration:none}
+.ctile .ct s u{display:block;height:100%;background:var(--c)}
+/* calendar: the day label in the log is plain text now */
+.log2 .lh .dl{font:500 10.5px var(--mono);letter-spacing:.12em;color:var(--ink2)}
+/* Custom and New routine: wireframe glyphs in gold brackets */
+.g-rc.nw.gl button{align-items:center!important;justify-content:center!important;gap:14px!important;padding:0!important}
+.g-rc.nw.gl button>i{position:absolute;left:10px;top:8px;font:500 9.5px var(--mono);font-style:normal;color:var(--mute);letter-spacing:.1em}
+.g-rc.nw.gl b{font:500 10.5px var(--mono)!important;letter-spacing:.14em!important;text-transform:uppercase;color:var(--ink)}
+.g-rc.nw.gl .gg{width:58px!important;height:58px!important;padding:0!important;border:0!important;margin:0!important}
+.g-rc.nw.gl button:active b{color:var(--acc)}
