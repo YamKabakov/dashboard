@@ -1846,7 +1846,7 @@ for (const s of ['f', 'b']) B_HEAD[s] = B_HEAD[s].replace(/(\d+(?:\.\d+)?),(\d+)
 function bodyHalf(side, lv, act, sel) {
   let g = '';
   for (const [, m, p] of B_MODEL[side]) {
-    const l = m ? lv[m] || 0 : 0, n = p.length, h = Math.floor(n / 2), edge = m === sel ? '#ff4a3d' : l >= .9 ? '#ffd27a' : l > 0 ? '#a8e6f7' : '';
+    const l = m ? lv[m] || 0 : 0, n = p.length, h = Math.floor(n / 2), edge = m && m === sel ? '#ff4a3d' : l >= .9 ? '#ffd27a' : l > 0 ? '#a8e6f7' : '';
     g += `<g${m ? ` class="m${l ? ' on' : ''}" data-m="${m}"${act ? ` data-act="${act}"` : ''}` : ''}><polygon points="${BP(p.slice(0, h + 1))}" fill="${bShade(l, 0)}"/><polygon points="${BP(p.slice(h).concat([p[0]]))}" fill="${bShade(l, 1)}"/><polygon class="sm" points="${BP(p)}"/>${edge ? `<polygon class="ed" points="${BP(p)}" stroke="${edge}"/>` : ''}</g>`;
   }
   return g + B_HEAD[side];
@@ -1868,7 +1868,7 @@ function bodyTags(side, lv) {
 function bodySvg(lv, { cls = 'g-body', act = '', sel = '', side = 'fb', tags = false } = {}) {
   if (tags) {
     const grid = Array.from({ length: 12 }, (_, i) => `<line x1="-60" x2="260" y1="${i * 40}" y2="${i * 40}" class="gl"/>`).join('') + '<line x1="100" x2="100" y1="0" y2="440" class="gl c"/>';
-    return `<svg class="${cls} tg" viewBox="-60 0 320 440">${grid}${bodyOne(side, lv, act, sel)}${bodyTags(side, lv)}<text x="-58" y="436" class="gt">${side === 'f' ? 'VIEW A · FRONT' : 'VIEW B · BACK'}</text><text x="258" y="436" class="gt" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text></svg>`;
+    return `<svg class="${cls} tg" viewBox="-60 0 320 440">${grid}${bodyOne(side, lv, act, sel)}${bodyTags(side, lv)}<text x="-58" y="436" class="gt">${side === 'f' ? 'VIEW A · FRONT' : 'VIEW B · BACK'}</text></svg>`;
   }
   const two = side.length > 1;
   return `<svg class="${cls}" viewBox="${two ? '28 0 290 440' : '28 0 144 440'}"${act ? '' : ' aria-hidden="true"'}>${side.includes('f') ? bodyOne('f', lv, act, sel) : ''}${side.includes('b') ? `<g${two ? ' transform="translate(146 0)"' : ''}>${bodyOne('b', lv, act, sel)}</g>` : ''}</svg>`;
