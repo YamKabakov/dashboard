@@ -22,8 +22,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .desc{padding:14px 18px 4px;color:var(--ink2);font-size:13px;line-height:1.45;min-height:58px}
 .tones{display:flex;gap:10px;padding:10px 18px 14px;border-bottom:1px solid var(--line);align-items:center}
 .tones .lbl{margin-right:auto}
-.tones button{width:26px;height:26px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
-.tones button.on{outline:1px solid var(--c);outline-offset:3px;background:color-mix(in srgb,var(--c) 40%,transparent)}
+.tones button{width:24px;height:24px;background:var(--c);opacity:.55}
+.tones button.on{opacity:1;outline:1px solid var(--c);outline-offset:3px}
 .lbl{font:500 10px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
 .sec{padding:14px 18px 0}.sec .lbl{display:block;margin-bottom:6px}
 
@@ -79,13 +79,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 <div class="desc" id="desc"></div>
 <div class="tones" id="tones"><span class="lbl">Project color</span></div>
 <div id="view"></div>
-<p class="note">Your current color picks carry over: each old color maps to the nearest of these six.</p>
 <script>
-const K=[['K1','Code tile','The tiles you picked, cleaner: a thin outline in the project color, a faint fill, and a solid bar along the bottom like a status light.'],
+const K=[['K1','Tile','The tiles you picked, cleaner: a thin outline in the project color, a faint fill, and a solid bar along the bottom like a status light.'],
 ['K2','Brackets','No box at all. Two corner brackets in the project color frame the code, with a small square in the top corner. Matches the today box on the calendar.'],
 ['K3','Plate','A solid plate in the project color with one corner cut off, and the code in dark letters. The boldest of the five.'],
 ['K4','Reticle','A faint frame with four crosshair ticks in the project color, the same marks as the gym stamps.'],
-['K5','Index plate','A strip in the project color carries the list number, then the code beside it. Reads like a part label.']];
+['K5','Index','A strip in the project color carries the list number, then the code beside it. Reads like a part label.']];
 const TONES=['#7fd3ee','#f5b83d','#4fd1b5','#bfe9f5','#ff9f43','#8aa4b3'];
 const P=[['CS','Chat Shop','Write the onboarding flow','TODAY','2','5',0],['PO','PoloMetrics','Fix the roster scraper','4 PM','1','3',2],['NE','nerdnapkin','Edit the planes video','TOMORROW','2','6',4],['SL','Smush Lifts','Fix the rest timer bug','SUN','0','3',1]];
 let k='K1',tone=null;
