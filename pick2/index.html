@@ -146,11 +146,42 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .c3 .n b{font:500 15.5px var(--row)}.c3 .n span{display:block;font-size:13px;color:var(--ink2);margin-top:1px}
 .c3 .d{font:500 9.5px var(--mono);letter-spacing:.08em;color:var(--mute)}.c3 .d.l{color:#ff4a3d}
 .c3 .bl{position:absolute;left:0;bottom:-1px;height:1px;background:var(--c)}
+
+.seg{grid-template-columns:repeat(4,1fr)!important}
+.rc{border:1px solid var(--line2);height:196px;position:relative;margin-top:10px}
+.rcx{display:grid;grid-template-rows:1fr 1fr;height:100%}
+.rcx button{display:grid;grid-template-columns:34px 1fr 20px;align-items:center;padding:0 16px;text-align:left;border-bottom:1px solid var(--line)}
+.rcx button:last-child{border-bottom:0}
+.rcx i{font:500 10px var(--mono);font-style:normal;color:var(--mute);letter-spacing:.1em}
+.rcx b{display:block;font:800 17px var(--wide);font-stretch:125%;text-transform:uppercase}.rcx span{font:500 9.5px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+.rcx svg{color:var(--cy)}
+.rcx button:hover,.rcx button:active{background:rgba(127,211,238,.05)}.rcx button:hover b{color:var(--acc)}
+.rcg{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed rgba(140,215,240,.32);margin:-1px;position:relative}
+.rcg .pl2{width:54px;height:54px;position:relative;display:grid;place-items:center}
+.rcg .pl2::before,.rcg .pl2::after{content:'';position:absolute;width:12px;height:12px;border:1.5px solid var(--acc)}
+.rcg .pl2::before{left:0;top:0;border-width:1.5px 0 0 1.5px}.rcg .pl2::after{right:0;bottom:0;border-width:0 1.5px 1.5px 0}
+.rcg .pl2 b{font:300 30px var(--mono);color:var(--ink)}
+.rcg>b{font:800 16px var(--wide);font-stretch:125%;text-transform:uppercase;letter-spacing:.02em}
+.rcg>button{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font:500 10px var(--mono);letter-spacing:.12em;color:var(--ink2);text-transform:uppercase}
+.rcg>button em{font-style:normal;color:var(--cy)}
+.rcs{display:grid;grid-template-columns:1fr 1fr;height:100%}
+.rcs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border-right:1px solid var(--line);position:relative}
+.rcs button:last-child{border-right:0}
+.rcs button>i{position:absolute;left:10px;top:8px;font:500 9.5px var(--mono);font-style:normal;color:var(--mute);letter-spacing:.1em}
+.rcs b{font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.rcs button:hover svg{filter:drop-shadow(0 0 0 transparent)}.rcs button:hover b{color:var(--acc)}
+.rct{height:100%;padding:16px;font:500 12.5px/1 var(--mono);color:var(--ink2);display:flex;flex-direction:column;gap:6px}
+.rct .h{font:500 9.5px var(--mono);letter-spacing:.12em;color:var(--mute);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.rct button{text-align:left;padding:12px 10px;border:1px solid var(--line);display:flex;justify-content:space-between;letter-spacing:.06em}
+.rct button span{color:var(--acc)}.rct button em{font-style:normal;color:var(--mute);font-size:10px}
+.rct button:hover{border-color:var(--acc);color:var(--ink)}
+.rct button:hover span::after{content:'_';animation:bl .6s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
 </style></head><body>
-<div class="top"><div class="k">LIFE/OS · ROUND 8</div><h1>Calendar, colors, icon</h1>
-<p>You picked the clean month calendar and the Plan label. Colors has 3 sharper takes on the code tiles at the top.</p></div>
-<nav class="seg"><button data-p="cal"><i>01</i><span>Calendar</span></button><button class="on" data-p="prj"><i>02</i><span>Colors</span></button><button data-p="ico"><i>03</i><span>Icon</span></button></nav>
-<section class="pane" id="cal"></section><section class="pane on" id="prj"></section><section class="pane" id="ico"></section>
+<div class="top"><div class="k">LIFE/OS · ROUND 9</div><h1>Calendar, colors, icon</h1>
+<p>You picked the clean month calendar and the Plan label. Colors has 3 sharper takes on the code tiles at the top, and Routine has 4 options for the Custom and New routine card.</p></div>
+<nav class="seg"><button data-p="cal"><i>01</i><span>Calendar</span></button><button data-p="prj"><i>02</i><span>Colors</span></button><button data-p="ico"><i>03</i><span>Icon</span></button><button class="on" data-p="rt"><i>04</i><span>Routine</span></button></nav>
+<section class="pane" id="cal"></section><section class="pane" id="prj"></section><section class="pane" id="ico"></section><section class="pane on" id="rt"></section>
 <script>
 const $=s=>document.querySelector(s);
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));scrollTo(0,0)});
@@ -219,6 +250,15 @@ document.querySelector('#prj').insertAdjacentHTML('afterbegin',`
  <div class="opt"><div class="oh"><b>C2</b><h2>Progress frame</h2></div><p class="d">The tile's own border is the progress bar: it fills around the square as tasks get done. Nothing else on the row needs color.</p><div class="pl">${PR.map((p,i)=>c2(p,i)).join('')}</div></div>
  <div class="opt"><div class="oh"><b>C3</b><h2>Solid chip</h2></div><p class="d">The quietest one. A small solid chip with the code, the name and next task, the due time on the right, and a hairline along the bottom of the row that fills with progress.</p><div class="pl">${PR.map((p,i)=>c3(p,i)).join('')}</div></div>
  <div class="opt" style="padding-bottom:6px"><div class="lbl">Below, for comparison: the code tiles you picked and the earlier options</div></div>`);
+
+const ARR='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 6l6 6-6 6"/></svg>',BOLT='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>';
+const BIGB='<svg width="58" height="58" viewBox="0 0 58 58" fill="none" stroke="#7fd3ee" stroke-width="1.3"><path d="M4 14V4h10M44 4h10v10M54 44v10H44M14 54H4V44" stroke="#f5b83d" stroke-width="1.5"/><path d="M32 13L19 31h9l-2 14 13-18h-9z"/></svg>';
+const BIGP='<svg width="58" height="58" viewBox="0 0 58 58" fill="none" stroke="#7fd3ee" stroke-width="1.3"><path d="M4 14V4h10M44 4h10v10M54 44v10H44M14 54H4V44" stroke="#f5b83d" stroke-width="1.5"/><rect x="17" y="17" width="24" height="24"/><path d="M29 22v14M22 29h14"/></svg>';
+const RT=[['R1','Two command rows','The card becomes two full-width rows with index numbers, wide titles and an arrow, like the rest of the lists. Each row is a big tap target.',`<div class="rcx"><button><i>01</i><span><b>Custom workout</b><span>Pick exercises as you go</span></span>${ARR}</button><button><i>02</i><span><b>New routine</b><span>Build one to reuse</span></span>${ARR}</button></div>`],
+ ['R2','Empty slot','The card looks like an empty routine slot: a dashed outline and a framed plus in the middle for a new routine. Custom workout is a smaller line along the bottom, since you use it less.',`<div class="rcg"><span class="pl2"><b>+</b></span><b>New routine</b><button><span>Or start a custom workout</span><em>Start →</em></button></div>`],
+ ['R3','Wireframe glyphs','Two halves, each with a large line glyph inside gold corner brackets, like the reticle stamps, and a small mono label under it.',`<div class="rcs"><button><i>01</i>${BIGB}<b>Custom</b></button><button><i>02</i>${BIGP}<b>New routine</b></button></div>`],
+ ['R4','Command prompt','A small console: two commands you tap. A blinking cursor shows on the one under your finger.',`<div class="rct"><div class="h">GYM · START SOMETHING ELSE</div><button><span>&gt; start custom</span><em>PICK AS YOU GO</em></button><button><span>&gt; new routine</span><em>BUILD TO REUSE</em></button></div>`]];
+$('#rt').innerHTML=RT.map(([k,t,d,h])=>`<div class="opt"><div class="oh"><b>${k}</b><h2>${t}</h2></div><p class="d">${d}</p><div class="rc">${h}</div></div>`).join('')+`<p class="note">This is the last card when you swipe through your routines on the Gym page, the same size as a routine card.</p>`;
 /* schedule icon */
 const IC={now:['Now','The calendar icon in a box, as it is today.','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="5" width="17" height="15"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'],
  wk:['Week strip','Seven bars for the days of this week: done in cyan, planned in dim cyan, today in gold. It shows your week before you tap.','<span class="st"><s class="d"></s><s></s><s class="d"></s><s class="p"></s><s class="t"></s><s></s><s class="p"></s></span>'],
