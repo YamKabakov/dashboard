@@ -1767,6 +1767,7 @@ const f1 = n => n.toFixed(1);
 const polar = (r, a) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)];
 let ringId = 0;
 const ringTxt = (txt, r, fill) => { const id = 'grt' + (++ringId); return `<defs><path id="${id}" d="M50 50m-${r} 0a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1-${2 * r} 0"/></defs><text class="g-rt" fill="${fill}"><textPath href="#${id}" textLength="${(2 * Math.PI * r - 3).toFixed(1)}" lengthAdjust="spacing">${svgE(txt)}</textPath></text>`; };
+const ticks = (n, r1, r2, st, w) => `<path stroke="${st}" stroke-width="${w}" stroke-linecap="round" fill="none" d="${Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, p = polar(r1, a), q = polar(r2, a); return `M${p.map(f1)}L${q.map(f1)}`; }).join('')}"/>`;
 const gdots = (n, r, rr, fill) => Array.from({ length: n }, (_, i) => { const p = polar(r, i / n * Math.PI * 2); return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${rr}" fill="${fill}"/>`; }).join('');
 const STC = { ink: '#7fd3ee', red: '#ff4a3d', silver: '#e9f6fb', gold: '#f5b83d', holo: '#f5b83d' };
 const RET = (() => { let g = ''; for (let q = 0; q < 4; q++) { const a = polar(44, q * Math.PI / 2 + .2), b = polar(44, (q + 1) * Math.PI / 2 - .2); g += `<path d="M${a.map(f1)}A44 44 0 0 1 ${b.map(f1)}" fill="none" stroke="C" stroke-width="3"/>`; }
