@@ -1889,7 +1889,7 @@ function bodySvg(lv, { cls = 'g-body', act = '', sel = '', side = 'fb', tags = f
     return `<svg class="${cls} tg" viewBox="-60 0 320 440">${grid}${bodyOne(side, lv, act, sel)}${bodyTags(side, lv)}<text x="-58" y="436" class="gt">${side === 'f' ? 'VIEW A · FRONT' : 'VIEW B · BACK'}</text></svg>`;
   }
   const two = side.length > 1;
-  return `<svg class="${cls}" viewBox="${two ? '28 0 290 440' : '28 0 144 440'}"${act ? '' : ' aria-hidden="true"'}>${side.includes('f') ? bodyOne('f', lv, act, sel) : ''}${side.includes('b') ? `<g${two ? ' transform="translate(146 0)"' : ''}>${bodyOne('b', lv, act, sel)}</g>` : ''}</svg>`;
+  return `<svg class="${cls}" viewBox="${two ? '28 0 318 440' : '28 0 144 440'}"${act ? '' : ' aria-hidden="true"'}>${side.includes('f') ? bodyOne('f', lv, act, sel) : ''}${side.includes('b') ? `<g${two ? ' transform="translate(174 0)"' : ''}>${bodyOne('b', lv, act, sel)}</g>` : ''}</svg>`;
 }
 /* the Data page: every muscle by name beside one side of the figure; a tap on either goes off, helps, main */
 const GY_LIST = ['chest', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'traps', 'rhomb', 'lats', 'lower', 'glutes', 'abductors', 'adductors', 'quads', 'hams', 'calves'];

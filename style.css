@@ -1544,7 +1544,7 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .g-body .sm,.g-mini .sm{fill:none;stroke:#07090c;stroke-width:.9;stroke-linejoin:round}
 .g-body .ed,.g-mini .ed{fill:none;stroke-width:.5;stroke-linejoin:round}
 .g-body [data-act]{cursor:pointer}
-.g-mini{width:108px;height:auto}
+.g-mini{width:118px;height:auto}
 .g-mp{display:block;margin-top:10px}
 .g-mp .g-fb{justify-content:flex-end;margin:0 0 2px}
 .g-mp .g-body{display:block;width:100%;max-width:none;height:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
