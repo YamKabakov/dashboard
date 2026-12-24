@@ -79,6 +79,9 @@ function merge(a, b) {
   return out;
 }
 
+/* a device with nothing saved (new, or its storage was wiped) takes your Mac's copy first: on that first sync the Mac's
+   version of every item wins, so an edit made on the empty device can't replace what the Mac already has */
+if (store.get('ws-data', null) === null) store.set('ws-fresh', 1);
 let D = fromFile(store.get('ws-data', null));
 const cfg = Object.assign({ mac: '', code: '', theme: 'light' }, store.get('ws-cfg', {}));
 if ((cfg.themeV || 0) < 3) { cfg.theme = 'light'; cfg.themeV = 3; store.set('ws-cfg', cfg); }
@@ -173,6 +176,14 @@ async function sync() {
   syncing = true; setSync('syncing');
   try {
     if (cfg.token) await lastGithubRead();
+    if (store.get('ws-fresh', 0)) {
+      const g = await mac('/api/data', {}, 30000);
+      if (!g.ok) throw new Error(`Your Mac answered with an error (${g.status}).`);
+      const remote = fromFile(JSON.parse(await g.text())), out = emptyData();
+      for (const c of COLLS) out[c] = Object.assign({}, D[c], remote[c]);
+      out.extra = Object.assign({}, D.extra, remote.extra);
+      D = out; saveData(); store.set('ws-fresh', 0); render();
+    }
     const mine = stable(D);
     const r = fnv(mine) === store.get('ws-sent', '') && cfg.rev
       ? await mac('/api/data', { headers: { 'If-None-Match': '"' + cfg.rev + '"' } })
