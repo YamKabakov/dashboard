@@ -1697,3 +1697,4 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .mx2 .mc.sday .dn::before{left:0;top:-1px;border-width:1.5px 0 0 1.5px}
 .mx2 .mc.sday .dn::after{right:0;bottom:-1px;border-width:0 1.5px 1.5px 0}
 .idea-rec-w .rec{border-top:1px solid var(--line);border-bottom:0;padding:4px 0}
+.sh-form:has(.idea-rec-w .rec) .sh-acts{display:none}
