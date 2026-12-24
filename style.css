@@ -1691,9 +1691,8 @@ button.cal-add em{font:500 12px var(--mono);letter-spacing:.08em;text-transform:
 .mx2 .mc .dn{position:relative;padding:0 0 0 .1em!important}
 /* the older month style left 5px of padding on the left, which pushed every day right */
 .mx2 .mc{padding:6px 0 0!important}
-.mx2 .mc.sday::before,.mx2 .mc.sday::after{content:''!important;position:absolute;width:8px;height:8px;border-color:var(--acc);border-style:solid;pointer-events:none}
-.mx2 .mc.sday::before{left:2px;top:1px;border-width:1.5px 0 0 1.5px}
-.mx2 .mc.sday::after{right:2px;bottom:1px;border-width:0 1.5px 1.5px 0}
+.mx2 .mc.sday::before,.mx2 .mc.sday::after{content:none!important}
+.mx2 .mc.sday{background:linear-gradient(var(--acc),var(--acc)) left 2px top 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) left 2px top 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px top 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) left 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) left 2px bottom 1px/1.5px 8px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/8px 1.5px,linear-gradient(var(--acc),var(--acc)) right 2px bottom 1px/1.5px 8px!important;background-repeat:no-repeat!important}
 .idea-rec-w .rec{border-top:1px solid var(--line);border-bottom:0;padding:4px 0}
 .sh-form:has(.idea-rec-w .rec) .sh-acts{display:none}
 /* plan page in the console style */
