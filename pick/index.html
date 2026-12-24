@@ -93,7 +93,7 @@ svg{display:block}
 
 .bfig{width:100%;height:auto;display:block}
 .bfig .gl{stroke:rgba(140,215,240,.07);stroke-width:.4}.bfig .gc{stroke:rgba(140,215,240,.16);stroke-width:.4;stroke-dasharray:2 2}
-.bfig .gt{fill:#5a7380;font:3.4px 'JetBrains Mono';letter-spacing:.2px}
+.bfig .gt{fill:#5a7380;font:4.4px 'JetBrains Mono';letter-spacing:.3px}
 .bfig .sil{fill:#0a1218;stroke:none}.bfig .sol{fill:none;stroke:#8fd9f0;stroke-width:.75;stroke-linejoin:round}
 .bfig .m0{fill:none;stroke:rgba(140,215,240,.38);stroke-width:.45;stroke-linejoin:round}
 .bfig .bb{fill:none;stroke:rgba(140,215,240,.3);stroke-width:.45}
@@ -123,7 +123,7 @@ svg{display:block}
 .bfig .v0{fill:rgba(127,211,238,.5)}.bfig .v1{fill:#7fd3ee}.bfig .v2{fill:#f5b83d}
 .bfig .tg polyline{fill:none;stroke-width:.35}.bfig .tg.g polyline{stroke:#f5b83d}.bfig .tg.c polyline{stroke:#7fd3ee}
 .bfig .tg rect{stroke-width:.5}.bfig .tg.g rect{fill:#f5b83d;stroke:#f5b83d}.bfig .tg.c rect{fill:#07090c;stroke:#7fd3ee}
-.bfig .tg text{font:500 3.6px 'JetBrains Mono';letter-spacing:.3px}.bfig .tg.g text{fill:#f5b83d}.bfig .tg.c text{fill:#7fd3ee}.bfig .tg text.tk{font-size:2.6px;opacity:.7}
+.bfig .tg text{font:500 5.2px 'JetBrains Mono';letter-spacing:.3px}.bfig .tg.g text{fill:#f5b83d}.bfig .tg.c text{fill:#7fd3ee}.bfig .tg text.tk{font-size:3.6px;opacity:.75}
 </style></head><body>
 <div class="top"><div class="k">LIFE/OS · ROUND 3</div><h1>Stamps, body, loading</h1>
 <p>Stamps and loading are set. Round 3: three looks for the body.</p></div>
@@ -284,10 +284,10 @@ function tags(half,lv){ // one tag per working muscle, alternating sides, labels
   const list=[];const seen={};for(const [c,m,d] of half){if(!lv[m]||seen[m])continue;seen[m]=1;const [x,y]=cen(pts(d));list.push({m,x,y,l:lv[m]})}
   list.sort((a,b)=>b.l-a.l||a.y-b.y);
   const sides=[[],[]];list.forEach((t,i)=>{t.s=i%2;sides[t.s].push(t)});
-  let out='';for(const S of sides){S.sort((a,b)=>a.y-b.y);let last=-99;for(const t of S){t.ty=Math.max(t.y,last+11);last=t.ty;
-    const x=t.s?140-t.x:t.x, ex=t.s?178:-38, col=t.l===2?'g':'c';
+  let out='';for(const S of sides){S.sort((a,b)=>a.y-b.y);let last=-99;for(const t of S){t.ty=Math.max(t.y,last+15);last=t.ty;
+    const x=t.s?140-t.x:t.x, ex=t.s?176:-36, col=t.l===2?'g':'c';
     out+=`<g class="tg ${col}"><polyline points="${x},${t.y} ${t.s?x+6:x-6},${t.ty} ${t.s?ex-2:ex+2},${t.ty}"/><rect x="${x-1.7}" y="${t.y-1.7}" width="3.4" height="3.4" transform="rotate(45 ${x} ${t.y})"/>
-    <text x="${t.s?ex+1:ex-1}" y="${t.ty-1.6}" text-anchor="${t.s?'start':'end'}">${NM[t.m].toUpperCase()}</text><text x="${t.s?ex+1:ex-1}" y="${t.ty+3.4}" text-anchor="${t.s?'start':'end'}" class="tk">${t.l===2?'MAIN · 100':'HELPS · 040'}</text></g>`}}
+    <text x="${t.s?ex+1:ex-1}" y="${t.ty-1.6}" text-anchor="${t.s?'start':'end'}">${NM[t.m].toUpperCase()}</text><text x="${t.s?ex+1:ex-1}" y="${t.ty+4.6}" text-anchor="${t.s?'start':'end'}" class="tk">${t.l===2?'MAIN · 100':'HELPS · 040'}</text></g>`}}
   return out;
 }
 const both=h=>`<g>${h}</g><g transform="${MIR}">${h}</g>`;
@@ -327,9 +327,9 @@ const FIGS={A:['Hologram','The body is drawn in horizontal scan lines, like a pr
 function figSvg(L,side,lv,small){
   const id=L+side+(small?'s':'');
   const inner=FIGS[L][2](side,lv,id);
-  const grid=small?'':[...Array(14)].map((_,i)=>`<line x1="-60" x2="200" y1="${4+i*20}" y2="${4+i*20}" class="gl"/>`).join('')+`<line x1="70" x2="70" y1="0" y2="256" class="gc"/>`;
-  return `<svg viewBox="${small?'10 0 120 256':'-60 0 260 256'}" class="bfig ${L}">${grid}<g transform="matrix(1.1 0 0 1 -7 0)">${inner}</g>${small?'':`<g transform="matrix(1.1 0 0 1 -7 0)">${tags(GEO[side],lv)}</g>`}
-  ${small?'':`<text x="-58" y="252" class="gt">${side==='f'?'VIEW A · FRONT':'VIEW B · BACK'}</text><text x="198" y="252" class="gt" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text>`}</svg>`;
+  const grid=small?'':[...Array(14)].map((_,i)=>`<line x1="-86" x2="226" y1="${4+i*20}" y2="${4+i*20}" class="gl"/>`).join('')+`<line x1="70" x2="70" y1="0" y2="256" class="gc"/>`;
+  return `<svg viewBox="${small?'10 0 120 256':'-86 0 312 256'}" class="bfig ${L}">${grid}<g transform="matrix(1.1 0 0 1 -7 0)">${inner}</g>${small?'':`<g transform="matrix(1.1 0 0 1 -7 0)">${tags(GEO[side],lv)}</g>`}
+  ${small?'':`<text x="-84" y="252" class="gt">${side==='f'?'VIEW A · FRONT':'VIEW B · BACK'}</text><text x="224" y="252" class="gt" text-anchor="end">TAP A MUSCLE TO CHANGE IT</text>`}</svg>`;
 }
 const lvNow=()=>bLv[bEx]||(bLv[bEx]=Object.assign({},EXS[bEx][1]));
 function renderBody(){
