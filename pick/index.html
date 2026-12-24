@@ -47,6 +47,7 @@ svg{display:block}
 .ml div.h{color:var(--ink2)}.ml div.h em{color:var(--cy)}
 .ml em{font:500 9.5px var(--mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase}
 .fig{display:flex;justify-content:center;gap:4px;padding:10px 6px;position:relative}
+.fig{flex-direction:column;align-items:center;gap:6px;padding:8px 6px 10px}.fb{display:flex;gap:16px}.fb button{font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:3px 0;border-bottom:2px solid transparent}.fb button.on{color:var(--acc);border-color:var(--acc)}
 .fig .cap{position:absolute;left:8px;top:6px;font:500 9px var(--mono);color:var(--mute);letter-spacing:.1em}
 /* loading */
 .stage{position:relative;height:420px;border:1px solid var(--line);overflow:hidden;background:var(--bg)}
@@ -224,7 +225,7 @@ function fig(map,act,style,side){
   }
   const defs=`<defs><pattern id="h1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#7fd3ee" stroke-width="1.2"/></pattern><pattern id="h2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#f5b83d" stroke-width="1.6"/></pattern></defs>`;
   const grid=style==='C'?[...Array(11)].map((_,i)=>`<line x1="0" x2="200" y1="${i*42}" y2="${i*42}" stroke="rgba(140,215,240,.06)"/>`).join('')+`<line x1="100" x2="100" y1="0" y2="420" stroke="rgba(140,215,240,.12)" stroke-dasharray="3 4"/>`:'';
-  return `<svg viewBox="0 0 200 420" width="116" height="244">${defs}${grid}${g}${lead}</svg>`;
+  return `<svg viewBox="0 0 200 420" width="164" height="344">${defs}${grid}${g}${lead}</svg>`;
 }
 const ACTF={chest:2,delt:1,bicep:0,fore:0}, ACTB={tri:1,delt:1};
 const triF=Object.assign({},ACTF); // triceps show on the back
@@ -235,7 +236,7 @@ const BOPT=[['A','Facets','Flat angled panels, like a low-poly model. The muscle
 $('#bd').innerHTML=BOPT.map(([L,n,d])=>`<div class="opt"><div class="oh"><b>${L}</b><h2>${n}</h2></div><p class="d">${d}</p>
  <div class="lbl" style="margin-bottom:6px">BENCH PRESS · WORKS</div>
  <div class="bodyw"><div class="ml">${MUS.map(([m,c])=>`<div class="${c}">${m}${c?`<em>${c==='m'?'Main':'Helps'}</em>`:''}</div>`).join('')}</div>
- <div class="fig"><span class="cap">FRONT · BACK</span>${fig(M,ACTF,L)}${fig(MB,ACTB,L)}</div></div></div>`).join('')+
+ <div class="fig"><div class="fb"><button class="on" data-s="f">Front</button><button data-s="b">Back</button></div><div class="fs">${fig(M,ACTF,L)}</div><div class="fs" hidden>${fig(MB,ACTB,L)}</div></div></div></div>`).join('')+
  `<p class="note">The same figure also shows on the gym's Today card, so your pick changes both.</p>`;
 
 /* ---------- loading ---------- */
@@ -288,5 +289,6 @@ async function runC(){
   const num=el.querySelector('.num span');for(let k=0;k<=100;k+=4){num.textContent=String(k).padStart(2,'0');await sleep(26)}
   el.querySelector('.num small').textContent='READY';num.style.color='var(--acc)';await sleep(260);el.classList.add('out');gh.classList.add('show');await sleep(380);el.remove();
 }
+document.addEventListener('click',e=>{const b=e.target.closest('.fb button');if(!b)return;const f=b.closest('.fig');f.querySelectorAll('.fb button').forEach(x=>x.classList.toggle('on',x===b));const fs=f.querySelectorAll('.fs');fs[0].hidden=b.dataset.s!=='f';fs[1].hidden=b.dataset.s==='f';});
 let ran=false;function runAll(){if(ran)return;ran=true;addReplay($('#sA'),runA);addReplay($('#sB'),runB);addReplay($('#sC'),runC);runA();runB();runC()}
 </script></body></html>
