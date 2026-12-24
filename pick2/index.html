@@ -140,7 +140,7 @@ const NOW=5.5, TODAY=24;
 const EV={21:[[6,7,'Push day','Lerner gym','gy'],[13,14,'EMSE office hours','Tompkins 405']],22:[[9,11,'Study block: Redis clone',''],[18,19,'Call with Smush','']],23:[[6,7,'Pull day','Lerner gym','gy'],[15,16,'Dentist','Foggy Bottom']],
  24:[[6,7,'Push day','Lerner gym','gy'],[7.5,8,'Call with mom',''],[12.5,13.25,'Lunch with Josh','Founding Farmers'],[16,17,'Deep work: Chat Shop',''],[19.5,21,'Water polo film session','']],
  25:[[11,14,'Christmas lunch','Aunt Dana'],[18,19,'Gym: legs','Lerner gym','gy']],26:[[10,11,'Upper','Lerner gym','gy'],[14,16,'nerdnapkin: edit planes video','']],27:[[12,13,'Brunch','Le Diplomate']],28:[[6,7,'Push day','Lerner gym','gy'],[9,10,'Internship apps','']],
- 29:[],30:[[13,14,'Haircut','']],31:[[20,23,"New Year's Eve",'Josh\'s place']],1:[],2:[[11,12,'Gym: pull','Lerner gym','gy']],3:[]};
+ 29:[],30:[[13,14,'Haircut','']],31:[[20,23,"New Year's Eve",'Josh\'s place']],j1:[],j2:[[11,12,'Gym: pull','Lerner gym','gy']],j3:[]};
 const TK={24:[['Fix the roster scraper','4 PM'],['Tailor resume for Anduril','6 PM'],['Return Amazon package','Today']],23:[['Book dentist','1D LATE','l']],25:[['Buy Smush a gift','Today']],26:[['Pay phone bill','Today']]};
 const AD={24:'Winter break · to Dec 28',25:'Winter break',26:'Winter break',27:'Winter break',28:'Winter break'};
 const WD=['SUN','MON','TUE','WED','THU','FRI','SAT'], dow=d=>d>=1&&d<=3?(d+4)%7:(d+1)%7; // Dec 2026: Dec 1 is Tue
@@ -159,15 +159,16 @@ function calB(){let h='<div class="mx">'+['S','M','T','W','T','F','S'].map(x=>`<
  for(const [d,o] of cells){const e=o?[]:EV[d]||[],dots=e.map(x=>x[4]==='gy'?'<s class="g"></s>':'<s></s>').slice(0,4).join('')+((!o&&(TK[d]||[]).some(t=>t[2]))?'<s class="r"></s>':'');h+=`<button class="${o?'o':''} ${!o&&d===TODAY?'td':''} ${!o&&d===selB?'on':''}" ${o?'':`data-b="${d}"`}><b>${String(d).padStart(2,'0')}</b><span class="dn">${dots}</span></button>`}
  h+='</div>';const d=selB,e=(EV[d]||[]).slice(),t=TK[d]||[];let L=`<div class="log"><div class="lh"><span>${WD[dow(d)]} · DEC ${d}</span><b>${e.length} EVENTS · ${t.length} TASKS</b></div>`;
  if(AD[d])L+=`<div class="allday">ALL DAY<b>${AD[d]}</b></div>`;let nowDone=d!==TODAY;
- for(const [a,b,n,p] of e){if(!nowDone&&a>NOW){L+=`<div class="nowd">NOW · 05:30</div>`;nowDone=true}L+=`<div class="lr ${d===TODAY&&b<NOW?'past':''}"><span class="t">${fh(a)}</span><span class="n"><b>${n}</b>${p?`<span>${p}</span>`:''}</span><span class="du">${Math.round((b-a)*60)}M</span></div>`}
- for(const [n,w,l] of t)L+=`<div class="lr task"><span class="t">${tt(w,l)}</span><span class="n"><b>${n}</b></span><span class="du" style="${l?'color:#ff4a3d':''}">${l?w:'TASK'}</span></div>`;
+ const it=e.map(([a,b2,n,p])=>({a,h:`<div class="lr ${d===TODAY&&b2<NOW?'past':''}"><span class="t">${fh(a)}</span><span class="n"><b>${n}</b>${p?`<span>${p}</span>`:''}</span><span class="du">${Math.round((b2-a)*60)}M</span></div>`}))
+  .concat(t.map(([n,w,l])=>{const x=tt(w,l);return {a:x==='—'?99:+x.slice(0,2),h:`<div class="lr task"><span class="t" style="${l?'color:#ff4a3d':''}">${l?'LATE':x}</span><span class="n"><b>${n}</b></span><span class="du">TASK</span></div>`}})).sort((p,q)=>p.a-q.a);
+ for(const x of it){if(!nowDone&&x.a>NOW){L+=`<div class="nowd">NOW · 05:30</div>`;nowDone=true}L+=x.h}
  if(!e.length&&!t.length)L+=`<div class="free" style="border:0">NOTHING PLANNED</div>`;
  return `<div class="ph"><div class="phh"><h3>December</h3><span class="k">2026 · <b>WK 52</b></span></div>${h}${L}</div></div>`}
-function calC(){const days=[24,25,26,27,28,29,30,31,1,2,3];let s='<div class="scrub">';for(let i=0;i<14;i++){const d=i<8?24+i:i-7,n=d<=31&&i<8?(EV[d]||[]).length:(EV[d]||[]).length||0;s+=`<button class="${d===TODAY&&i===0?'td':''}" data-c="${i}"><s style="height:${4+n*4}px"></s><i>${d}</i></button>`}s+='</div>';
+function calC(){const days=[24,25,26,27,28,29,30,31,1,2,3];let s='<div class="scrub">';for(let i=0;i<14;i++){const d=i<8?24+i:i-7,n=(EV[i<8?d:'j'+d]||[]).length;s+=`<button class="${d===TODAY&&i===0?'td':''}" data-c="${i}"><s style="height:${4+n*4}px"></s><i>${d}</i></button>`}s+='</div>';
  let h='<div class="strm" id="strm">',free=[];
  const flush=()=>{if(free.length){h+=`<div class="free">FREE · ${free.length===1?WD[free[0][1]]+' '+free[0][0]:free.length+' DAYS'}</div>`;free=[]}};
- days.forEach((d,i)=>{const e=EV[d]||[],t=TK[d]||[],w=dow(d),mo=i>7?'JAN':'DEC';if(!e.length&&!t.length&&!AD[d]){free.push([d,w]);return}flush();
-  h+=`<div class="dy ${i===0?'td':''}" id="dy${i}"><div class="dh"><b>${String(d).padStart(2,'0')}</b><span class="w">${i===0?'TODAY':i===1?'TOMORROW':WD[w]}<em>${mo} ${d}${AD[d]?' · '+AD[d].split(' ·')[0].toUpperCase():''}</em></span><span class="meter">${[...Array(6)].map((_,k)=>`<s class="${k<e.length?'on':''}"></s>`).join('')}</span></div>
+ days.forEach((d,i)=>{const jn=i>7,e=EV[jn?'j'+d:d]||[],t=jn?[]:TK[d]||[],w=jn?(d+4)%7:dow(d),mo=jn?'JAN':'DEC';if(!e.length&&!t.length&&(jn||!AD[d])){free.push([d,w]);return}flush();
+  h+=`<div class="dy ${i===0?'td':''}" id="dy${i}"><div class="dh"><b>${String(d).padStart(2,'0')}</b><span class="w">${i===0?'TODAY':i===1?'TOMORROW':WD[w]}<em>${mo} ${d}${!jn&&AD[d]?' · '+AD[d].split(' ·')[0].toUpperCase():''}</em></span><span class="meter">${[...Array(6)].map((_,k)=>`<s class="${k<e.length?'on':''}"></s>`).join('')}</span></div>
   ${e.map(([a,b,n,p])=>`<div class="e"><span class="t">${ap(a)}</span><b>${n}</b><span>${Math.round((b-a)*60)} MIN${p?' · '+p:''}</span></div>`).join('')}${t.map(([n,wh,l])=>`<div class="e task"><span class="t" style="${l?'color:#ff4a3d':''}">${l?'LATE':wh}</span><b>${n}</b></div>`).join('')}<div class="gap"></div></div>`});flush();h+='</div>';
  return `<div class="ph"><div class="phh"><h3>Next 14 days</h3><span class="k"><b>${Object.values(EV).flat().length} EVENTS</b></span></div>${s}${h}</div>`}
 const CO={A:['A','Week rail + timeline','A row of the 7 days on top with a small load bar under each. Below it, the day you picked as a timeline from 5 AM to 10 PM, with a gold NOW line, and its tasks docked at the bottom. Tap a day on the rail.',calA],
