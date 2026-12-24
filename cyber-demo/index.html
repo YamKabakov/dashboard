@@ -30,7 +30,7 @@ h1,.h{font-family:var(--wide);font-stretch:125%;font-weight:700;letter-spacing:-
 .sh .n{margin-left:auto;color:var(--ink2)}
 .sh.late{color:var(--acc)}.sh.late .n{color:var(--acc)}
 .rows{list-style:none}
-.rows li{display:grid;grid-template-columns:30px 18px 1fr auto;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-top:1px solid var(--line);font-size:15px}
+.rows li{display:grid;grid-template-columns:30px 22px 1fr auto;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-top:1px solid var(--line);font-size:15px}
 .rows li .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rows li .t small{display:block;font:400 10.5px var(--mono);color:var(--mute);letter-spacing:.04em;margin-top:1px;text-transform:uppercase}
 .rows li .d{font:500 11px var(--mono);color:var(--mute);letter-spacing:.04em}
@@ -77,7 +77,7 @@ canvas{display:block}
 .C .brief{display:grid;grid-template-columns:86px 1fr;border-bottom:1px solid var(--line)}
 .C .core{border-right:1px solid var(--line);display:grid;place-items:center;padding:10px 0}
 .C .say{padding:12px 16px 12px 14px;font:400 13px/1.55 var(--mono);color:var(--ink2)}
-.C .say b{color:var(--ink);font-weight:500}
+.C .say b{color:var(--ink);font-weight:500}.C .say b.acc,.C b.acc{color:var(--acc)}
 .C .cur{display:inline-block;width:7px;height:13px;background:var(--acc);vertical-align:-2px;margin-left:2px}
 .C .cmd{display:flex;align-items:center;gap:10px;height:44px;margin:10px 18px;border:1px solid var(--line2);padding:0 12px;font:400 13px var(--mono);color:var(--mute)}
 .C .cmd .p{color:var(--acc)}
@@ -153,13 +153,13 @@ home:()=>`<div class="hd"><h1 data-dec>Evening</h1><span class="k">WED · 23 DEC
 <div class="say">Push day starts in <b>1h 20m</b>. <b class="acc">1 late</b>: book the dentist. Clear <b>Return Amazon package</b> first, it is the quickest win.<span class="cur"></span></div></div>
 <div class="cmd"><span class="p">›</span>ADD OR ASK_<span class="mic">${ic('mic')}</span></div>
 ${pinned()}${lateToday()}`,
-lists:()=>{n=0;const r=(t,d,late)=>`<li><span class="ix">${ix()}</span><span class="mono" style="color:var(--mute)">[ ]</span><span class="t">${t}</span><span class="d${late?' late':''}">${d||''}</span></li>`;return `<div class="hd"><h1 data-dec>Lists</h1><span class="k">IDEAS 07 · <span style="color:var(--ink)">TO-DOS 07</span> · PROJECTS 05</span></div>
+lists:()=>{n=0;const r=(t,d,late)=>`<li><span class="ix">${ix()}</span><span class="mono" style="color:var(--mute);font-size:12px;white-space:nowrap">[ ]</span><span class="t">${t}</span><span class="d${late?' late':''}">${d||''}</span></li>`;return `<div class="hd" style="flex-direction:column;align-items:flex-start;gap:6px"><h1 data-dec>Lists</h1><span class="k">01 IDEAS 07 &nbsp;·&nbsp; <span style="color:var(--ink);border-bottom:1px solid var(--acc);padding-bottom:2px">02 TO-DOS 07</span> &nbsp;·&nbsp; 03 PROJECTS 05</span></div>
 <div class="cmd" style="margin-top:0"><span class="p">›</span>ADD A TO-DO OR ASK_<span class="mic">${ic('mic')}</span></div>
 <div class="say" style="padding:0 18px 10px;font:400 12.5px/1.5 var(--mono);color:var(--ink2)">7 open. <b class="acc" style="font-weight:500">1 late</b>. 2 due this week, nothing else dated.</div>
 <div class="sh late"><span>LATE</span><span class="n">01</span></div><ul class="rows">${r('Book dentist','1D LATE',1)}</ul>
 <div class="sh"><span>TODAY</span><span class="n">01</span></div><ul class="rows">${r('Return Amazon package','')}</ul>
 <div class="sh"><span>THIS WEEK</span><span class="n">02</span></div><ul class="rows">${r('Pay phone bill','FRI')}${r('Groceries for the week','SAT')}</ul>
-<div class="sh"><span>ANYTIME</span><span class="n">03</span></div><ul class="rows">${r('Book a haircut','')}${r('Clean out the desk drawer','')}${r('Renew passport','')}</ul>`}}};
+<div class="sh"><span>ANYTIME</span><span class="n">03</span></div><ul class="rows">${r('Book a haircut','')}${r('Clean out the desk drawer','')}${r('Renew passport','')}</ul><div class="sh"><span>DONE</span><span class="n">12 · SHOW</span></div>`}}};
 
 const q=new URLSearchParams(location.search),x=D[q.get('d')||'A'];
 document.getElementById('out').innerHTML=`<div class="${q.get('d')||'A'}"><div class="oh"><b>${x.t}</b><span>${x.s}</span></div><p class="sub">${x.d}</p><div class="row">${phone('HOME',x.home(),'home')}${phone('LISTS · TO-DOS',x.lists(),'list')}</div></div>`;
