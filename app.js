@@ -709,7 +709,7 @@ function renderSide() {
     return `<div class="grp"><button class="grp-h" data-act="toggle-grp" data-k="${k}" aria-expanded="${!col}">${l}<span>${list.length}</span></button>${col ? '' : list.map(p => `<a class="folder${r.v === 'project' && r.id === p.id ? ' on' : ''}" href="#p/${p.id}"><span class="name">${esc(p.name || 'Untitled')}</span>${ring(p.id, true)}</a>`).join('')}</div>`;
   }).join('') || '<div class="sync">No matches</div>';
   const on = k => r.v === k || (k === 'projects' && r.v === 'project');
-  const lw = liveWorkout(), tab = k => `<a href="#${k}" class="${on(k) ? 'on' : ''}" aria-label="${VIEWS.find(x => x[0] === k)[1]}">${icon(k === 'projects' ? 'flow' : k)}<span>${VIEWS.find(x => x[0] === k)[1]}</span>${k === 'calendar' && late ? '<i class="dot"></i>' : k === 'gym' && lw ? '<i class="dot live"></i>' : ''}</a>`, plus = `<button type="button" class="add" data-act="quick-add" aria-label="Add">${icon('plus')}</button>`;
+  const lw = liveWorkout(), tab = k => `<a href="#${k}" class="${on(k) ? 'on' : ''}" aria-label="${VIEWS.find(x => x[0] === k)[1]}">${icon(k)}<span>${VIEWS.find(x => x[0] === k)[1]}</span>${k === 'calendar' && late ? '<i class="dot"></i>' : k === 'gym' && lw ? '<i class="dot live"></i>' : ''}</a>`, plus = `<button type="button" class="add" data-act="quick-add" aria-label="Add">${icon('plus')}</button>`;
   $('#tabs').innerHTML = tab('home') + tab('projects') + plus + tab('calendar') + tab('gym');
 }
 
@@ -845,7 +845,7 @@ const LSEG = [['idea', 'Ideas'], ['todo', 'To-dos'], ['proj', 'Projects']];
 const lseg = () => LSEG.some(x => x[0] === ui.lseg) ? ui.lseg : 'todo';
 function vLists() {
   const k = lseg(), n = { idea: looseOpen(), todo: projSteps(LIFE).filter(s => !s.done).length, proj: live('projects').filter(p => p.status !== 'done').length };
-  const late = openSteps().filter(s => s.project !== INBOX && isLate(s)).length;
+  const late = projSteps(LIFE).filter(isLate).length;
   const h = `<div class="lhd"><h1>Lists</h1><span class="k">${n2(n.todo)} to-dos · ${late ? `<em>${n2(late)} late</em>` : '00 late'}</span><button class="ibtn" data-act="psearch" aria-label="Search">${icon('search')}</button></div>
   <nav class="lseg" aria-label="Lists">${LSEG.map(([v, l], i) => `<button class="${k === v ? 'on' : ''}" data-act="lseg" data-v="${v}"${k === v ? ' aria-current="page"' : ''}><i>${n2(i + 1)}</i><span>${l}</span><b>${n2(n[v])}</b></button>`).join('')}</nav>`;
   if (ui.psearch || (ui.pq || '').trim()) return h + projPage();
