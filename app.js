@@ -841,7 +841,7 @@ function pinToggle(c, id) {
   toast(was ? 'Unpinned from Home' : 'Pinned to Home', () => patch(c, id, { home: was }, { view: true }));
 }
 function pinRow(c, x) {
-  if (c === 'projects') { const nx = nextStep(x.id), pr = progress(x.id); return `<li class="task pinr" data-pin="projects|${x.id}"><span class="tg">PRJ</span><i class="pchip" style="--c:${pTone(x)}">${esc(pCode(x))}</i><a class="tt" href="#p/${x.id}"><span>${esc(x.name || 'Untitled')}</span><small>${nx ? 'Next · ' + esc(nx.text || 'Untitled task') : 'No open tasks'}</small></a>${pr.total ? `<span class="due">${pr.done}/${pr.total}</span>` : ''}</li>`; }
+  if (c === 'projects') { const nx = nextStep(x.id), pr = progress(x.id); return `<li class="task pinr" data-pin="projects|${x.id}"><i class="pchip" style="--c:${pTone(x)}" aria-hidden="true">${esc(pCode(x))}</i><a class="tt" href="#p/${x.id}"><span>${esc(x.name || 'Untitled')}</span><small>${nx ? 'Next · ' + esc(nx.text || 'Untitled task') : 'No open tasks'}</small></a>${pr.total ? `<span class="due">${pr.done}/${pr.total}</span>` : ''}</li>`; }
   if (c === 'ideas') return `<li class="task pinr" data-pin="ideas|${x.id}"><span class="tg">IDEA</span><i class="idot"></i><a class="tt" href="#ideas"><span>${esc(x.text || voiceName(x))}</span></a></li>`;
   const tag = x.project === INBOX ? 'IDEA' : x.project === LIFE ? 'TODO' : 'TASK', p = tag === 'TASK' ? get('projects', x.project) : null;
   const tm = x.due ? (isLate(x) ? lateTxt(x) : dueLabel(x.due, x.time)) : '';
