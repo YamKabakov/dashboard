@@ -7,10 +7,10 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - Today, Calendar and Gym on both. Computers also have Lists (projects, to-dos and ideas); on the phone, ask Home for those, or add with the +
 - To-dos, ideas, events and projects open where they are and are edited there. Hold and drag to move them. Every delete asks first and has Undo
 - Gym: pick a routine or press the muscles for a custom workout, then type what really happened next to last time's numbers. Routines are only goals. Plan the week, see each lift's progress, past workouts and which muscles were trained
-- Settings: Google Calendar, Mac sync, a few choices, and backups
-- Data is saved on the device first, so the app works fully offline. Devices sync over your own Wi-Fi through a small program on your Mac (`sync/`, see below). No data goes to GitHub or any cloud
-- Voice ideas: the mic on a computer's Home, or Idea under the phone's +, records up to 5 minutes. The recording is kept on the device, then copied to the Mac, and other devices play it from there. A deleted voice idea's file is removed from the Mac a day later
-- Google Calendar, both ways: with the Client ID and Client secret saved under Settings and the consent screen published (Audience > Publish app), connecting once per device keeps it syncing on its own. The secret and the sign-in stay on that device
+- Settings: Google Calendar, Google Drive sync and the space it uses, Mac sync, a few choices, and backups
+- Data is saved on the device first, so the app works fully offline. Devices sync through a hidden folder in your own Google Drive once you allow it (see below), and over your own Wi-Fi through a small program on your Mac (`sync/`), which stays until Drive has proved itself. Nothing goes to GitHub or anywhere else
+- Voice ideas: the mic on a computer's Home, or Idea under the phone's +, records up to 5 minutes. The recording is kept on the device, then copied to Google Drive and the Mac, and other devices play it from there. A deleted voice idea's file is removed from both a day later
+- Google, one sign-in for the calendar (both ways) and Drive: with the Client ID and Client secret saved under Settings and the consent screen published (Audience > Publish app), connecting once per device keeps it syncing on its own. The secret and the sign-in stay on that device
 
 ## The files
 
@@ -20,6 +20,16 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - `sw.js`: keeps one matching set of the files for offline use
 
 Fields worth knowing: `about` on an idea (the project it's for), `todayO` and `listO` on a to-do (its place in Today and in the lists), `col` on an idea (its column), `w` on a routine's exercise (planned weight), `skip` on a repeating event (days left out). The week plan and muscle choices for built-in exercises are items in `exercises` with `kind: "meta"` (the plan's id is `gym-plan`). Fields from the older look (`pinned`, `tags`, `stamp`, `sealed`) stay in the data but are no longer shown.
+
+## Sync through Google Drive
+
+Turn on the Google Drive API in the same Google Cloud project as the calendar (once), then press Allow Google Drive under Settings on each device. The scope is `drive.appdata`: the app's own hidden folder, never your other files. It is off until you allow it.
+
+- Each device writes only its own file, `data-<device id>-<name>.json`, and reads the others'. Drive has no safe way to update one shared file from two devices at once, so this way nothing can be overwritten. The files are merged on the device, and the newer `updatedAt` wins
+- It syncs a few seconds after a change, every 30 seconds while open, and when the app is opened or back online. Files are only downloaded when they changed
+- Recordings are `audio-<id>.<ext>` in the same folder. Ones only the Mac has are copied up when the Mac is in reach
+- A device's file that hasn't been touched for 25 days is taken in by another device and removed. The device writes a new one when it returns
+- Another program (such as one on the Mac) can read the same data by signing in with the same Client ID and the same scope, and merging the `data-*.json` files by `updatedAt`
 
 ## Sync with your Mac
 

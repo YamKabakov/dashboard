@@ -1,4 +1,4 @@
-/* Dashboard: offline-first personal projects app. Data is saved on the device and syncs with a small program on your Mac over Wi-Fi. */
+/* Dashboard: offline-first personal projects app. Data is saved on the device and syncs through a hidden folder in your Google Drive, and with a small program on your Mac over Wi-Fi. */
 'use strict';
 (() => {
 const COLLS = ['projects', 'steps', 'ideas', 'log', 'events', 'exercises', 'routines', 'workouts'];
@@ -131,7 +131,19 @@ function setSync(state, msg = '') {
   if (state === 'ok') store.set('ws-last', sync$.at);
   if (state !== was) render();
 }
-function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
+const syncAll = () => { sync(); driveSync(); };
+function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, ms); }
+/* the first copy an empty device gets wins over what is on it. If Google Drive or the Mac already gave it one, the usual rule applies */
+function takeFirst(remote) {
+  if (!store.get('ws-fresh', 0)) D = merge(D, remote);
+  else {
+    const out = emptyData();
+    for (const c of COLLS) out[c] = Object.assign({}, D[c], remote[c]);
+    out.extra = Object.assign({}, D.extra, remote.extra);
+    D = out;
+  }
+  saveData(); store.set('ws-fresh', 0); render();
+}
 /* one round: send what this device has, the Mac keeps the newer copy of every item and sends back the whole set.
    When nothing changed here, it only asks whether the Mac has anything new. */
 async function sync() {
@@ -144,10 +156,7 @@ async function sync() {
     if (store.get('ws-fresh', 0)) {
       const g = await mac('/api/data', {}, 30000);
       if (!g.ok) throw new Error(`Your Mac answered with an error (${g.status}).`);
-      const remote = fromFile(JSON.parse(await g.text())), out = emptyData();
-      for (const c of COLLS) out[c] = Object.assign({}, D[c], remote[c]);
-      out.extra = Object.assign({}, D.extra, remote.extra);
-      D = out; saveData(); store.set('ws-fresh', 0); render();
+      takeFirst(fromFile(JSON.parse(await g.text())));
     }
     const mine = stable(D);
     const r = fnv(mine) === store.get('ws-sent', '') && cfg.rev
@@ -183,9 +192,138 @@ async function lastGithubRead() {
   for (const k of ['token', 'actToken', 'owner', 'repo', 'path']) delete cfg[k];
   saveCfg();
 }
-window.addEventListener('online', () => sync());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); else if (syncTimer) sync(); });
-setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 30000);
+window.addEventListener('online', () => syncAll());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' || syncTimer) syncAll(); });
+setInterval(() => { if (document.visibilityState === 'visible') syncAll(); }, 30000);
+
+/* ---------- sync through Google Drive: a hidden folder in your Drive that only this app can open ---------- */
+/* Every device writes only its own file there, data-<device>-<name>.json, and reads everyone else's. So two devices saving
+   at the same moment can never overwrite each other, and the newer updatedAt wins, as everywhere. Recordings sit beside them. */
+const DSCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const DFILES = 'https://www.googleapis.com/drive/v3/files', DUP = 'https://www.googleapis.com/upload/drive/v3/files', DF = 'id,name,size,md5Checksum,createdTime,modifiedTime,quotaBytesUsed';
+const DEV_RE = /^data-([a-z0-9]+)-(.+)\.json$/;
+const devName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : 'Computer'; };
+function devId() { let d = store.get('ws-dev', ''); if (!d) store.set('ws-dev', d = uid()); return d; }
+const dScope = () => String(store.get('ws-gscope', '')).split(' ').includes(DSCOPE);
+const dOn = () => gOn() && dScope() && !cfg.driveOff;
+/* seen: the version of each device's file already merged in here. own: what this device's file holds now. Both start empty at every launch, so each file is read once */
+const drv = { state: '', msg: '', at: store.get('ws-dlast', 0), files: store.get('ws-dfiles', []), seen: {}, own: null, ownId: '', busy: false, again: false, api: false, noMac: new Set() };
+const DRENEW = 7 * DAY, DSTALE = 25 * DAY; /* DSTALE has to stay under TOMB_DAYS */
+function setDrv(state, msg = '', api = false) {
+  const diff = drv.state !== state || drv.msg !== msg; Object.assign(drv, { state, msg, api });
+  if (state === 'ok') store.set('ws-dlast', drv.at = now());
+  if (diff) render();
+}
+async function dfetch(url, opt = {}, ms = 20000, again = false) {
+  if (!gValid() && !(await gEnsure())) throw new Away();
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms), tok = G.tok.t;
+  try {
+    const r = await fetch(url, Object.assign({ cache: 'no-store' }, opt, { headers: Object.assign({ Authorization: 'Bearer ' + tok }, opt.headers), signal: ctl.signal }));
+    if (r.ok) return { r, body: opt.as === 'blob' ? await r.blob() : await r.text() };
+    if (r.status === 401) { if (G.tok && G.tok.t === tok) { G.tok = null; store.set('ws-gtok', null); } if (!again && gAuto()) return dfetch(url, opt, ms, true); throw new Away(); }
+    let e = {}; try { e = (await r.json()).error || {}; } catch {}
+    const why = [e.status, ...(e.errors || []).map(x => x.reason), ...(e.details || []).map(x => x.reason)].join(' ');
+    if (r.status === 429 || r.status >= 500 || /rateLimit/i.test(why)) throw new Away();
+    if (/accessNotConfigured|SERVICE_DISABLED/.test(why)) throw Object.assign(new Error('Google Drive isn\'t turned on for your Google project yet.'), { api: true });
+    if (/insufficientPermissions|SCOPE_INSUFFICIENT/.test(why)) { store.set('ws-gscope', ''); throw new Error('Google Drive needs your permission again.'); }
+    if (/storageQuotaExceeded/.test(why)) throw new Error('Your Google storage is full. Everything stays saved on this device.');
+    throw Object.assign(new Error(e.message || 'Google Drive error ' + r.status), { status: r.status });
+  } catch (e) { throw e instanceof TypeError || e.name === 'AbortError' ? new Away() : e; }
+  finally { clearTimeout(t); }
+}
+async function dList() {
+  const out = []; let pt = '';
+  do {
+    const j = JSON.parse((await dfetch(`${DFILES}?spaces=appDataFolder&pageSize=1000&fields=${encodeURIComponent(`nextPageToken,files(${DF})`)}${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`)).body);
+    out.push(...(j.files || [])); pt = j.nextPageToken || '';
+  } while (pt);
+  return out;
+}
+const dDrop = id => dfetch(`${DFILES}/${id}`, { method: 'DELETE' }).catch(e => { if (e.status !== 404) throw e; });
+/* a small change to an existing file goes in one request; a new or a big one is announced first and then sent, as Google asks above 5 MB */
+async function dPut(id, name, blob) {
+  if (id && blob.size < 4e6) return JSON.parse((await dfetch(`${DUP}/${id}?uploadType=media&fields=${DF}`, { method: 'PATCH', headers: { 'Content-Type': blob.type }, body: blob }, 60000)).body);
+  const { r } = await dfetch(`${DUP}${id ? '/' + id : ''}?uploadType=resumable&fields=${DF}`, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': blob.type }, body: JSON.stringify(id ? {} : { name, parents: ['appDataFolder'] }) });
+  const to = r.headers.get('Location'); if (!to) throw new Away();
+  return JSON.parse((await dfetch(to, { method: 'PUT', headers: { 'Content-Type': blob.type }, body: blob }, 180000)).body);
+}
+function dKeep(files) { drv.files = files.map(f => ({ id: f.id, name: f.name, size: Number(f.quotaBytesUsed || f.size) || 0, at: Date.parse(f.modifiedTime) || 0 })); store.set('ws-dfiles', drv.files); }
+async function driveSync() {
+  if (!dOn()) return;
+  if (drv.busy) { drv.again = true; return; }
+  if (!gValid() && !gAuto()) return setDrv('tap');
+  drv.busy = true; let went = false;
+  try {
+    let files = await dList();
+    const me = devId(), mineF = f => (f.name.match(DEV_RE) || [])[1] === me;
+    /* read what the others changed. This device's own file counts too: another open tab may have written it */
+    const got = [];
+    for (const f of files.filter(f => DEV_RE.test(f.name) && drv.seen[f.id] !== f.md5Checksum)) {
+      let text; try { text = (await dfetch(`${DFILES}/${f.id}?alt=media`, {}, 60000)).body; } catch (e) { if (e.status === 404) continue; throw e; }
+      let o; try { o = JSON.parse(text); } catch { continue; } /* unreadable: left alone, never marked as read */
+      got.push([f, fromFile(o)]);
+    }
+    if (!dOn()) return;
+    if (got.length) {
+      const remote = got.map(x => x[1]).reduce(merge), before = stable(D);
+      if (store.get('ws-fresh', 0)) takeFirst(remote); else D = merge(D, remote);
+      if (stable(D) !== before) { saveData(); render(); if (cfg.mac) scheduleSync(500); }
+      if (migrateIdeas()) render();
+      for (const [f, d] of got) { drv.seen[f.id] = f.md5Checksum; if (mineF(f)) { drv.own = stable(d); drv.ownId = f.id; } }
+    }
+    /* then write this device's file: when something is new, when it went missing, and once a week so it never looks abandoned */
+    const own = files.filter(mineF), cur = own.find(f => f.id === drv.ownId) || own[0], text = stable(D);
+    if (!cur || text !== drv.own || now() - Date.parse(cur.modifiedTime) > DRENEW) {
+      const blob = new Blob([text], { type: 'application/json' }), name = `data-${me}-${devName()}.json`;
+      let id = cur ? cur.id : drv.ownId, f;
+      try { f = await dPut(id, name, blob); } catch (e) { if (e.status !== 404 || !id) throw e; f = await dPut(id = '', name, blob); }
+      drv.own = text; drv.ownId = f.id; drv.seen[f.id] = f.md5Checksum;
+      files = files.filter(x => x.id !== f.id).concat(f);
+    }
+    /* a device that has been away for weeks: all it had is in this device's file by now. Its own goes before it is old enough
+       to bring back things deleted elsewhere, and it writes a new one when it returns */
+    for (const f of files.filter(f => DEV_RE.test(f.name) && f.id !== drv.ownId && drv.seen[f.id] === f.md5Checksum && (mineF(f) || now() - Date.parse(f.modifiedTime) > DSTALE))) { await dDrop(f.id); files = files.filter(x => x !== f); }
+    dKeep(files); went = true; setDrv('ok');
+  } catch (e) {
+    if (!dScope()) setDrv('');
+    else if (e instanceof Away) setDrv(gAuto() || gValid() ? 'offline' : 'tap'); else setDrv('error', e.message, !!e.api);
+  } finally {
+    drv.busy = false;
+    if (drv.again) { drv.again = false; clearTimeout(drv.t); drv.t = setTimeout(driveSync, went ? 500 : 5000); }
+  }
+  if (went) driveAudio();
+}
+/* recordings: any that Drive doesn't have yet go up from this device's copy, or from the Mac's when it is in reach. A deleted idea's file goes a day later */
+const dAudio = it => it.audio.replace('audio/', 'audio-');
+async function driveAudio() {
+  if (drv.audio || !dOn()) return;
+  drv.audio = true;
+  try {
+    const have = new Map(); let files = drv.files.slice();
+    const drop = async f => { await dDrop(f.id); files = files.filter(x => x !== f); };
+    /* two devices sent the same recording at once: the same one of the two stays everywhere */
+    for (const f of files.filter(f => f.name.startsWith('audio-')).sort((a, b) => a.id < b.id ? -1 : 1)) if (have.has(f.name)) await drop(f); else have.set(f.name, f);
+    for (const it of Object.values(D.ideas)) {
+      if (!it.audio) continue;
+      const name = dAudio(it), f = have.get(name);
+      if (it.deleted) { if (f && now() - (it.updatedAt || 0) > DAY) { await drop(f); aDrop(it.id); } continue; }
+      if (f) continue;
+      let blob = await aGet(it.id);
+      if (!blob && cfg.mac && sync$.state === 'ok' && !drv.noMac.has(it.id)) { try { blob = await macAudio(it); } catch (e) { if (!(e instanceof Away)) drv.noMac.add(it.id); } }
+      if (!blob || !blob.size || !dOn()) continue;
+      const n = await dPut('', name, new Blob([blob], { type: it.atype || blob.type || 'audio/mp4' }));
+      files.push({ id: n.id, name, size: Number(n.quotaBytesUsed || n.size) || blob.size, at: now() });
+    }
+    if (files.length !== drv.files.length || files.some((f, i) => f !== drv.files[i])) { drv.files = files; store.set('ws-dfiles', files); render(); }
+  } catch (e) { if (!(e instanceof Away)) setDrv('error', e.message, !!e.api); }
+  finally { drv.audio = false; }
+}
+async function driveGetAudio(it) {
+  const find = () => drv.files.find(f => f.name === dAudio(it));
+  if (!find()) dKeep(await dList());
+  const f = find(); if (!f) return null;
+  return new Blob([(await dfetch(`${DFILES}/${f.id}?alt=media`, { as: 'blob' }, 120000)).body], { type: it.atype || 'audio/mp4' });
+}
 
 /* ---------- voice ideas: record, keep on this device, copy to the Mac ---------- */
 const AUDIO_MAX = 300;
@@ -280,17 +418,21 @@ async function flushAudio() {
   } catch {} finally { flushing = false; }
 }
 
-/* playback: this device's copy first, then the copy on the Mac */
+/* playback: this device's copy first, then Google Drive's, then the Mac's */
 const aUrls = {};
+async function macAudio(it) {
+  const r = await mac(audioPath(it), {}, 60000);
+  if (!r.ok) throw new Error(r.status === 404 ? 'That recording has not reached your Mac yet' : 'Could not load that recording');
+  return new Blob([await r.arrayBuffer()], { type: it.atype || 'audio/mp4' });
+}
 async function audioUrl(it) {
   if (aUrls[it.id]) return aUrls[it.id];
   let blob = await aGet(it.id);
   if (!blob) {
-    if (!cfg.mac) throw new Error('Connect your Mac in Settings to play recordings from your other device');
-    let r;
-    try { r = await mac(audioPath(it), {}, 60000); } catch (e) { throw new Error(e instanceof Away ? 'This recording is on your Mac. It plays once you are on the same Wi-Fi' : e.message); }
-    if (!r.ok) throw new Error(r.status === 404 ? 'That recording has not reached your Mac yet' : 'Could not load that recording');
-    blob = new Blob([await r.arrayBuffer()], { type: it.atype || 'audio/mp4' });
+    if (!cfg.mac && !dOn()) throw new Error('Turn on Google Drive in Settings to play recordings from your other device');
+    if (dOn()) { try { blob = await driveGetAudio(it); } catch (e) { if (!cfg.mac) throw new Error(e instanceof Away ? 'This recording is in Google Drive. It plays once you are online' : e.message); } }
+    if (!blob && !cfg.mac) throw new Error('That recording has not reached Google Drive yet');
+    if (!blob) { try { blob = await macAudio(it); } catch (e) { throw new Error(e instanceof Away ? 'This recording is on your Mac. It plays once you are on the same Wi-Fi' : e.message); } }
     aPut(it.id, blob).catch(() => {});
   }
   return aUrls[it.id] = URL.createObjectURL(blob);
@@ -363,13 +505,14 @@ function localOccs(from, to) {
    With the Client secret saved, connecting once gives a long-lived refresh token, and a new hour-long
    access token is fetched quietly whenever one runs out, so the calendar keeps syncing with no tap.
    Without the secret it falls back to the hour-long token and the "Tap to update" bar. */
-const GSCOPE = 'https://www.googleapis.com/auth/calendar';
+/* one sign-in for the calendar and for syncing through Drive */
+const GSCOPE = 'https://www.googleapis.com/auth/calendar ' + DSCOPE;
 const GTOKEN = 'https://oauth2.googleapis.com/token';
 const G = { tok: store.get('ws-gtok', null), rt: store.get('ws-grt', ''), cache: store.get('ws-gcal', { cals: [], events: [], from: '', to: '', at: 0 }), colors: store.get('ws-gcolors', null), loading: false, err: '' };
 const gOn = () => !!cfg.gClient && !!store.get('ws-gon', false);
 const gValid = () => !!(G.tok && G.tok.exp > now() + 60e3);
 const gAuto = () => !!(cfg.gSecret && G.rt);
-function gSetTok(r) { G.tok = { t: r.access_token, exp: now() + (Number(r.expires_in) || 3600) * 1000 }; store.set('ws-gtok', G.tok); }
+function gSetTok(r) { G.tok = { t: r.access_token, exp: now() + (Number(r.expires_in) || 3600) * 1000 }; store.set('ws-gtok', G.tok); if (r.scope) store.set('ws-gscope', r.scope); }
 async function gPost(body) {
   const r = await fetch(GTOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.gClient, client_secret: cfg.gSecret || '' }, body)) });
   let j = {}; try { j = await r.json(); } catch {}
@@ -405,7 +548,7 @@ function gAuth(first) {
     client_id: cfg.gClient, scope: GSCOPE,
     callback: r => {
       if (r.error) { G.err = r.error_description || r.error; render(); return toast('Google: ' + G.err); }
-      gSetTok(r); gConnected('Google Calendar connected');
+      gSetTok(r); gConnected('Google connected');
     },
     error_callback: e => toast(e && e.type === 'popup_closed' ? 'Google sign-in was closed' : 'Google sign-in did not finish')
   });
@@ -414,7 +557,8 @@ function gAuth(first) {
 function gConnected(msg) {
   const wasOn = store.get('ws-gon', false); store.set('ws-gon', true); G.err = '';
   if (!wasOn) { for (const e of live('events')) if (!e.toGoogle) { e.toGoogle = 'primary'; e.updatedAt = now(); } saveData(); scheduleSync(); }
-  toast(msg); render(); gRefresh(true);
+  const noDrive = !dScope(); if (!noDrive && cfg.driveOff) { cfg.driveOff = false; saveCfg(); }
+  toast(noDrive ? 'Connected, but without Google Drive. Connect again and leave its box ticked' : msg); render(); gRefresh(true); driveSync();
 }
 /* the code flow always asks for offline access, so Google hands back a refresh token every time */
 function gAuthCode() {
@@ -431,7 +575,7 @@ function gAuthCode() {
       }
       gSetTok(j);
       if (j.refresh_token) { G.rt = j.refresh_token; store.set('ws-grt', G.rt); }
-      gConnected(G.rt ? 'Google Calendar connected. It syncs on its own now' : 'Google Calendar connected');
+      gConnected(G.rt ? 'Google connected. It syncs on its own now' : 'Google connected');
     },
     error_callback: e => toast(e && e.type === 'popup_closed' ? 'Google sign-in was closed' : 'Google sign-in did not finish')
   });
@@ -439,8 +583,8 @@ function gAuthCode() {
 }
 function gDisconnect() {
   /* no revoke: that would cut every other device off too */
-  G.tok = null; G.rt = ''; store.set('ws-grt', ''); G.cache = { cals: [], events: [], from: '', to: '', at: 0 }; store.set('ws-gtok', null); store.set('ws-gcal', G.cache); store.set('ws-gon', false);
-  render(); toast('Google Calendar disconnected on this device');
+  G.tok = null; G.rt = ''; store.set('ws-grt', ''); G.cache = { cals: [], events: [], from: '', to: '', at: 0 }; store.set('ws-gtok', null); store.set('ws-gcal', G.cache); store.set('ws-gon', false); store.set('ws-gscope', ''); setDrv('');
+  render(); toast('Google disconnected on this device');
 }
 async function gapi(path, opt = {}, again) {
   if (!gValid() && !(await gEnsure())) throw Object.assign(new Error(gAuto() ? 'Google Calendar is out of reach right now' : 'Google needs a tap to reconnect'), { expired: !gAuto() });
@@ -572,6 +716,18 @@ function stG() {
   const on = gOn(), cals = (G.cache.cals || []).filter(c => c.selected), n = cals.filter(c => !(ui.gHide || {})[c.id]).length;
   return { on, cals, tone: !on ? 'off' : G.err ? 'err' : gValid() || gAuto() ? 'ok' : 'warn', line: !on ? (cfg.gClient ? 'Ready to connect' : 'Not set up') : G.err ? 'Needs a look' : `${n} calendar${n === 1 ? '' : 's'}` };
 }
+/* the Drive row in Settings: how it is going, the space it takes, and every device that syncs through it */
+function stDrive() {
+  const on = dOn(), s = drv.state, me = store.get('ws-dev', '');
+  return {
+    on, msg: s === 'error' ? drv.msg : '', api: drv.api, allowed: gOn() && dScope(), bytes: drv.files.reduce((n, f) => n + f.size, 0),
+    project: (String(cfg.gClient || '').match(/^\d+/) || [''])[0],
+    devices: drv.files.map(f => [f, f.name.match(DEV_RE)]).filter(x => x[1]).map(([f, m]) => ({ name: m[2], me: m[1] === me, at: f.at })).sort((a, b) => b.me - a.me || b.at - a.at),
+    tone: !on ? 'off' : s === 'error' ? 'err' : s === 'tap' ? 'warn' : 'ok',
+    line: !on ? 'Not connected' : s === 'error' ? 'Needs a look' : s === 'tap' ? 'Connect again' : s === 'offline' ? 'Saved here, no connection' : drv.at ? 'Synced ' + ago(drv.at) : 'Syncing\u2026'
+  };
+}
+function driveSet(on) { cfg.driveOff = !on; saveCfg(); if (on) driveSync(); else { drv.state = ''; toast('Drive sync is off on this device. Everything stays saved here'); } render(); }
 const openTo = () => ['home', 'today', 'calendar', 'projects', 'gym'].includes(cfg.openTo) ? cfg.openTo : 'home';
 /* the sync link from your Mac. False when it isn't one */
 function connect(raw) {
@@ -736,7 +892,7 @@ const lookApi = {
   occs, gOn, gid, gSave, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
   MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
-  stSync, stG, sync$: () => sync$, SYNC_CMD, macName, connect, macOff, syncNow() { store.set('ws-sent', ''); sync(); },
+  stSync, stG, sync$: () => sync$, SYNC_CMD, macName, connect, macOff, stDrive, driveSet, driveNow() { drv.own = null; driveSync(); }, ago, syncNow() { store.set('ws-sent', ''); sync(); },
   gAuth, gAuto, gErr: () => G.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile
 };
 
@@ -748,7 +904,7 @@ migrateIdeas();
 migrateLife();
 LOOK = window.dashboardGlass(lookApi);
 setSync(cfg.mac ? 'ok' : 'local');
-if (cfg.mac) sync();
+syncAll();
 setInterval(() => { if (sync$.state === 'ok') setSync('ok'); if (document.visibilityState === 'visible') render(); }, 30000);
 setInterval(() => { if (document.visibilityState === 'visible') gRefresh(); }, 5 * 60e3);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { gRefresh(now() - G.cache.at > 60e3); render(); } });
