@@ -803,7 +803,7 @@ if (boot) boot.remove();
 let size = '';
 const fit = () => {
   if (shade.activeElement && size) return; /* the keyboard is open */
-  const w = host.clientWidth, h = host.clientHeight, sat = shade.getElementById('sat').offsetHeight, top = Math.max(0, sat - 8), k = Math.min(w / 390, (h - top) / 844), t = `translate(${((w - 390 * k) / 2).toFixed(1)}px,${(top + (h - top - 844 * k) / 2).toFixed(1)}px) scale(${k.toFixed(4)})`;
+  const w = host.clientWidth, h = host.clientHeight, sat = shade.getElementById('sat').offsetHeight, top = Math.max(0, sat - 26), k = Math.min(w / 390, (h - top) / 844), t = `translate(${((w - 390 * k) / 2).toFixed(1)}px,${(top + (h - top - 844 * k) / 2).toFixed(1)}px) scale(${k.toFixed(4)})`;
   if (t !== size && k > 0) app.root.style.transform = size = t;
 };
 fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));

@@ -1731,5 +1731,4 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 /* the new look for phones draws itself (look.js), so everything else stays out of its way */
 html.look,html.look body{background:#050607}
 html.look #app,html.look #sheet-wrap,html.look #toast{display:none}
-/* a plain strip in the page's own color: iOS takes the clock area's color from it instead of blurring the page there */
-html.look body::before{height:12px;background:#050607;z-index:2147483000}
+html.look body::before{display:none}
