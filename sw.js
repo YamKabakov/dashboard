@@ -4,7 +4,7 @@
 // A new set is downloaded in the background (fresh from the network, all files or none),
 // and the page switches to it the next time it is safe to reload.
 // Bump VERSION with every change to any file in CORE.
-const VERSION = 'v55';
+const VERSION = 'v56';
 const CACHE = 'dashboard-' + VERSION;
 const FONTS = 'dashboard-fonts';
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'look.js', 'doto-900.woff2', 'logo-780.webp', 'boot.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png', 'logo-mark.png', 'icon-maskable-512.png'];
