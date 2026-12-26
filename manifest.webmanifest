@@ -1,12 +1,12 @@
 {
   "name": "Dashboard",
   "short_name": "Dashboard",
-  "description": "Personal projects dashboard",
+  "description": "Dashboard",
   "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#07090c",
-  "theme_color": "#07090c",
+  "background_color": "#b3d1f1",
+  "theme_color": "#b3d1f1",
   "icons": [
     {
       "src": "icon-192.png",
