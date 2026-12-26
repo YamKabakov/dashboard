@@ -1727,3 +1727,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 @media (display-mode: standalone) and (max-width:820px){
   #tabs{padding-bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 16px))!important}
 }
+
+/* the new look for phones draws itself (look.js), so everything else stays out of its way */
+html.look,html.look body{background:#050607}
+html.look #app,html.look #sheet-wrap,html.look #toast{display:none}

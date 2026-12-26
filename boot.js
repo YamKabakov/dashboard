@@ -4,6 +4,8 @@
   var b = document.getElementById('boot');
   if (!b) return;
   try { if (!/[?&]boot\b/.test(location.search) && sessionStorage.getItem('dash-boot') || matchMedia('(prefers-reduced-motion: reduce)').matches) { b.remove(); return; } sessionStorage.setItem('dash-boot', '1'); } catch (e) { b.remove(); return; }
+  /* the new look for phones has its own opening (the logo's y running into the orb), played by look.js: only the dark page waits here */
+  try { if (JSON.parse(localStorage.getItem('ws-look') || '0') && matchMedia('(max-width: 820px)').matches) { b.dataset.look = '1'; b.style.background = '#050607'; setTimeout(function () { b.remove(); }, 6000); return; } } catch (e) {}
   var W = innerWidth, H = innerHeight, ys = [H * .18, H * .82], xs = [W * .12, W * .88], h = '';
   ys.forEach(function (y) { h += '<div class="hl" style="top:' + y + 'px"></div>'; });
   xs.forEach(function (x) { h += '<div class="vl" style="left:' + x + 'px"></div>'; });

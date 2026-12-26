@@ -124,9 +124,13 @@ function addStep(pid, text, due = '') {
   return put('steps', { id: uid(), project: pid, text, done: false, due, notes: '', link: '', order: pid === INBOX ? Math.min(0, ...o) - 10 : Math.max(0, ...o) + 10, createdAt: now(), doneAt: 0 });
 }
 
+/* the new look for phones (look.js) draws its own pages. While it is on, this is what draws them and the pages below stay quiet */
+let LOOK = null;
+
 /* ---------- toast / undo ---------- */
 let toastTimer, undoFn;
 function toast(msg, undo) {
+  if (LOOK) return LOOK.toast(msg, undo);
   const t = $('#toast'); $('#toast-msg').textContent = msg; undoFn = undo;
   $('#toast-undo').style.display = undo ? '' : 'none';
   t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 5000);
@@ -449,7 +453,7 @@ const DEF_COLOR = '#3d9ccf';
 const okColor = c => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : DEF_COLOR;
 const REPEATS = [['', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month']];
 
-/* local events: { id, title, date, endDate, allDay, start, end, repeat, place, notes, toGoogle } */
+/* local events: { id, title, date, endDate, allDay, start, end, repeat, place, notes, toGoogle, skip: days a repeating event leaves out } */
 function localOccs(from, to) {
   const out = [];
   for (const e of live('events')) {
@@ -468,7 +472,7 @@ function localOccs(from, to) {
       }
     }
     for (const d of starts) {
-      if (d > to || addDays(d, len) < from) continue;
+      if (d > to || addDays(d, len) < from || (e.skip || []).includes(d)) continue;
       let s, en;
       if (e.allDay) { s = dayMs(d); en = dayMs(addDays(d, len + 1)); }
       else { s = atMs(d, e.start || '09:00'); en = atMs(d, e.end || e.start || '10:00'); if (en <= s) en = s + 3600e3; }
@@ -590,15 +594,22 @@ function gBody(f, patching) {
   const b = { summary: f.title, location: f.place || '', description: f.notes || '' };
   if (f.allDay) { b.start = { date: f.date }; b.end = { date: addDays(f.endDate && f.endDate >= f.date ? f.endDate : f.date, 1) }; if (patching) { b.start.dateTime = null; b.end.dateTime = null; } }
   else { const s = atMs(f.date, f.start), e = evEnd(f); b.start = { dateTime: isoLocal(s), timeZone: TZ }; b.end = { dateTime: isoLocal(e), timeZone: TZ }; if (patching) { b.start.date = null; b.end.date = null; } }
-  if (f.repeat && !patching) b.recurrence = ['RRULE:FREQ=' + { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY' }[f.repeat]];
+  if (f.repeat && !patching) {
+    b.recurrence = ['RRULE:FREQ=' + { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY' }[f.repeat]];
+    if (f.skip && f.skip.length) b.recurrence.push(f.allDay ? 'EXDATE;VALUE=DATE:' + f.skip.map(d => d.replace(/-/g, '')).join(',') : `EXDATE;TZID=${TZ}:` + f.skip.map(d => d.replace(/-/g, '') + 'T' + f.start.replace(':', '') + '00').join(','));
+  }
   return b;
 }
 const evEnd = f => { const s = atMs(f.date, f.start || '09:00'); let e = atMs(f.date, f.end || f.start || '10:00'); if (e <= s) e = s + 3600e3; return e; };
 async function gPushPending() {
   for (const e of live('events').filter(x => x.toGoogle)) {
     const cal = gCal(e.toGoogle)?.write || e.toGoogle === 'primary' ? e.toGoogle : 'primary';
-    try { await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(Object.assign(gBody(e), { id: gid(e.id) })) }); }
-    catch (err) { if (err.status !== 409) throw err; }
+    try {
+      const made = await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(Object.assign(gBody(e), { id: gid(e.id) })) });
+      /* it stays on screen while the fresh list loads */
+      const c = cal === 'primary' ? G.cache.cals.find(x => x.primary) : gCal(cal);
+      if (c && made && made.start && !e.repeat) G.cache.events = G.cache.events.concat(gNorm(made, c));
+    } catch (err) { if (err.status !== 409) throw err; }
     patch('events', e.id, { deleted: true, toGoogle: '' });
   }
 }
@@ -703,6 +714,7 @@ const route = () => {
 const view = $('#view');
 let pendingRender = false;
 function render(force) {
+  if (LOOK) return LOOK.changed();
   renderSide();
   const a = document.activeElement;
   if (!force && a && view.contains(a) && a.matches('input:not([type=checkbox]),textarea,select')) { pendingRender = true; return; }
@@ -714,6 +726,7 @@ const inList = s => s.project === INBOX || s.project === LIFE || !!get('projects
 const openSteps = () => live('steps').filter(s => !s.done && inList(s));
 const projName = pid => pid === INBOX ? 'Ideas' : pid === LIFE ? 'To-dos' : (get('projects', pid)?.name || 'Untitled');
 function renderSide() {
+  if (LOOK) return LOOK.changed();
   const r = route(), q = $('#q').value.trim().toLowerCase();
   const late = openSteps().filter(s => s.due && s.due < today()).length;
   $('#nav').innerHTML = VIEWS.map(([k, l]) => `<a class="navi${r.v === k ? ' on' : ''}" href="#${k}">${l}${k === 'calendar' && late ? `<span class="n late">${late} late</span>` : k === 'gym' && liveWorkout() ? '<span class="n">Now</span>' : ''}</a>`).join('');
@@ -733,6 +746,7 @@ function renderSide() {
 }
 
 function renderView() {
+  if (LOOK) return LOOK.changed();
   if (dr && dr.on) { dr.redraw = true; return; }
   pendingRender = false;
   const r = route();
@@ -891,7 +905,7 @@ function todoPage() {
 /* an idea row: tap to open it, Sort to turn it into a to-do, a task in a project, or a new project */
 function ideaStepRow(s) {
   const op = ui.sortId === s.id, ps = live('projects').sort((a, b) => byOrder(a, b));
-  return `<li class="task idea-s${s.done ? ' done' : ''}" data-id="${s.id}"${s.done ? '' : ` data-rid="${s.id}"`} data-sdel="step|${s.id}" data-pin="steps|${s.id}"><i class="idot" aria-hidden="true"></i><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled idea')}${s.home ? '<i class="pinm" title="Pinned to Home"></i>' : ''}</span>${s.notes ? '<small>Notes</small>' : ''}</button>${s.done ? '' : `<button type="button" class="sortb${op ? ' on' : ''}" data-act="sort" data-id="${s.id}" aria-expanded="${op}">${op ? 'Close' : 'Sort'}</button>${GRIP}`}</li>`
+  return `<li class="task idea-s${s.done ? ' done' : ''}" data-id="${s.id}"${s.done ? '' : ` data-rid="${s.id}"`} data-sdel="step|${s.id}" data-pin="steps|${s.id}"><i class="idot" aria-hidden="true"></i><button type="button" class="tt" data-act="open-task" data-id="${s.id}"><span>${esc(s.text || 'Untitled idea')}${s.home ? '<i class="pinm" title="Pinned to Home"></i>' : ''}</span>${s.about && get('projects', s.about) ? `<small>${esc(projName(s.about))}</small>` : s.notes ? '<small>Notes</small>' : ''}</button>${s.done ? '' : `<button type="button" class="sortb${op ? ' on' : ''}" data-act="sort" data-id="${s.id}" aria-expanded="${op}">${op ? 'Close' : 'Sort'}</button>${GRIP}`}</li>`
     + (op ? `<li class="sortp">${ui.sortP ? `<span>Task in which project</span><div>${ps.map(p => `<button type="button" data-act="sort-task" data-id="${s.id}" data-p="${p.id}"><i style="background:${pTone(p)}"></i>${esc(p.name || 'Untitled')}</button>`).join('') || '<em>No projects yet</em>'}</div>` : `<span>Sort into</span><div><button type="button" data-act="sort-todo" data-id="${s.id}">To-do</button><button type="button" data-act="sort-pick" data-id="${s.id}">Task in a project</button><button type="button" data-act="step-next" data-id="${s.id}">New project</button></div>`}</li>` : '');
 }
 function moveStep(id, pid) {
@@ -1325,6 +1339,8 @@ function stG() {
 const sdot = (t, live) => `<i class="sdot${live ? ' js-sdot' : ''} ${t}" aria-hidden="true"></i>`;
 const chv = () => icon('back', 'ic chv');
 const choice = (act, key, list, cur) => `<span class="choice" role="group">${list.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" data-act="${act}" data-${key}="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</span>`;
+/* phones can switch to the new look; it is kept on this device only, and off until someone turns it on */
+const isPhone = () => matchMedia('(max-width: 820px)').matches;
 const unitChoice = () => choice('gy-unit', 'u', [['lb', 'lb'], ['kg', 'kg']], unit());
 const wkChoice = () => choice('wk0', 'w', [['0', 'Sunday'], ['1', 'Monday']], String(wk0()));
 const OPEN_TO = [['home', 'Today'], ['projects', 'Lists'], ['calendar', 'Calendar'], ['gym', 'Gym']];
@@ -1384,6 +1400,7 @@ function vSettings() {
     <div class="srow"><span class="sl">Open to</span>${openChoice()}</div>
     <div class="srow"><span class="sl">Week starts</span>${wkChoice()}</div>
     <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
+    ${isPhone() ? `<div class="srow"><span class="sl">New look</span>${choice('look', 'l', [['0', 'Off'], ['1', 'On']], '0')}</div>` : ''}
   </div><div class="lbl2">YOUR DATA</div><div class="srows">
     <div class="srow"><span class="sl">Backup file</span>${backupBtns()}</div>
   </div>${installLine()}${keysLine()}</div>`;
@@ -2258,7 +2275,7 @@ function gymClick(a) {
 }
 
 /* ---------- events ---------- */
-const go = h => { location.hash = h; };
+const go = h => { if (!LOOK) location.hash = h; };
 function createAndOpen(fields) { const p = newProject(fields); go('#p/' + p.id); setTimeout(() => { const n = $('#p-name'); if (n && !n.value) n.focus(); }, 30); return p; }
 function deleteProject(id) {
   const p = D.projects[id]; if (!p) return;
@@ -2334,6 +2351,7 @@ document.addEventListener('click', e => {
     case 'del-event': deleteEvent(a.dataset.k); break;
     case 'g-auth': gAuth(!!a.dataset.first || !store.get('ws-gon', false)); break;
     case 'g-off': gDisconnect(); break;
+    case 'look': if (a.dataset.l === '1') { store.set('ws-look', 1); store.set('ws-look-try', 0); history.replaceState(null, '', '#home'); location.reload(); } break;
     case 'clear-time': patch('steps', id, { time: '' }); renderSheet(); break;
     case 'set-open': openSheet(a.dataset.k); break;
     case 'copy': navigator.clipboard?.writeText(a.dataset.copy).then(() => { a.textContent = 'Copied'; setTimeout(() => { a.textContent = 'Copy'; }, 1500); }, () => toast('Long-press the text to copy it')); break;
@@ -2344,7 +2362,7 @@ document.addEventListener('click', e => {
     case 'open-to': cfg.openTo = a.dataset.v; saveCfg(); renderView(); break;
     case 'sync-now': store.set('ws-sent', ''); sync(); break;
     case 'mac-off': cfg.mac = ''; cfg.code = ''; cfg.rev = ''; saveCfg(); store.set('ws-sent', ''); setSync('local'); renderView(); toast('Disconnected. Everything stays saved on this device'); break;
-    case 'export': { const blob = new Blob([JSON.stringify(toFile(D), null, 1)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = `dashboard-${today()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); break; }
+    case 'export': exportFile(); break;
   }
 });
 
@@ -2548,6 +2566,17 @@ function swipeDelete(row) {
 const focusCalAdd = d => setTimeout(() => { const i = $(`form[data-form=cal-add][data-d="${d}"] input`); if (i) i.focus({ preventScroll: true }); }, 0);
 const focusForm = k => setTimeout(() => { const i = $(`form[data-form=${k}] input[name=t]`); if (i) i.focus(); }, 0);
 
+function exportFile() {
+  const blob = new Blob([JSON.stringify(toFile(D), null, 1)], { type: 'application/json' });
+  const u = URL.createObjectURL(blob);
+  const l = document.createElement('a');
+  l.href = u;
+  l.download = `dashboard-${today()}.json`;
+  document.body.appendChild(l);
+  l.click();
+  l.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
 async function importFile(file) {
   if (!file) return;
   try {
@@ -2686,6 +2715,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && dr && dr.o
 /* keyboard */
 let gPending = 0;
 document.addEventListener('keydown', e => {
+  if (LOOK) return;
   const t = e.target && e.target.matches ? e.target : document.body;
   if (e.key === 'Escape' && ghost) { e.preventDefault(); closeGhost(); return; }
   if (e.key === 'Escape') { if (sheet) { e.preventDefault(); closeSheet(); return; } if (t.matches('input,textarea,select')) { t.blur(); return; } }
@@ -2707,14 +2737,48 @@ document.addEventListener('keydown', e => {
 $('#sheet-wrap .dim').addEventListener('click', closeSheet);
 window.addEventListener('hashchange', () => { if (rec && rec.mr) recStop(); if (sheet) { sheet = null; $('#sheet-wrap').hidden = true; document.body.classList.remove('sheet-on'); } render(true); $('#main').scrollTop = 0; });
 
+/* saves a changed Google event: `same` leaves its times alone. The saved copy on this device changes at once */
+async function gSave(o, x, same) {
+  const b = gBody(x, true); if (same) { delete b.start; delete b.end; }
+  Object.assign(o, { title: x.title, place: x.place, notes: x.notes });
+  if (!same) Object.assign(o, x.allDay ? { allDay: true, d0: x.date, d1: x.endDate, s: dayMs(x.date), e: dayMs(addDays(x.endDate, 1)) } : { allDay: false, d0: x.date, d1: x.date, s: atMs(x.date, x.start), e: evEnd(x) });
+  try { await gapi(`/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(o.gid)}`, { method: 'PATCH', body: JSON.stringify(b) }); }
+  finally { gRefresh(true); }
+}
+
+/* the new look: loaded only when it is switched on. If it can't start, the look below opens instead */
+function startLook() {
+  if (!store.get('ws-look', 0) || !isPhone()) return;
+  const root = document.documentElement, tries = store.get('ws-look-try', 0);
+  const off = why => { LOOK = null; root.classList.remove('look'); document.getElementById('look')?.remove(); render(true); toast(why); };
+  if (tries >= 3) { store.set('ws-look', 0); return setTimeout(() => toast('The new look kept failing, so it is off. Turn it on again in Settings'), 0); }
+  store.set('ws-look-try', tries + 1);
+  root.classList.add('look');
+  LOOK = { changed() {}, toast() {}, busy: () => false };
+  const s = document.createElement('script'), fail = () => off('The new look could not open, so this is the old one');
+  s.src = 'look.js'; s.onerror = fail;
+  s.onload = () => { try { LOOK = window.dashboardLook(lookApi); window.dashboard.look = LOOK; setTimeout(() => store.set('ws-look-try', 0), 4000); } catch (e) { console.error(e); fail(); } };
+  document.body.appendChild(s);
+}
+const lookApi = {
+  get D() { return D; }, store, cfg, saveCfg, ui, INBOX, LIFE, uid, now, today, ymd, parseDay, addDays, hm2m, m2hm, wk0,
+  live, get, put, patch, projSteps, inList, byOrder, addStep, setDone, ideaKey, voiceName, projName, safeUrl,
+  occs, gOn, gid, gSave, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
+  MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
+  recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
+  stSync, stG, gAuth, syncNow() { store.set('ws-sent', ''); sync(); }, exportFile,
+  off(hash) { store.set('ws-look', 0); history.replaceState(null, '', hash || '#home'); location.reload(); }
+};
+
 /* expose a tiny API for debugging from the console */
-window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!sheet || !!(dr && dr.on) || !!(document.activeElement && document.activeElement.matches('input:not([type=checkbox]),textarea,select')) };
+window.dashboard = { get data() { return toFile(D); }, sync, busy: () => !!(LOOK && LOOK.busy()) || !!sheet || !!(dr && dr.on) || !!(document.activeElement && document.activeElement.matches('input:not([type=checkbox]),textarea,select')) };
 
 setTheme();
 /* Open to: a fresh launch lands on the start page picked in Settings */
 if (['', '#', '#home'].includes(location.hash) && openTo() !== 'home') history.replaceState(null, '', '#' + openTo());
 migrateIdeas();
 migrateLife();
+startLook();
 render(true);
 setSync(cfg.mac ? 'ok' : 'local');
 if (cfg.mac) sync();
