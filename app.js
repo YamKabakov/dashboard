@@ -1339,7 +1339,7 @@ function stG() {
 const sdot = (t, live) => `<i class="sdot${live ? ' js-sdot' : ''} ${t}" aria-hidden="true"></i>`;
 const chv = () => icon('back', 'ic chv');
 const choice = (act, key, list, cur) => `<span class="choice" role="group">${list.map(([k, l]) => `<button type="button" class="${k === cur ? 'on' : ''}" data-act="${act}" data-${key}="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</span>`;
-/* phones can switch to the new look; it is kept on this device only, and off until someone turns it on */
+/* phones and computers each have a new look; it is kept on this device only, and off until someone turns it on */
 const isPhone = () => matchMedia('(max-width: 820px)').matches;
 const unitChoice = () => choice('gy-unit', 'u', [['lb', 'lb'], ['kg', 'kg']], unit());
 const wkChoice = () => choice('wk0', 'w', [['0', 'Sunday'], ['1', 'Monday']], String(wk0()));
@@ -1400,7 +1400,7 @@ function vSettings() {
     <div class="srow"><span class="sl">Open to</span>${openChoice()}</div>
     <div class="srow"><span class="sl">Week starts</span>${wkChoice()}</div>
     <div class="srow"><span class="sl">Weights</span>${unitChoice()}</div>
-    ${isPhone() ? `<div class="srow"><span class="sl">New look</span>${choice('look', 'l', [['0', 'Off'], ['1', 'On']], '0')}</div>` : ''}
+    <div class="srow"><span class="sl">New look</span>${choice('look', 'l', [['0', 'Off'], ['1', 'On']], '0')}</div>
   </div><div class="lbl2">YOUR DATA</div><div class="srows">
     <div class="srow"><span class="sl">Backup file</span>${backupBtns()}</div>
   </div>${installLine()}${keysLine()}</div>`;
@@ -2351,7 +2351,7 @@ document.addEventListener('click', e => {
     case 'del-event': deleteEvent(a.dataset.k); break;
     case 'g-auth': gAuth(!!a.dataset.first || !store.get('ws-gon', false)); break;
     case 'g-off': gDisconnect(); break;
-    case 'look': if (a.dataset.l === '1') { store.set('ws-look', 1); store.set('ws-look-try', 0); history.replaceState(null, '', '#home'); location.reload(); } break;
+    case 'look': if (a.dataset.l === '1') { const key = isPhone() ? 'ws-look' : 'ws-desk'; store.set(key, 1); store.set(key + '-try', 0); history.replaceState(null, '', '#home'); location.reload(); } break;
     case 'clear-time': patch('steps', id, { time: '' }); renderSheet(); break;
     case 'set-open': openSheet(a.dataset.k); break;
     case 'copy': navigator.clipboard?.writeText(a.dataset.copy).then(() => { a.textContent = 'Copied'; setTimeout(() => { a.textContent = 'Copy'; }, 1500); }, () => toast('Long-press the text to copy it')); break;
@@ -2746,28 +2746,35 @@ async function gSave(o, x, same) {
   finally { gRefresh(true); }
 }
 
-/* the new look: loaded only when it is switched on. If it can't start, the look below opens instead */
+/* the new looks: one for phones (look.js), one for computers (desk.js). Each is loaded only when it is switched on for this
+   device, and if it can't start, the look below opens instead */
+const LOOKS = { 'ws-look': ['look.js', () => window.dashboardLook], 'ws-desk': ['desk.js', () => window.dashboardDesk] };
 function startLook() {
-  if (!store.get('ws-look', 0) || !isPhone()) return;
-  const root = document.documentElement, tries = store.get('ws-look-try', 0);
-  const off = why => { LOOK = null; root.classList.remove('look'); document.getElementById('look')?.remove(); render(true); toast(why); };
-  if (tries >= 3) { store.set('ws-look', 0); return setTimeout(() => toast('The new look kept failing, so it is off. Turn it on again in Settings'), 0); }
-  store.set('ws-look-try', tries + 1);
+  const key = isPhone() ? 'ws-look' : 'ws-desk';
+  if (!store.get(key, 0)) return;
+  /* All settings, opened from the look for computers: the usual Settings show once, and leaving them goes back to the look */
+  try { if (key === 'ws-desk' && sessionStorage.getItem('ws-desk-skip')) { sessionStorage.removeItem('ws-desk-skip'); addEventListener('hashchange', () => { if (location.hash !== '#settings') location.reload(); }); return; } } catch {}
+  const [src, make] = LOOKS[key], root = document.documentElement, tries = store.get(key + '-try', 0);
+  const off = why => { LOOK = null; root.classList.remove('look'); document.getElementById('look')?.remove(); document.getElementById('desk')?.remove(); render(true); toast(why); };
+  if (tries >= 3) { store.set(key, 0); return setTimeout(() => toast('The new look kept failing, so it is off. Turn it on again in Settings'), 0); }
+  store.set(key + '-try', tries + 1);
   root.classList.add('look');
   LOOK = { changed() {}, toast() {}, busy: () => false };
   const s = document.createElement('script'), fail = () => off('The new look could not open, so this is the old one');
-  s.src = 'look.js'; s.onerror = fail;
-  s.onload = () => { try { LOOK = window.dashboardLook(lookApi); window.dashboard.look = LOOK; setTimeout(() => store.set('ws-look-try', 0), 4000); } catch (e) { console.error(e); fail(); } };
+  s.src = src; s.onerror = fail;
+  s.onload = () => { try { LOOK = make()(lookApi); window.dashboard.look = LOOK; setTimeout(() => store.set(key + '-try', 0), 4000); } catch (e) { console.error(e); fail(); } };
   document.body.appendChild(s);
 }
 const lookApi = {
   get D() { return D; }, store, cfg, saveCfg, ui, INBOX, LIFE, uid, now, today, ymd, parseDay, addDays, hm2m, m2hm, wk0,
-  live, get, put, patch, projSteps, inList, byOrder, addStep, setDone, ideaKey, voiceName, projName, safeUrl,
+  live, get, put, patch, changed, pColor, projSteps, inList, byOrder, addStep, setDone, ideaKey, voiceName, projName, safeUrl,
   occs, gOn, gid, gSave, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
   MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stSync, stG, gAuth, syncNow() { store.set('ws-sent', ''); sync(); }, exportFile,
-  off(hash) { store.set('ws-look', 0); history.replaceState(null, '', hash || '#home'); location.reload(); }
+  off(hash) { store.set('ws-look', 0); history.replaceState(null, '', hash || '#home'); location.reload(); },
+  /* leaves the look for computers: for good, or only to open the usual Settings once */
+  deskOff(forGood) { if (forGood) store.set('ws-desk', 0); else sessionStorage.setItem('ws-desk-skip', '1'); history.replaceState(null, '', forGood ? '#home' : '#settings'); location.reload(); }
 };
 
 /* expose a tiny API for debugging from the console */
