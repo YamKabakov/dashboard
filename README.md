@@ -7,7 +7,7 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - Today, Calendar and Gym on both. Computers also have Lists (projects, to-dos and ideas); on the phone, ask Home for those, or add with the +
 - To-dos, ideas, events and projects open where they are and are edited there. Hold and drag to move them. Every delete asks first and has Undo
 - Gym: pick a routine or press the muscles for a custom workout, then type what really happened next to last time's numbers. Routines are only goals. Plan the week, see each lift's progress, past workouts and which muscles were trained
-- Settings: Google Calendar, Mac sync, a few choices, and backups
+- Settings: Google Calendar, Mac sync and backups in rows that fold, plus how the app looks (sky, blob, sliding, opening), Home, days and gym. Look, blob, clock and the switches are kept per device
 - Data is saved on the device first, so the app works fully offline. Devices sync over your own Wi-Fi through a small program on your Mac (`sync/`, see below). No data goes to GitHub or any cloud
 - Voice ideas: the mic on a computer's Home, or Idea under the phone's +, records up to 5 minutes. The recording is kept on the device, then copied to the Mac, and other devices play it from there. A deleted voice idea's file is removed from the Mac a day later
 - Google Calendar, both ways: with the Client ID and Client secret saved under Settings and the consent screen published (Audience > Publish app), connecting once per device keeps it syncing on its own. The secret and the sign-in stay on that device

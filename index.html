@@ -47,6 +47,7 @@
   function apply(now) { if (pending && (now || !touched) && !(window.dashboard && window.dashboard.busy())) { pending = false; location.reload(); } }
   sw.addEventListener('controllerchange', function () { if (!had) { had = true; return; } pending = true; apply(false); });
   sw.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    if (had) reg.update().catch(function () {}); /* look for a new version on every opening */
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') return;
       apply(true);
