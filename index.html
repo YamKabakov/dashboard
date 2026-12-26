@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Dashboard</title>
-<meta name="description" content="Personal projects dashboard">
-<meta name="theme-color" content="#07090c">
-<script>document.documentElement.dataset.theme='dark'</script>
+<meta name="description" content="Dashboard">
+<meta name="theme-color" content="#b3d1f1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,33 +14,9 @@
 <link rel="icon" href="favicon.png" sizes="64x64">
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c0f1b}#fail{position:fixed;inset:0;display:grid;place-content:center;gap:16px;justify-items:center;padding:24px;text-align:center;font:400 17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff;z-index:9}#fail button{font:inherit;font-weight:600;height:50px;padding:0 28px;border:0;border-radius:25px;background:#fff;color:#111}#fail small{opacity:.6;max-width:320px;overflow-wrap:anywhere}</style>
 </head>
 <body>
-<div id="boot" aria-hidden="true"></div>
-<script src="boot.js"></script>
-<div id="app">
-  <aside id="side">
-    <div class="brand"><span class="mark" aria-hidden="true"></span>Dashboard</div>
-    <input id="q" type="search" placeholder="Search projects  /" aria-label="Search projects" autocomplete="off">
-    <nav id="nav"></nav>
-    <div id="folders"></div>
-    <div class="side-foot">
-      <button type="button" class="txt add" data-act="quick-add">+ Add</button>
-      <a class="navi" href="#settings" data-v="settings">Settings</a>
-      <div class="sync" id="sync-side"></div>
-    </div>
-  </aside>
-  <main id="main">
-    <header id="top"><span id="top-title">Dashboard</span><span class="sync" id="sync-top"></span></header>
-    <div id="view"></div>
-  </main>
-  <nav id="tabs" aria-label="Sections"></nav>
-</div>
-<div id="sheet-wrap" hidden><div class="dim"></div><div id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div></div>
-<div id="toast" role="status"><span id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
 <script>
 /* start-up guard: register the offline copy early, switch to a new version only when it is safe,
    and if the app ever fails to open, throw away the saved copy and load it fresh (once) */
@@ -60,8 +35,8 @@
   window.__dashFail = function (msg) {
     if (failed || window.__dashOK) return; failed = true;
     if (fresh()) return;
-    var v = document.getElementById('view'); if (!v) return;
-    v.innerHTML = '<p class="empty" style="padding:24px">Something went wrong while opening.<br><button type="button" class="txt strong" id="dash-retry">Reload</button><br><small>' + clean(msg) + '</small></p>';
+    var g = document.getElementById('glass'), v = document.createElement('div'); if (g) g.remove(); v.id = 'fail';
+    v.innerHTML = '<span>Something went wrong while opening.<br>Your data is still saved here.</span><button type="button" id="dash-retry">Reload</button><small>' + clean(msg) + '</small>'; document.body.appendChild(v);
     document.getElementById('dash-retry').onclick = function () { try { sessionStorage.removeItem('dash-fresh'); } catch (e) {} if (!fresh()) location.reload(); };
   };
   window.addEventListener('error', function (e) { if (!window.__dashOK) window.__dashFail((e.message || 'A file did not load') + (e.lineno ? ' (' + e.lineno + ')' : '')); });
@@ -80,6 +55,7 @@
   }).catch(function () {});
 })();
 </script>
+<script src="glass.js"></script>
 <script src="app.js"></script>
 <script>if (!window.__dashOK) window.__dashFail('The app did not start'); else try { sessionStorage.removeItem('dash-fresh'); } catch (e) {}</script>
 </body>

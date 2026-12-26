@@ -4,10 +4,9 @@
 // A new set is downloaded in the background (fresh from the network, all files or none),
 // and the page switches to it the next time it is safe to reload.
 // Bump VERSION with every change to any file in CORE.
-const VERSION = 'v58';
+const VERSION = 'v59';
 const CACHE = 'dashboard-' + VERSION;
-const FONTS = 'dashboard-fonts';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'look.js', 'desk.js', 'doto-900.woff2', 'logo-780.webp', 'boot.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png', 'logo-mark.png', 'icon-maskable-512.png'];
+const CORE = ['./', 'index.html', 'glass.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
@@ -16,7 +15,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== FONTS).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('dashboard-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -25,10 +24,6 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
-  if (/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
-    e.respondWith(caches.open(FONTS).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }))));
-    return;
-  }
   if (u.origin !== location.origin) return; // the Mac's sync and Google calls go straight to the network
   const scope = new URL(self.registration.scope).pathname;
   const name = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : null;
