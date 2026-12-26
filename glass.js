@@ -687,9 +687,9 @@ function skyMix(m, sun) {
   let i = stops.findIndex(s => m < s[0]); if (i <= 0) { w[3] = 1; return w; }
   const [t0, a] = stops[i - 1], [t1, b] = stops[i], u = (m - t0) / (t1 - t0), f = u * u * (3 - 2 * u); w[a] += 1 - f; w[b] += f; return w;
 }
-/* two neighbours at a time: the lower one is solid and the upper one fades over it. Gives back the color at the very top, for the browser's own bar */
-const TOPS = [[180, 194, 236], [179, 209, 241], [31, 33, 64], [12, 15, 27]];
-function paintSky(el, m, sun) { const w = skyMix(m, sun), lit = w[0] + w[1] > .5; root.classList.toggle('light', lit); ORBN = lit ? 0 : 1; let base = true; [...el.children].forEach((e, i) => { e.style.opacity = w[i] ? (base ? 1 : w[i].toFixed(3)) : 0; if (w[i]) base = false; }); return `rgb(${[0, 1, 2].map(k => Math.round(w.reduce((s, v, i) => s + v * TOPS[i][k], 0))).join()})`; }
+/* two neighbours at a time: the lower one is solid and the upper one fades over it. Gives back the colors at the very top, for the browser's own bar, and at the very bottom, for the strip a phone may show below the page */
+const TOPS = [[180, 194, 236], [179, 209, 241], [31, 33, 64], [12, 15, 27]], FEET = [[244, 204, 178], [197, 205, 237], [82, 48, 66], [19, 37, 48]];
+function paintSky(el, m, sun) { const w = skyMix(m, sun), lit = w[0] + w[1] > .5; root.classList.toggle('light', lit); ORBN = lit ? 0 : 1; let base = true; [...el.children].forEach((e, i) => { e.style.opacity = w[i] ? (base ? 1 : w[i].toFixed(3)) : 0; if (w[i]) base = false; }); return [TOPS, FEET].map(C => `rgb(${[0, 1, 2].map(k => Math.round(w.reduce((s, v, i) => s + v * C[i][k], 0))).join()})`); }
 
 
 /* ---------- styles, all inside this page's own box ---------- */
@@ -1009,7 +1009,7 @@ if (vv) { vv.addEventListener('resize', kbd); vv.addEventListener('scroll', kbd)
 const when = () => `${WD[T0.getDay()].slice(0, 3)} ${T0.getDate()} ${MN[T0.getMonth()].slice(0, 3)}, ${Math.floor(NOW / 60) % 12 || 12}:${String(NOW % 60).padStart(2, '0')} ${NOW < 720 ? 'AM' : 'PM'}`, meta = document.querySelector('meta[name="theme-color"]');
 const clock = () => {
   const d = new Date(), t = A.today(); if (t !== TD) { settleAll(); TD = t; T0 = A.parseDay(t); D = null; EV = new Map(); GK = ''; S.day = S.cd = 0; S.mon = S.pm = S.gm = CM(); if (S.op[0] === 'e') S.op = ''; }
-  NOW = d.getHours() * 60 + d.getMinutes(); const c = paintSky(sky, NOW, sunTimes(d)); document.documentElement.style.background = c; if (meta && meta.content !== c) meta.content = c; const w = app.querySelector('.when'); if (w) w.textContent = when();
+  NOW = d.getHours() * 60 + d.getMinutes(); const [c, foot] = paintSky(sky, NOW, sunTimes(d)); document.documentElement.style.background = foot; if (meta && meta.content !== c) meta.content = c; const w = app.querySelector('.when'); if (w) w.textContent = when();
 };
 
 /* which way to slide, and whether the title goes along: pages follow the order of the top row, an opened thing comes from the right and leaves the same way */
