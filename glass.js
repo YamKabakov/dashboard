@@ -983,9 +983,17 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), IX = k => k === 's
 
 /* a computer page is drawn at least 1440 wide and 820 tall and scaled to the window; a larger window gets more room first, then larger text.
    A phone page is one column, 390 wide */
+/* On an iPhone's Home Screen the app has the whole screen, but iOS can say otherwise while it opens: a page as much too short as the
+   status bar is tall, and no room kept for the clock. So there the screen itself decides, and iOS's own numbers win once they arrive */
+const IOS = PH && navigator.standalone === true;
+function edges() {
+  const c = getComputedStyle(shade.querySelector('.safe')), w = innerWidth; let t = parseFloat(c.paddingTop) || 0, b = parseFloat(c.paddingBottom) || 0, full = 0;
+  if (IOS && w <= Math.min(screen.width, screen.height) + 1) { full = Math.max(screen.width, screen.height); const gap = full - innerHeight; if (full >= 812) { t = t || (gap > 19 && gap < 80 ? gap : 54); b = b || 34; } else t = t || 20; }
+  return { w, t, b, full };
+}
 function measure() {
-  const w = innerWidth, h = host.clientHeight || innerHeight;
-  if (PH) { const c = getComputedStyle(shade.querySelector('.safe')); Z = Math.min(w / 390, 1.3, Math.max(.6, h / 600)); SAT = parseFloat(c.paddingTop) / Z || 0; TT = SAT ? Math.round(SAT + 9) : 24; BB = Math.max(0, Math.round((parseFloat(c.paddingBottom) || 0) / Z) - 26); }
+  const { w, t, b, full } = edges(), px = full ? full + 'px' : ''; if (host.style.height !== px) { host.style.height = px; for (const e of [document.documentElement, document.body]) e.style.height = px; } const h = host.clientHeight || innerHeight;
+  if (PH) { Z = Math.min(w / 390, 1.3, Math.max(.6, h / 600)); SAT = t / Z; TT = SAT ? Math.round(SAT + 9) : 24; BB = Math.max(0, Math.round(b / Z) - 26); }
   else Z = clamp(Math.min(w / 1440, h / 820), .3, Math.max(1, Math.min(1.35, w / 1800, h / 1020)));
   W = Math.round(w / Z); H = Math.round(h / Z); TALL = H - 900; X0 = PH ? Math.round((W - 390) / 2) : Math.max(40, (W - 1840) / 2);
   const s = root.style; s.width = W + 'px'; s.height = H + 'px'; s.transform = Z === 1 ? '' : `scale(${Z})`; s.setProperty('--px', X0 + 'px'); s.setProperty('--x', X0 + 'px'); s.setProperty('--t', TT + 'px'); s.setProperty('--b', BB + 'px'); s.setProperty('--sat', SAT + 'px'); for (const q in FIT) delete FIT[q]; geo();
@@ -999,17 +1007,17 @@ function geo() {
   const o = Q('.obt'); o.style.transform = S.v === 'home' ? `translate(${Math.round(195 - w * .375)}px,${Math.round(y + w * .125)}px)` : ''; o.style.width = o.style.height = S.v === 'home' ? Math.round(w * .75) + 'px' : ''; root.classList.toggle('kbd', KB > 0);
 }
 /* the phone's keyboard covers the page instead of resizing it, and may push it up: put the page back and lift what you are typing in */
-const vv = window.visualViewport; let kt = 0;
+const vv = window.visualViewport; let kt = 0, vh0 = 0, vw0 = 0;
 /* older browsers scroll them anyway, so they are put back at once */
 for (const e of [document.scrollingElement, host, root]) (e === document.scrollingElement ? document : e).addEventListener('scroll', () => { if (e.scrollTop || e.scrollLeft) e.scrollTop = e.scrollLeft = 0; });
-const kbd = () => { if (!PH || !vv) return; const h = host.clientHeight, up = typing() && h - vv.height > 120 && vv.scale < 1.05, n = up ? Math.round((h - vv.height) / Z) : 0; host.style.transform = up && vv.offsetTop > 1 ? `translateY(${vv.offsetTop}px)` : ''; if (n === KB) return; KB = n; geo(); if (!n && scrollY) scrollTo(0, 0); clearTimeout(kt); kt = setTimeout(() => { const a = act$(); if (KB && a && sheet.contains(a)) a.scrollIntoView({ block: 'nearest' }); }, 260); };
-if (vv) { vv.addEventListener('resize', kbd); vv.addEventListener('scroll', kbd); }
+const kbd = () => { if (!PH || !vv) return; vh0 = vv.width === vw0 ? Math.max(vh0, vv.height) : vv.height; vw0 = vv.width; const h = vh0, up = typing() && h - vv.height > 120 && vv.scale < 1.05, n = up ? Math.round((h - vv.height) / Z) : 0; host.style.transform = up && vv.offsetTop > 1 ? `translateY(${vv.offsetTop}px)` : ''; if (n === KB) return; KB = n; geo(); if (!n && scrollY) scrollTo(0, 0); clearTimeout(kt); kt = setTimeout(() => { const a = act$(); if (KB && a && sheet.contains(a)) a.scrollIntoView({ block: 'nearest' }); }, 260); };
+if (vv) { vh0 = vv.height; vw0 = vv.width; vv.addEventListener('resize', kbd); vv.addEventListener('scroll', kbd); }
 
 /* the clock drives the sky, the time at the top and what counts as now */
 const when = () => `${WD[T0.getDay()].slice(0, 3)} ${T0.getDate()} ${MN[T0.getMonth()].slice(0, 3)}, ${Math.floor(NOW / 60) % 12 || 12}:${String(NOW % 60).padStart(2, '0')} ${NOW < 720 ? 'AM' : 'PM'}`, meta = document.querySelector('meta[name="theme-color"]');
 const clock = () => {
   const d = new Date(), t = A.today(); if (t !== TD) { settleAll(); TD = t; T0 = A.parseDay(t); D = null; EV = new Map(); GK = ''; S.day = S.cd = 0; S.mon = S.pm = S.gm = CM(); if (S.op[0] === 'e') S.op = ''; }
-  NOW = d.getHours() * 60 + d.getMinutes(); const [c, foot] = paintSky(sky, NOW, sunTimes(d)); document.documentElement.style.background = foot; if (meta && meta.content !== c) meta.content = c; const w = app.querySelector('.when'); if (w) w.textContent = when();
+  NOW = d.getHours() * 60 + d.getMinutes(); const [c, foot] = paintSky(sky, NOW, sunTimes(d)); const e = document.documentElement.style, tint = IOS && root.classList.contains('light') ? 'rgb(104,142,198)' : c; e.background = `linear-gradient(${foot},${foot}) ${tint}`; if (meta && meta.content !== c) meta.content = c; const w = app.querySelector('.when'); if (w) w.textContent = when();
 };
 
 /* which way to slide, and whether the title goes along: pages follow the order of the top row, an opened thing comes from the right and leaves the same way */
@@ -1270,10 +1278,14 @@ let lw = null, lwT = 0; const live0 = () => { const n = Date.now(); if (n - lwT 
 /* every few seconds, and at once when the window comes back: the sky and the time. The page is redrawn when the minute changes, but never while you type or a page slides */
 let drawn = 0; const tick = () => { if (document.hidden) return; const d = TD; clock(); if ((NOW !== drawn && ['home', 'td', 'cal'].includes(S.v) || d !== TD) && !busy()) { drawn = NOW; render(); } }; setInterval(tick, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); settleAll(); } else tick(); }); addEventListener('pagehide', () => { settleAll(); for (const key of [...gone.keys()]) reallyGone(key); });
-let fitT = 0, sz = ''; addEventListener('resize', () => { const n = innerWidth + 'x' + host.clientHeight; if (PH && n === sz) return; sz = n; measure(); clearTimeout(fitT); fitT = setTimeout(() => { if (!held && !(PH && typing())) render(); }, 80); });
+let fitT = 0; const size0 = () => { const { w, t, b, full } = edges(); return [w, full || host.clientHeight, t, b].join(); }; let sz = '';
+/* measured again whenever something moved: iOS doesn't always say so, which is why it's also asked a few times after opening */
+const refit = () => { const n = size0(); if (n === sz) return; sz = n; measure(); clearTimeout(fitT); fitT = setTimeout(() => { if (!held && !(PH && typing())) render(); }, 80); };
+addEventListener('resize', refit); addEventListener('pageshow', refit); addEventListener('orientationchange', () => setTimeout(refit, 300)); document.addEventListener('visibilitychange', refit);
+if (PH && window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(host); ro.observe(shade.querySelector('.safe'), { box: 'border-box' }); } if (PH) for (const q of [60, 250, 700, 1500, 3000]) setTimeout(refit, q);
 /* a window that turns into a phone's size, or back, gets the other layout */
 WIDE.addEventListener('change', () => { if (A.recording()) return; settleAll(); location.reload(); });
-measure(); clock(); drawn = NOW; let BOOT = opening(); render(); if (BOOT) BOOT.step(0); requestAnimationFrame(loop);
+sz = size0(); measure(); clock(); drawn = NOW; let BOOT = opening(); render(); if (BOOT) BOOT.step(0); requestAnimationFrame(loop);
 
 return { changed() { if (!own) soon(); }, toast(m, f) { if (f) UN = () => f(); say(m, !!f); }, busy: () => busy() || !!S.ask || A.recording() || !!S.hear || S.sh === 'add', state: S };
 };
