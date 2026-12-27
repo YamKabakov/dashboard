@@ -231,7 +231,48 @@ async function driveSync() {
     drv.busy = false;
     if (drv.again) { drv.again = false; clearTimeout(drv.t); drv.t = setTimeout(driveSync, went ? 500 : 5000); }
   }
-  if (went) driveAudio();
+  if (went) { await driveCopy(); driveAudio(); }
+}
+/* a copy of everything, once a day, by whichever device syncs first that day. The newest COPIES of them stay, however far apart they are */
+const COPIES = 14, COPY_RE = /^backup-(\d{4}-\d\d-\d\d)\.json$/;
+const copyDay = f => (f.name.match(COPY_RE) || [])[1] || '';
+async function driveCopy() {
+  if (drv.copying || !dOn()) return;
+  drv.copying = true;
+  const out = f => { drv.files = drv.files.filter(x => x.id !== f.id); };
+  try {
+    const name = `backup-${today()}.json`, was = drv.files;
+    if (!drv.files.some(f => f.name === name) && COLLS.some(c => live(c).length)) {
+      const f = await dPut('', name, new Blob([stable(D)], { type: 'application/json' }));
+      drv.files = drv.files.concat({ id: f.id, name, size: Number(f.quotaBytesUsed || f.size) || 0, at: now() });
+    }
+    /* two devices made one at the same moment: the same one of the two stays everywhere */
+    const days = new Set();
+    for (const f of drv.files.filter(copyDay).sort((a, b) => copyDay(a) < copyDay(b) ? 1 : copyDay(a) > copyDay(b) ? -1 : a.id < b.id ? -1 : 1)) {
+      if (days.has(f.name) || days.size >= COPIES) { await dDrop(f.id); out(f); } else days.add(f.name);
+    }
+    if (drv.files !== was) { store.set('ws-dfiles', drv.files); render(); }
+  } catch (e) { if (!(e instanceof Away)) setDrv('error', e.message, !!e.api); }
+  finally { drv.copying = false; }
+}
+/* back to a day: what was deleted or changed since returns to how it was, what is new since stays. The old versions get a new
+   updatedAt, so they win on every device. Gives back the way to undo it, or null when nothing differs */
+async function goBack(day) {
+  const f = drv.files.find(x => copyDay(x) === day); if (!f) throw new Error('That copy is gone');
+  let old; try { old = fromFile(JSON.parse((await dfetch(`${DFILES}/${f.id}?alt=media`, {}, 60000)).body)); }
+  catch (e) { throw new Error(e instanceof Away ? 'You need to be online for that' : 'Could not read that copy'); }
+  const bare = x => { const { updatedAt, ...r } = x; return JSON.stringify(sortKeys(r)); }, set = (c, x) => { D[c][x.id] = Object.assign({}, x, { updatedAt: Math.max(now(), ((D[c][x.id] || {}).updatedAt || 0) + 1) }); }, was = [];
+  for (const c of COLLS) for (const x of Object.values(old[c])) {
+    const cur = D[c][x.id], gone = !cur || cur.deleted;
+    if (x.deleted || (cur && bare(cur) === bare(x))) continue;
+    if (c === 'events' && gOn()) continue; /* with Google connected, events live there */
+    if (c === 'workouts' && !x.end) continue; /* a workout that was still going that day */
+    if (c === 'ideas' && x.audio && gone && (!cur || now() - (cur.updatedAt || 0) > DAY)) continue; /* its recording is gone for good */
+    was.push([c, cur || { id: x.id, deleted: true }]); set(c, x);
+  }
+  if (!was.length) return null;
+  changed();
+  return () => { for (const [c, x] of was) set(c, x); changed(); };
 }
 /* recordings: any that Drive doesn't have yet go up from this device's copy. A deleted idea's file goes a day later */
 const dAudio = it => it.audio.replace('audio/', 'audio-');
@@ -618,6 +659,7 @@ function stDrive() {
   const on = dOn(), s = drv.state, me = store.get('ws-dev', ''), left = !on && !!cfg.mac; /* left: it used to sync with the Mac, and Drive isn't on yet */
   return {
     on, msg: s === 'error' ? drv.msg : '', api: drv.api, allowed: gOn() && dScope(), bytes: drv.files.reduce((n, f) => n + f.size, 0),
+    copies: !on ? [] : drv.files.map(copyDay).filter((d, i, a) => d && a.indexOf(d) === i).sort().reverse().map(d => [d, d === today() ? 'Earlier today' : dayDiff(d) === -1 ? 'Yesterday' : fmtDay(d)]),
     project: (String(cfg.gClient || '').match(/^\d+/) || [''])[0],
     devices: drv.files.map(f => [f, f.name.match(DEV_RE)]).filter(x => x[1]).map(([f, m]) => ({ name: m[2], me: m[1] === me, at: f.at })).sort((a, b) => b.me - a.me || b.at - a.at),
     left, tone: left ? 'warn' : !on ? 'off' : s === 'error' ? 'err' : s === 'tap' ? 'warn' : 'ok',
@@ -781,7 +823,7 @@ const lookApi = {
   occs, gOn, gid, gSave, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
   MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
-  stG, stDrive, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
+  stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
   gAuth, gAuto, gErr: () => G.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile
 };
 
