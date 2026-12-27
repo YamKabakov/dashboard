@@ -852,6 +852,12 @@ function gKeys(id, secret) {
   if (secret && !/^[\w-]{16,}$/.test(secret)) return 'That does not look like the Client secret';
   cfg.gClient = c; if (secret) cfg.gSecret = secret; saveCfg(); loadGis().catch(() => {}); return '';
 }
+/* the sign-in for the iPhone widget (widget.js, in the app Scriptable), copied by hand from Settings. The widget only reads. '' until Google keeps itself connected here and Drive is allowed */
+function widgetKey(o) {
+  if (!gAuto() || !dOn()) return '';
+  const t = JSON.stringify({ id: cfg.gClient, secret: cfg.gSecret, rt: G.rt, hide: Object.keys(ui.gHide || {}).filter(k => ui.gHide[k]), wk0: wk0(), ...o });
+  return 'LIFE1.' + btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+}
 function gForget() { cfg.gClient = ''; cfg.gSecret = ''; saveCfg(); }
 
 /* ---------- gym: routines, live workouts, history ---------- */
@@ -1001,7 +1007,7 @@ const lookApi = {
   MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stSync, stG, sync$: () => sync$, SYNC_CMD, macName, connect, macOff, stDrive, driveSet, driveNow() { drv.own = null; driveSync(); }, ago, syncNow() { store.set('ws-sent', ''); sync(); },
-  gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile
+  widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile
 };
 
 /* expose a tiny API for debugging from the console */
