@@ -31,6 +31,15 @@ Turn on the Google Drive API in the same Google Cloud project as the calendar (o
 - A device's file that hasn't been touched for 25 days is taken in by another device and removed. The device writes a new one when it returns
 - Another program (such as one on the Mac) can read the same data by signing in with the same Client ID and the same scope, and merging the `data-*.json` files by `updatedAt`
 
+## The iPhone widget
+
+A web app can't add a widget by itself, so `widget.js` runs in the free app Scriptable. The app never loads it: Settings > Widgets on the phone copies it, and copies a sign-in for it (the Client ID, the secret and the refresh token of that phone), which the widget keeps in the Keychain. The person pastes both into Scriptable once.
+
+- It only reads: the `data-*.json` files in the hidden Drive folder, merged like the app does, and Google Calendar. What it read last is kept, for when there is no connection
+- Sizes: small, medium, large and the three on the Lock Screen. `gym` as its Parameter shows the next workout
+- iOS decides when it is redrawn; it asks for every 15 minutes. After a change to `widget.js`, it has to be copied into Scriptable again
+- When a field it shows changes in `app.js` (see `slim` and `work`), change it there too
+
 ## Sync with your Mac
 
 `sync/server.js` runs on the Mac with plain Node (no packages). Once:
