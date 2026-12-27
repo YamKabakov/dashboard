@@ -541,12 +541,21 @@ async function gapi(path, opt = {}, again) {
   return r.status === 204 ? null : r.json();
 }
 const gCal = id => G.cache.cals.find(c => c.id === id);
+/* what else Google knows about an event, for its details. Only what is there, because the list is kept on the device */
+const webUrl = u => /^https:\/\//i.test(u || '') ? safeUrl(u) : '';
+function gMore(e, c) {
+  const m = {}, meet = webUrl(e.hangoutLink) || webUrl((e.conferenceData?.entryPoints || []).find(p => p.entryPointType === 'video')?.uri), link = webUrl(e.htmlLink);
+  const all = (e.attendees || []).filter(a => !a.resource), who = all.slice(0, 30).map(a => [a.self ? 'You' : a.displayName || a.email || 'Guest', a.responseStatus || '', a.organizer ? 1 : 0]);
+  const al = [...new Set((e.reminders ? e.reminders.useDefault ? c.rem || [] : e.reminders.overrides || [] : []).filter(r => r.method === 'popup').map(r => r.minutes))].sort((a, b) => a - b);
+  if (link) m.link = link; if (meet) m.meet = meet; if (al.length) m.al = al; if (who.length) { m.who = who; if (all.length > who.length) m.rest = all.length - who.length; }
+  return m;
+}
 function gNorm(e, c) {
   const allDay = !!e.start?.date; let s, en, d0, d1;
   if (allDay) { d0 = e.start.date; d1 = addDays(e.end?.date || addDays(d0, 1), -1); if (d1 < d0) d1 = d0; s = dayMs(d0); en = dayMs(addDays(d1, 1)); }
   else { s = Date.parse(e.start.dateTime); en = Date.parse(e.end?.dateTime || e.start.dateTime); if (!(en > s)) en = s + 1; d0 = ymd(new Date(s)); d1 = ymd(new Date(en - 1)); }
   const color = (e.colorId && G.colors?.[e.colorId]?.background) || c.color;
-  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write || e.eventType === 'fromGmail', gm: e.eventType === 'fromGmail', rec: !!e.recurringEventId };
+  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write || e.eventType === 'fromGmail', gm: e.eventType === 'fromGmail', rec: !!e.recurringEventId, more: gMore(e, c) };
 }
 function gRange() {
   const a = calAnchor(), f = parseDay(a); f.setDate(1); f.setMonth(f.getMonth() - 1);
@@ -692,7 +701,7 @@ async function gRefresh(force) {
     if (!gValid() && !(await gEnsure())) return;
     if (!G.colors) { try { G.colors = (await gapi('/colors')).event || {}; store.set('ws-gcolors', G.colors); } catch { G.colors = {}; } }
     const cl = (await gapi('/users/me/calendarList?maxResults=250')).items || [];
-    const cals = cl.filter(c => !isRem(c)).map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: okColor(c.backgroundColor), primary: !!c.primary, write: c.accessRole === 'owner' || c.accessRole === 'writer', selected: c.selected !== false }));
+    const cals = cl.filter(c => !isRem(c)).map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: okColor(c.backgroundColor), primary: !!c.primary, write: c.accessRole === 'owner' || c.accessRole === 'writer', selected: c.selected !== false, rem: (c.defaultReminders || []).map(r => ({ method: r.method, minutes: r.minutes })) }));
     G.cache.cals = cals;
     await gPushPending();
     const tmin = encodeURIComponent(new Date(dayMs(from)).toISOString()), tmax = encodeURIComponent(new Date(dayMs(addDays(to, 1))).toISOString());
