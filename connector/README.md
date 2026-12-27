@@ -11,7 +11,7 @@ It runs on Cloudflare's free plan and uses the Claude plan you already have, wit
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/YamKabakov/dashboard/tree/main/connector)
 2. Cloudflare shows the address, like `https://life-connector.NAME.workers.dev`. In Google Cloud, open that same client and add the address
    with `/callback` at the end under Authorized redirect URIs.
-3. In Claude in a browser: Settings > Connectors > add a custom connector, with the address and `/mcp` at the end. Connect, and sign in with Google.
+3. In Claude in a browser: [Customize > Connectors](https://claude.ai/customize/connectors) > Add custom connector, with the address and `/mcp` at the end. Connect, and sign in with Google.
 
 ## How it works
 - `src/index.js`: the door. Claude signs in here, and here you sign in at Google. Only `OWNER_EMAIL` gets through, and access is only ever sent to claude.ai.
