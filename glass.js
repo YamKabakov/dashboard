@@ -1159,6 +1159,8 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 /* what is chosen in a pill, the days and the month is lit by a layer of its own under the words, so it can slide there (see touches) */
 .caps,.seg,.rts,.days,.mon{isolation:isolate}.lm.lm.gl :is(.caps,.seg,.rts)>.on,.lm.lm.gl :is(.days,.mon)>.on b{position:relative;background:none!important;box-shadow:none!important}
 .lm :is(.caps,.seg,.rts)>.on::before,.lm :is(.days,.mon)>.on b::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lens);box-shadow:inset 0 0 0 1px var(--rim),0 1px 4px rgba(30,45,80,.05)}.lm .rts>.on::before{box-shadow:inset 0 0 0 1px var(--rim)}
+/* above the keyboard a sheet may reach up to the clock, so nothing in it gets squeezed */
+.ph.kbd .sheet:not(.tall){max-height:calc(100% - var(--sb) - max(var(--sat) - 12px,10px))}.sheet>.go1{flex:none}
 /* dropdowns */
 .lm .ddr .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ddr .nm .dot,.ddm .dot{display:inline-block;margin-right:9px}.ddr[aria-expanded=true]>.ic{transform:rotate(180deg)}
 .ddv{position:absolute;inset:0;z-index:8}.lm .ddm{left:auto;z-index:9;min-width:200px;max-width:calc(100% - 20px);padding:6px;border-radius:22px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.lm .ddm.day{width:320px;padding:12px}
@@ -1213,7 +1215,7 @@ let openT = 0; const keepOpen = () => { clearTimeout(openT); openT = setTimeout(
 function geo() {
   if (!PH) { const a = S.ans && S.v === 'home', w = a ? Math.min(320, H - 300) : Math.min(560, H - 340); G0 = { x: (W - w) / 2, y: a ? 92 : 128 + Math.max(0, (H - 340 - w) / 2), w }; root.style.setProperty('--gt', Math.round(G0.y - 40) + 'px'); return; }
   const a = S.ans && S.v === 'home', top0 = TT + (a || KB ? 64 : 106), bot = KB ? KB + 126 : BB + 160, av = H - bot - top0, w = a ? clamp(av * .3, 70, 170) : clamp(av - (KB ? 20 : 160), 110, 320), y = top0 + (a ? -8 : KB ? Math.max(0, (av - w) / 2) : Math.max(0, (av - w - 130) * .6));
-  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 36) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 8 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
+  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 36) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 2 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
   const o = Q('.obt'); o.style.transform = S.v === 'home' ? `translate(${Math.round(195 - w * .375)}px,${Math.round(y + w * .125)}px)` : ''; o.style.width = o.style.height = S.v === 'home' ? Math.round(w * .75) + 'px' : ''; root.classList.toggle('kbd', KB > 0);
 }
 /* the phone's keyboard covers the page instead of resizing it, and may push it up: put the page back and lift what you are typing in */
@@ -1222,14 +1224,17 @@ const vv = window.visualViewport; let kt = 0, vh0 = 0, vw0 = 0;
 for (const e of [document.scrollingElement, host, root]) (e === document.scrollingElement ? document : e).addEventListener('scroll', () => { if (e.scrollTop || e.scrollLeft) e.scrollTop = e.scrollLeft = 0; });
 /* The phone tells the page about its keyboard only once that has nearly arrived. So its height is remembered per kind of keyboard, and the page
    leaves together with it (`soonKb`); what the phone says afterwards wins. The layout changes once, and from there things only glide (`lift`) */
-const KEYS = 'input:not([type=time]):not([type=file]),textarea', kbKind = e => (e.inputMode || e.type) + innerWidth, GLIDE = 'cubic-bezier(.38,.7,.125,1)'; let guess = 0, calm = 0;
+const KEYS = 'input:not([type=time]):not([type=file]),textarea', kbKind = e => (e.inputMode || e.type) + innerWidth, GLIDE = 'cubic-bezier(.38,.7,.125,1)'; let guess = 0, calm = 0, off0 = 0;
 const lift = n => {
   if (n === KB) return; const L = [sheet.classList.contains('on') && sheet, ...['.ask', '.sug', '.toast'].map(q => Q(q))].filter(Boolean), y = L.map(e => e.getBoundingClientRect().top); KB = n; calm = performance.now() + 400; geo(); if (!n && scrollY) scrollTo(0, 0);
   if (!still.matches) { L.forEach(e => { if (e.gl) e.gl.cancel(); }); const y1 = L.map(e => e.getBoundingClientRect().top); L.forEach((e, i) => { const d = (y[i] - y1[i]) / Z; if (Math.abs(d) > 1) e.gl = e.animate([{ translate: `0 ${d}px` }, { translate: '0 0' }], { duration: 380, easing: GLIDE }); }); }
   if (dd) ddPlace(); clearTimeout(kt); kt = setTimeout(() => { const a = act$(); if (KB && a && sheet.contains(a)) a.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }, sheet.classList.contains('tall') ? 0 : 390);
 };
 const kbd = () => {
-  if (!PH || !vv) return; vh0 = vv.width === vw0 ? Math.max(vh0, vv.height) : vv.height; vw0 = vv.width; const h = vh0 - vv.height, there = h > 120 && vv.scale < 1.05, up = typing() && there, n = up ? Math.round(h / Z) : 0; host.style.transform = there && vv.offsetTop > 1 ? `translateY(${vv.offsetTop}px)` : '';
+  if (!PH || !vv) return; vh0 = vv.width === vw0 ? Math.max(vh0, vv.height) : vv.height; vw0 = vv.width; const h = vh0 - vv.height, there = h > 120 && vv.scale < 1.05, up = typing() && there, n = up ? Math.round(h / Z) : 0; const o = there && vv.offsetTop > 1 ? vv.offsetTop : 0;
+  /* if iOS pushes the page up after all, it says so at once but moves there slowly: go back at the same pace */
+  if (o !== off0) { host.style.transition = Math.abs(o - off0) > 40 && !still.matches ? 'transform .38s ' + GLIDE : ''; host.style.transform = o ? `translateY(${o}px)` : ''; off0 = o; }
+ 
   if (up) { const a = act$(), q = kbKind(a); if (a.matches(KEYS) && (LS.kb || {})[q] !== n) { LS.kb = { ...LS.kb, [q]: n }; saveLS(); } } else if (typing() && performance.now() < guess) return;
   lift(n);
 };
@@ -1602,8 +1607,15 @@ if (PH) {
   /* a long pull closes it, and so does a short quick one */
   const end = e => { if (g === null) return; const d = (e.clientY - g) / Z, a = SP[0], z = SP[SP.length - 1], v = performance.now() - z[0] < 90 ? (z[1] - a[1]) / Math.max(1, z[0] - a[0]) : 0, vl = Q('.veil').style; g = null; sheet.style.transition = sheet.style.transform = vl.transition = vl.opacity = ''; if (e.type === 'pointerup' && (d > 90 || v > .45 && d > 12)) { act$() && act$().blur(); act.sh(''); render(); } }; sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
 }
-/* a tap on a box focuses it here, before the phone does: that way iOS doesn't also push the whole page up */
-if (PH) { let t0 = null; root.addEventListener('touchstart', e => { const f = e.touches[0]; t0 = e.touches.length === 1 && e.target.matches(KEYS) && e.target !== act$() ? [e.target, f.clientX, f.clientY] : null; }, { passive: true }); root.addEventListener('touchend', e => { const f = e.changedTouches[0]; if (t0 && !noClick && !held && t0[0].isConnected && Math.hypot(f.clientX - t0[1], f.clientY - t0[2]) < 8) t0[0].focus({ preventScroll: true }); t0 = null; }, { passive: true }); }
+/* A tap on a box focuses it here, without scrolling. Left to itself, iOS pushes the whole page up to show the box, and the page then has to push back: that was a visible jump.
+   Its own tap must not follow either, since that focuses the box a second time, with the scrolling. So the click is sent by hand */
+if (PH) {
+  let t0 = null; root.addEventListener('touchstart', e => { const f = e.touches[0]; t0 = e.touches.length === 1 && e.target.matches(KEYS) && e.target !== act$() ? [e.target, f.clientX, f.clientY, performance.now()] : null; }, { passive: true });
+  root.addEventListener('touchend', e => {
+    const f = e.changedTouches[0], q = t0; t0 = null; if (!q || noClick || held || !e.cancelable || !q[0].isConnected || performance.now() - q[3] > 400 || Math.hypot(f.clientX - q[1], f.clientY - q[2]) > 8) return;
+    e.preventDefault(); try { q[0].setSelectionRange(q[0].value.length, q[0].value.length); } catch (_) {} q[0].focus({ preventScroll: true }); q[0].click();
+  });
+}
 let scr0 = 0; app.addEventListener('scroll', e => { if (!PH || !e.target.classList.contains('pg')) return; const y = e.target.scrollTop; if (S.v !== 'home') FL.kick(0, clamp((y - scr0) * .05, -1, 1)); scr0 = y; }, true);
 
 /* ---------- the blob: big on Home, small in the corner elsewhere, and it flies between the two. It feels the pointer in both places ---------- */
