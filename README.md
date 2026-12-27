@@ -5,6 +5,7 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - One look for phones and computers: glass panels and a glass blob over a sky that follows the time of day (light by day, dark at night)
 - Home: what is next, a workout that is still going, and a box to ask or add anything ("add an idea to a project", "what's next"). It answers from the data on the device with plain code, not an AI. On the phone you can press the blob or the mic and talk
 - Today, Calendar and Gym on both. Computers also have Lists (projects, to-dos and ideas); on the phone, ask Home for those, or add with the +
+- On the phone, swipe sideways to go between Home, Today, Calendar and Gym. The blob, the gym's body card (it changes the routine) and the chart keep their own moves
 - To-dos, ideas, events and projects open where they are and are edited there. Hold and drag to move them. Every delete asks first and has Undo
 - Gym: pick a routine or press the muscles for a custom workout, then type what really happened next to last time's numbers. Routines are only goals. Plan the week, see each lift's progress, past workouts and which muscles were trained
 - Settings: Google Calendar, Google Drive sync (with the space it uses) and backups in rows that fold, plus how the app looks (sky, blob, sliding, opening), Home, days and gym. Look, blob, clock and the switches are kept per device

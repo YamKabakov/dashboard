@@ -995,7 +995,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .ws input:disabled{opacity:1}.wi .wih .mu{white-space:nowrap}.lm .wih b{min-width:0}.lm .rb{color:var(--ink)}.lm .clk{white-space:nowrap}
 /* phone */
 .lm.ph{width:auto;height:auto}.pga,.tpa{position:absolute;left:var(--x);top:0;width:390px;height:100%}.tpa{pointer-events:none;z-index:3}.tpa>*{pointer-events:auto}.tpa .fade{pointer-events:none;bottom:0;height:calc(120px + var(--b));left:calc(-1*var(--x));right:calc(-1*var(--x))}.ph .bgs{height:100%;left:-6%;width:122%}
-.ph .pg{inset:0;height:100%;padding:var(--t) 16px calc(var(--b) + 122px);overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}.ph.hm .pg{overflow:hidden}.ph .hd1{padding-right:76px}.ph .hd1.hc{padding-right:76px}.ph .orb{transition:none}
+.ph .rts,.ph .evs{overscroll-behavior-x:contain}.ph .pg{inset:0;height:100%;overscroll-behavior-x:none;padding:var(--t) 16px calc(var(--b) + 122px);overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}.ph .pg,.ph .ask,.ph .ask input,.ph .tabs{touch-action:pan-y}.ph.hm .pg{overflow:hidden}.ph .hd1{padding-right:76px}.ph .hd1.hc{padding-right:76px}.ph .orb{transition:none}
 .lm .obt{right:auto;left:314px;top:calc(var(--t) - 6px)}.hm .obt{left:0;top:0}.ph:not(.hm) .obt{transform:none!important}.ph:not(.hm) .tpa>.cog,.ph:not(.hm) .ask,.sug{visibility:hidden;opacity:0;pointer-events:none}.tpa>.cog{position:absolute!important;right:16px;top:calc(var(--t) - 2px);width:44px;height:44px;border-radius:22px!important;z-index:3}.lm .tpa>.cog{position:absolute}
 .ph .ask{bottom:var(--ab);transition:opacity .25s}.ph.kbd .tabs,.ph.kbd .plus{visibility:hidden}.ph.asking .sug{visibility:visible;opacity:1;pointer-events:auto}.sug{position:absolute;left:0;right:0;bottom:calc(var(--ab) + 68px);margin:0!important;padding:0 16px!important;z-index:4;transition:opacity .2s}.lm .sug button{background:var(--glass);box-shadow:inset 1px 1px .5px var(--g1),inset -1px -1px .5px var(--g2)}.ph.asking .nxt,.ph.asking .grt,.ph.asking .wgo{opacity:0;pointer-events:none}.ph .nxt,.ph .wgo{transition:opacity .2s}.ph.boot .nxt,.ph.boot .grt,.ph.boot .wgo{transition:none}
 .ph .nxt{top:var(--nt)}.ph .wgo{top:calc(var(--nt) + 84px)}.ph .say{top:var(--nt)}.an{position:absolute;left:16px;right:16px;top:calc(var(--nt) - 4px);bottom:calc(var(--ab) + 70px);display:flex;flex-direction:column;gap:10px}.ph .an h2{font-size:22px;text-align:center;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.ph .an .card{min-height:0;flex:0 1 auto;margin:0;padding:8px 18px}.ph .an .scr{margin:0;padding:0;scrollbar-width:none}.ph.asking .an{bottom:calc(var(--ab) + 124px)}
@@ -1127,7 +1127,7 @@ const render = () => {
 };
 function drawPhone(D) {
   const key = S.v + (S.v === 'home' ? '' : S.v === 'td' ? S.day : ''), p0 = app.querySelector('.pg'), same = p0 && key0 === key && !S.reset, y = same ? p0.scrollTop : 0, sc = same && p0.querySelector('.scr'), y2 = sc ? sc.scrollTop : 0, rl = same && p0.querySelector('.evs'), x2 = rl ? rl.scrollLeft : 0, was = key0 && key0.slice(0, 2) !== key.slice(0, 2), f = act$(), m = f && app.contains(f) ? mark(f) : null; S.reset = 0; CK = 'ph' + S.v + ':'; CN = 0;
-  app.innerHTML = `<main class="pg${was && !still.matches && LS.slide !== 0 && S.v !== 'home' ? ' in' : ''}" style="--dir:${S.dir}">${Phone[S.v](D)}</main>`; const pg = app.querySelector('.pg'); pg.scrollTop = y; if (y2) { const s = pg.querySelector('.scr'); if (s) s.scrollTop = y2; } if (x2) { const s = pg.querySelector('.evs'); if (s) s.scrollLeft = x2; } key0 = key; scr0 = y; refocus(app, m); fitNext(pg.querySelector('.nxt b'));
+  app.innerHTML = `<main class="pg${was && !still.matches && LS.slide !== 0 && !SLID && S.v !== 'home' ? ' in' : ''}" style="--dir:${S.dir}">${Phone[S.v](D)}</main>`; const pg = app.querySelector('.pg'); pg.scrollTop = y; if (y2) { const s = pg.querySelector('.scr'); if (s) s.scrollTop = y2; } if (x2) { const s = pg.querySelector('.evs'); if (s) s.scrollLeft = x2; } key0 = key; scr0 = y; refocus(app, m); fitNext(pg.querySelector('.nxt b'));
   const i = IX(S.v); Q('.tabs>i').style.opacity = i > 3 ? 0 : 1; if (i < 4) Q('.tabs>i').style.transform = `translateX(${i * 69}px)`; top.querySelectorAll('.tabs button').forEach((b, j) => { b.classList.toggle('on', i === j); if (i === j) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const o = pg.querySelector('.rts'), b = o && o.querySelector('.on'); if (b) o.scrollLeft = b.offsetLeft - (o.offsetWidth - b.offsetWidth) / 2;
   Q('.ask .mic').classList.toggle('on', !!S.hear); Q('.tpa>.cog').classList.toggle('wn', !!warn()); const a = Q('.ask input'); if (a.value !== S.tq) a.value = S.tq; a.placeholder = S.ans && S.ans.pd ? 'Type it here' : 'Ask or add anything'; Q('.obt').setAttribute('aria-label', S.v === 'home' ? 'Talk' : 'Home');
@@ -1167,7 +1167,7 @@ root.addEventListener('focusin', e => { if (PH && e.target.dataset.i === 'ask') 
 /* gym pages open on top of each other, so back always returns to the one you came from */
 const into = (q, x) => { const i = S.path.findIndex(p => p[0] === q && p[1] === x); S.path = i >= 0 ? S.path.slice(0, i + 1) : [...S.path, [q, x]]; };
 /* the thing that is open, and one step of undo: a message with an Undo button, or Command Z */
-const item = () => { const d = data(), id = S.op.slice(2); return S.op[0] === 't' ? d.todo().find(t => t.id === id) : S.op[0] === 'i' ? d.ideas.find(i => i.id === id) : null; }, proj = () => data().pj.find(p => p.id === S.pj), openEv = () => S.op[0] === 'e' ? evFind(S.op.slice(2)) : null; let UN = null, tt = 0, held = false;
+const item = () => { const d = data(), id = S.op.slice(2); return S.op[0] === 't' ? d.todo().find(t => t.id === id) : S.op[0] === 'i' ? d.ideas.find(i => i.id === id) : null; }, proj = () => data().pj.find(p => p.id === S.pj), openEv = () => S.op[0] === 'e' ? evFind(S.op.slice(2)) : null; let UN = null, tt = 0, held = false, SLID = 0, PULL = null;
 const say = (m, un = true) => { toast.innerHTML = `<span>${esc(m)}</span>${un ? btn('undo', '', 'Undo') : ''}`; toast.classList.toggle('plain', !un); toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), un ? 6000 : Math.max(3500, m.length * 70)); }, undoable = m => { sent = { m }; clearTimeout(tt); toast.classList.remove('on'); };
 /* events save by themselves, so their way back comes from the save */
 const changeEvent = (e, o, m) => { const [at, un] = saveEvent(e, o); D = null; if (S.op[0] === 'e') S.op = 'e:' + at; UN = un; if (m && un) say(m); return at; };
@@ -1208,8 +1208,10 @@ const shut = { op: '', ex: '', pop: '', sh: '' };
 /* a workout: the set you tick takes last time's numbers for what you left empty, and one you typed in counts as done when you finish */
 let RST = 0; const setAt = x => { const [i, j] = x.split('.').map(Number), w = live(), it = w && w.items[i]; return { w, it, s: it && it.sets[j], i, j }; }, firstOpen = w => Math.max(0, (w.items || []).findIndex(it => it.sets.some(q => !q.done)));
 const pickTo = (to, id) => { if (to === 'w') { const w = live(); if (!w) return; quiet(() => A.addExTo(w.id, id, false)); S.sh = 'wo'; S.wop = live().items.length - 1; } else { quiet(() => A.addExTo(to.slice(2), id, true)); S.sh = 'rt.' + to.slice(2); } };
+/* a tab as it is when you come to it */
+const anew = v => ({ v, q: '', path: [], pj: '', mon: CM(), day: 0, cd: 0, ans: null, tq: '' });
 const act = {
-  go: x => { if (x === S.v && deep()) { act.close(); return; } if (x === S.v) S.reset = 1; else { S.dir = Math.sign(IX(x) - IX(S.v)); hush(); } Object.assign(S, shut, { v: x, q: '', path: [], pj: '', mon: CM(), day: 0, cd: 0, ans: null, tq: '' }); }, tab: x => Object.assign(S, shut, { tab: x, q: '' }), close: () => { S.path = S.path.slice(0, -1); Object.assign(S, shut); },
+  go: x => { if (x === S.v && deep()) { act.close(); return; } if (x === S.v) S.reset = 1; else { S.dir = Math.sign(IX(x) - IX(S.v)); hush(); } Object.assign(S, shut, anew(x)); }, tab: x => Object.assign(S, shut, { tab: x, q: '' }), close: () => { S.path = S.path.slice(0, -1); Object.assign(S, shut); },
   orb: () => { if (S.v === 'home') hear(); else act.go('home'); }, say1: x => { act$() && act$().blur(); told(x); }, dn: () => { S.dn = !S.dn; },
   wo: x => into('wo', x), wos: x => { S.path = [...S.path.slice(0, -1), ['wo', x]]; }, lift: x => into('lift', x), rg: x => { S.rg = x; }, sel: x => { S.lf = x; }, lf: x => { S.lf = x; S.sh = ''; },
   day: x => { S.day = +x; if (!PH) { S.mon = mOf(at0(+x)); look(); } }, cd: x => { S.cd = +x; S.mon = mOf(at0(+x)); look(); }, mon: x => { if (+x) S.mon += +x; else { S.mon = CM(); S.day = S.cd = 0; } look(); }, off: x => { S.off = LS.off = { ...S.off, [x]: !S.off[x] }; saveLS(); },
@@ -1335,6 +1337,34 @@ document.addEventListener('keydown', e => { const t = e.composedPath()[0], ty = 
 /* ---------- fingers: swipe the body card to change routine, slide along the chart to read it, pull the sheet down to close it ---------- */
 if (PH) {
   let sw = null; app.addEventListener('pointerdown', e => { sw = e.target.closest('.gc') && !e.target.closest('.rts') ? [e.clientX, e.clientY] : null; }); app.addEventListener('pointercancel', () => { sw = null; });
+  /* swipe sideways to the next tab: the page follows the finger, its neighbor comes along, and so do the lit tab and the blob. The chart, and a row of routines or events that scrolls, keep their own sideways moves.
+     On the body card a swipe changes the routine, and past the first one it leads back to Calendar */
+  let q = null, stop = null;
+  const nowX = () => performance.now(), slides = () => !still.matches && LS.slide !== 0, to = d => TABS[IX(S.v) + (d < 0 ? 1 : -1)], shift = (e, x) => { e.style.transform = `translateX(${x}px)`; };
+  const beside = v => { const keep = { ...S }; let h = ''; try { Object.assign(S, shut, anew(v)); h = Phone[v](data()); } finally { Object.assign(S, keep); } const e = el('main', 'pg ghost', h); e.inert = true; app.append(e); fitNext(e.querySelector('.nxt b')); return e; };
+  const follow = () => {
+    const t = to(q.d), i = IX(S.v), d = t ? clamp(q.d, -W, W) : q.d * .22; if (!slides()) return; shift(q.pg, d); for (const s of [-1, 1]) { const on = t && s === -Math.sign(d); if (on && !q.near[s]) q.near[s] = beside(t[0]); if (q.near[s]) { q.near[s].style.visibility = on ? '' : 'hidden'; shift(q.near[s], d + s * W); } }
+    const f = Math.abs(d) / W, tb = Q('.tabs>i').style; tb.transition = 'none'; tb.transform = `translateX(${clamp(i - d / W, 0, 3) * 69}px)`; PULL = S.v === 'home' ? 1 - (t ? f : 0) : t && t[0] === 'home' ? f : null; if (S.v === 'home') for (const e of ['.ask', '.tpa>.cog']) Q(e).style.opacity = t ? Math.max(0, 1 - f * 3) : '';
+  };
+  const slideTo = (a, b) => { const o = { duration: 340, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'both' }, L = [...a, ...b].map(([e, x, y]) => e.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${y}px)` }], o)); let done = false; stop = () => { if (done) return; done = true; stop = null; L.forEach(m => m.cancel()); a.forEach(([e]) => { e.style.transform = ''; }); b.forEach(([e]) => e.remove()); if (later) soon(); }; L[0].finished.then(stop, () => {}); };
+  const letGo = ok => {
+    const g = q; q = null; if (!g || !g.on) return; quietTap(); const t = to(g.d), i = Math.sign(g.d), v = g.P.length > 1 ? (g.P[g.P.length - 1][1] - g.P[0][1]) / Math.max(1, g.P[g.P.length - 1][0] - g.P[0][0]) * i : 0, late = nowX() - g.P[g.P.length - 1][0] > 90, go = ok && t && (!late && v > .3 && Math.abs(g.d) > 16 || Math.abs(g.d) > W * .4 && !(v < -.2)), vis = slides(), x = t ? clamp(g.d, -W, W) : g.d * .22;
+    held = false; PULL = null; Q('.tabs>i').style.transition = ''; for (const e of ['.ask', '.tpa>.cog']) Q(e).style.opacity = '';
+    if (!go) { Q('.tabs>i').style.transform = `translateX(${IX(S.v) * 69}px)`; if (vis) slideTo([[g.pg, x, 0]], [-1, 1].filter(s => g.near[s]).map(s => [g.near[s], x + s * W, s * W])); else if (later) soon(); return; }
+    const top0 = g.pg.scrollTop; for (const s of [-1, 1]) if (g.near[s]) g.near[s].remove(); act.go(t[0]); SLID = 1; render(); SLID = 0;
+    if (vis) { const n = app.querySelector('.pg'); g.pg.classList.remove('in'); g.pg.classList.add('ghost'); g.pg.inert = true; g.pg.style.transform = ''; app.append(g.pg); g.pg.scrollTop = top0; slideTo([[n, x - i * W, 0]], [[g.pg, x, i * W]]); }
+  };
+  root.addEventListener('touchstart', e => { if (q) { letGo(false); return; } const t = e.target, row = t.closest('.evs,.rts'); if (e.touches.length > 1 || BOOT || held || typing() || IX(S.v) > 3 || t.closest('.lch,.obt,.sheet,.veil,.dlg,.sug,.toast,.pg input,textarea,select') || row && row.scrollWidth > row.clientWidth + 2) return; const f = e.touches[0]; q = { x: f.clientX, y: f.clientY, body: !!t.closest('.gc') && !t.closest('.rts'), near: {}, P: [], d: 0 }; }, { passive: true });
+  root.addEventListener('touchmove', e => {
+    if (!q) return; if (q.own) { if (e.cancelable) e.preventDefault(); return; } const f = e.touches[0], dx = f.clientX - q.x, dy = f.clientY - q.y;
+    if (!q.on) {
+      if (held) { q = null; return; } if (Math.hypot(dx, dy) < 9) { if (Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault(); return; } if (Math.abs(dx) < Math.abs(dy) * 1.3) { q = null; return; }
+      if (q.body) { const c = rout(), L = A.routinesList(); if (dx < 0 || (c ? L.length && L[0].id !== c.id : L.length)) { q.own = 1; if (e.cancelable) e.preventDefault(); return; } }
+      sw = null; if (stop) stop(); q.on = held = true; q.x = f.clientX; q.pg = app.querySelector('.pg'); q.pg.classList.remove('in');
+    }
+    if (e.cancelable) e.preventDefault(); q.d = (f.clientX - q.x) / Z; q.P.push([nowX(), q.d]); while (q.P.length > 2 && nowX() - q.P[0][0] > 90) q.P.shift(); follow();
+  }, { passive: false });
+  root.addEventListener('touchend', () => letGo(true)); root.addEventListener('touchcancel', () => letGo(false));
   app.addEventListener('pointerup', e => { if (!sw) return; const x = e.clientX - sw[0], y = e.clientY - sw[1]; sw = null; if (Math.abs(x) < 44 || Math.abs(y) > Math.abs(x)) return; const O = [...A.routinesList().map(r => r.id), 'own'], r = rout(), i = O.indexOf(r ? r.id : 'own'); S.rt = O[clamp(i - Math.sign(x), 0, O.length - 1)]; quietTap(); render(); });
   const read = e => { const c = e.target.closest('.lch'); if (!c) return; const P = [...c.querySelectorAll('.pt')], l = data().lifts.find(q => q.x === c.dataset.l); if (!P.length || !l) return; const i = P.findIndex(p => e.clientX < p.querySelector('.hit').getBoundingClientRect().right), n = i < 0 ? P.length - 1 : i, v = l.V[l.V.length - P.length + n]; P.forEach((p, j) => p.classList.toggle('hv', j === n)); app.querySelector('[data-val]').textContent = fmtV(l, v.v); app.querySelector('[data-day]').textContent = dayName(v.d); }; app.addEventListener('pointerdown', read); app.addEventListener('pointermove', read);
   let g = null; sheet.addEventListener('pointerdown', e => { if (e.target.closest('.sc,.pb0,button,input,select,textarea,.pks')) return; g = e.clientY; sheet.setPointerCapture(e.pointerId); sheet.style.transition = 'none'; }); sheet.addEventListener('pointermove', e => { if (g !== null) sheet.style.transform = `translateY(${Math.max(0, (e.clientY - g) / Z)}px)`; });
@@ -1354,14 +1384,14 @@ const size = big => { const q = Math.round((big ? Math.min(PH ? 720 : 1000, BW *
 /* R0 is the blob's own square; the canvas reaches past it on every side */
 const place = () => { const o = R0.w * (ROOM - 1) / 2; orb.style.transform = `translate(${(R0.x - o).toFixed(2)}px,${(R0.y - o).toFixed(2)}px) scale(${(R0.w / BW).toFixed(4)})`; };
 const loop = n => {
-  requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = p !== goal, awake = !!BOOT || fly || k > .02 || S.hear || FL.busy() || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
+  requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = p !== goal, awake = !!BOOT || fly || PULL !== null || k > .02 || S.hear || FL.busy() || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
   tock(); if (still.matches && seen > 2 && !awake) return; if (n - l0 < (under ? 90 : awake ? 11 : 30)) return; const real = Math.min(.4, (n - l0) / 1000), dt = Math.min(.05, real); l0 = n; seen++;
   /* a slow device gets a slightly softer picture, never a slow one */
   if (home && awake && !under) { slow = slow * .9 + (real > .03 ? .1 : 0); if (slow > .7 && fine > .5) { fine *= .8; slow = 0; } }
   if (S.hear || A.recording()) k = Math.max(k, .45 + .25 * Math.sin(n / 160)); if (!still.matches && (BLOB() || S.hear)) { const u = k * Math.max(.35, BLOB()); t += dt * (.5 + u * 1.4); lt += dt * (.26 + u * 1.5); } k *= Math.exp(-dt * 2.1);
   if (pv !== S.v) { FL.kick((IX(S.v) > IX(pv) ? -1 : 1) * 2.4, .7); pv = S.v; }
   if (BOOT) { BOOT.step(dt); if (BOOT) return; }
-  p = still.matches ? goal : goal ? Math.min(1, p + real / .72) : Math.max(0, p - real / .72); const e = ez5(p), c = corner(), q = still.matches || !gx ? 1 : 1 - Math.exp(-dt * 8); if (!gx) gx = { ...G0 }; for (const z of ['x', 'y', 'w']) gx[z] += (G0[z] - gx[z]) * q;
+  p = PULL !== null ? PULL : still.matches ? goal : goal ? Math.min(1, p + real / .72) : Math.max(0, p - real / .72); const e = ez5(p), c = corner(), q = still.matches || !gx ? 1 : 1 - Math.exp(-dt * 8); if (!gx) gx = { ...G0 }; for (const z of ['x', 'y', 'w']) gx[z] += (G0[z] - gx[z]) * q;
   R0 = { x: c.x + (gx.x - c.x) * e, y: c.y + (gx.y - c.y) * e, w: c.w + (gx.w - c.w) * e }; size(p > 0); place();
   const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); blob(t, lt, 0, FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), k);
 };
