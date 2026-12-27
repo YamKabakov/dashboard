@@ -7,9 +7,9 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - Today, Calendar and Gym on both. Computers also have Lists (projects, to-dos and ideas); on the phone, ask Home for those, or add with the +
 - To-dos, ideas, events and projects open where they are and are edited there. Hold and drag to move them. Every delete asks first and has Undo
 - Gym: pick a routine or press the muscles for a custom workout, then type what really happened next to last time's numbers. Routines are only goals. Plan the week, see each lift's progress, past workouts and which muscles were trained
-- Settings: Google Calendar, Google Drive sync (with the space it uses), Mac sync and backups in rows that fold, plus how the app looks (sky, blob, sliding, opening), Home, days and gym. Look, blob, clock and the switches are kept per device
-- Data is saved on the device first, so the app works fully offline. Devices sync through a hidden folder in your own Google Drive once you allow it (see below), and over your own Wi-Fi through a small program on your Mac (`sync/`), which stays until Drive has proved itself. Nothing goes to GitHub or anywhere else
-- Voice ideas: the mic on a computer's Home, or Idea under the phone's +, records up to 5 minutes. The recording is kept on the device, then copied to Google Drive and the Mac, and other devices play it from there. A deleted voice idea's file is removed from both a day later
+- Settings: Google Calendar, Google Drive sync (with the space it uses) and backups in rows that fold, plus how the app looks (sky, blob, sliding, opening), Home, days and gym. Look, blob, clock and the switches are kept per device
+- Data is saved on the device first, so the app works fully offline. Devices sync through a hidden folder in your own Google Drive once you allow it (see below). Nothing goes to GitHub or anywhere else
+- Voice ideas: the mic on a computer's Home, or Idea under the phone's +, records up to 5 minutes. The recording is kept on the device, then copied to Google Drive, and other devices play it from there. A deleted voice idea's file is removed from there a day later
 - Google, one sign-in for the calendar (both ways) and Drive: with the Client ID and Client secret saved under Settings and the consent screen published (Audience > Publish app), connecting once per device keeps it syncing on its own. The secret and the sign-in stay on that device
 
 ## The files
@@ -27,7 +27,7 @@ Turn on the Google Drive API in the same Google Cloud project as the calendar (o
 
 - Each device writes only its own file, `data-<device id>-<name>.json`, and reads the others'. Drive has no safe way to update one shared file from two devices at once, so this way nothing can be overwritten. The files are merged on the device, and the newer `updatedAt` wins
 - It syncs a few seconds after a change, every 30 seconds while open, and when the app is opened or back online. Files are only downloaded when they changed
-- Recordings are `audio-<id>.<ext>` in the same folder. Ones only the Mac has are copied up when the Mac is in reach
+- Recordings are `audio-<id>.<ext>` in the same folder.
 - Once a day the first device to sync also saves a copy of everything, `backup-<date>.json`. The newest 14 stay. Go back to a day, under Backup in Settings, returns what was deleted or changed since; new things stay, and it has Undo. Google events are not touched
 - A device's file that hasn't been touched for 25 days is taken in by another device and removed. The device writes a new one when it returns
 - Another program (such as one on the Mac) can read the same data by signing in with the same Client ID and the same scope, and merging the `data-*.json` files by `updatedAt`
@@ -49,22 +49,9 @@ A web app can't add a widget by itself, so `widget.js` runs in the free app Scri
 - iOS decides when it is redrawn; it asks for every 15 minutes. After a change to `widget.js`, it has to be copied into Scriptable again
 - When a field it shows changes in `app.js` (see `slim` and `work`), change it there too
 
-## Sync with your Mac
+## The old Mac sync
 
-`sync/server.js` runs on the Mac with plain Node (no packages). Once:
-
-```
-git clone https://github.com/YamKabakov/dashboard.git ~/dashboard
-node ~/dashboard/sync/server.js setup
-```
-
-Setup makes a certificate for the Mac's `.local` name (the app is https, so the Mac has to be too), asks for the Mac password once to trust it, starts syncing in the background at every login, and copies a sync link like `https://name.local:8787/#ABCD-EFGH-JKLM`. On iPhone, AirDrop `~/dashboard-sync/Dashboard-Sync.crt`, install it, and turn it on under Settings > General > About > Certificate Trust Settings. Then paste the link in the app under Settings > Mac sync, on each device.
-
-- Data lives in `~/dashboard-sync`: `data.json`, `audio/`, and a daily copy in `backups/` (last 14 days)
-- Every request needs the code in the link, and the traffic is encrypted. The certificate's signing key is deleted right after setup, so it can't sign anything else
-- Devices sync when they can reach the Mac (same Wi-Fi, Mac awake). Some campus and public networks block devices from talking to each other; the iPhone's hotspot works then
-- `node ~/dashboard-sync/server.js link` shows the link again, `stop` stops it, running `setup` again keeps the same certificate and code
-- When two devices change the same item, the newer `updatedAt` wins (same rule as before)
+Before v67 devices could also sync through a small program on the Mac. It is gone from the app. On a Mac that still runs it, stop it with `node ~/dashboard-sync/server.js stop`. Its files stay in `~/dashboard-sync`: the last `data.json`, the recordings, and the daily copies. To bring one back, use Backup in Settings.
 
 No build step. The files here are served as they are (GitHub Pages).
 
