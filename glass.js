@@ -2,7 +2,7 @@
    app.js loads this file and hands it `A`: the data, sync, Google Calendar and gym functions. The pages work on a plain copy of
    that data (`load`), and whatever changed in the copy is written back item by item (`commit`), so saving, syncing and Undo all go one way.
    Order of this file: dates, data in and out, events, gym numbers, small pieces, editing and dragging, reading a sentence, the computer's
-   pages, the gym and every sheet, the phone's pages, the blob, the logo, the opening, the sky, styles, the app. */
+   pages, the gym and every sheet, the phone's pages, the blob, the logo, the opening, the sky, styles, the app, and in it the small touches (what moves after a press). */
 'use strict';
 window.dashboardGlass = A => {
 /* phones get one column and a bar at the bottom, everything wider gets the computer's pages */
@@ -869,6 +869,7 @@ function paintSky(el, m, sun) { const w = skyMix(m, sun), lit = w[0] + w[1] > .5
 
 
 /* ---------- styles, all inside this page's own box ---------- */
+const PRESS = ':is(.pb,.ib,.rb,.go1,.plus,.cog,.mic,.ck,.pl,.cdot,button.chip,.tabs button)';
 const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f8fea;--gear:#dc5c9c;--other:#8b8f98;--acc:#ff7f63;--ai:#fff;--late:#ffb866;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;font:400 15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
 .t1{--ink:#fff;--mut:rgba(255,255,255,.72);--card:rgba(255,255,255,.085);--in:rgba(255,255,255,.09);--line:rgba(255,255,255,.1);--edge:rgba(255,255,255,.15);--on:rgba(255,255,255,.17);--rad:22px;--late:#ffc67d;--other:#a6aab5;background:#0b090e}
 :where(.lm) *{box-sizing:border-box}:where(.lm) button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}.lm button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}:where(.lm) input,:where(.lm) textarea{all:unset;flex:1;min-width:0;font:inherit;color:var(--ink);cursor:text;user-select:text;-webkit-user-select:text}.lm textarea::placeholder,.lm input::placeholder{color:var(--mut)}
@@ -989,7 +990,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .r .stripe{margin:0 9px 0 11px}.r.gone{opacity:.74}.ph .ck{width:44px;height:44px;margin:-6px -10px -6px -10px;box-shadow:none;background:none!important;color:transparent}.ck i{width:25px;height:25px;border-radius:50%;box-shadow:inset 0 0 0 1.700px var(--mut);display:grid;place-items:center;transition:background .2s,transform .3s cubic-bezier(.3,1.7,.5,1)}.ph .ck.on i{background:var(--acc);box-shadow:none;color:#fff;transform:scale(1.04)}.r.done b{color:var(--mut);text-decoration:line-through}
 .lm .orb{width:320px;height:320px;left:0;top:0;transition:transform .72s cubic-bezier(.32,.72,.1,1)}.lm .obt{position:absolute;right:10px;top:40px;width:66px;height:66px;border-radius:50%;z-index:3}.lm .obt.big{right:75px;top:226px;width:240px;height:240px}
 .tabs{position:absolute;left:16px;bottom:calc(var(--b) + 22px);height:64px;width:286px;border-radius:32px;display:flex;padding:5px;z-index:4}.tabs>i{position:absolute;left:5px;top:5px;width:69px;height:54px;border-radius:27px;background:var(--lens);box-shadow:inset 1px 1px .5px var(--g1),inset -1px -1px .5px var(--g2),0 2px 8px rgba(20,40,80,.12);transition:transform .5s cubic-bezier(.3,1.3,.5,1)}.lm .tabs button{position:relative;width:69px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:var(--ink);opacity:.76;transition:opacity .2s}.lm .tabs button.on{opacity:1}
-.lm .plus{position:absolute;right:16px;bottom:calc(var(--b) + 22px);width:64px;height:64px;border-radius:32px;display:grid;place-items:center;z-index:4;transition:transform .2s}.lm .plus:active,.lm .go1:active{transform:scale(.94)}
+.lm .plus{position:absolute;right:16px;bottom:calc(var(--b) + 22px);width:64px;height:64px;border-radius:32px;display:grid;place-items:center;z-index:4;transition:transform .2s}
 .fade{position:absolute;left:0;right:0;bottom:var(--b);height:120px;pointer-events:none;z-index:2;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask:linear-gradient(transparent,#000 62%);mask:linear-gradient(transparent,#000 62%)}.ph.hm .fade{display:none}
 .ph .ask{left:16px;top:auto;bottom:calc(var(--b) + 102px);width:358px;height:58px;border-radius:29px;padding:0 7px 0 22px;font-size:18px;z-index:4;pointer-events:auto}.ph .ask input{font-size:18px!important}.lm .ask .mic{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink)}.ph .ask .mic.on{background:var(--acc);color:#2a0f08}
 .say{position:absolute;left:28px;right:28px;top:520px;text-align:center;font-size:22px;font-weight:500;letter-spacing:-.018em;line-height:1.3;min-height:60px}.say.q{color:var(--mut)}
@@ -1162,11 +1163,21 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 /* Home's words and ask box stay in one place, also while Home comes and goes */
 .lm:not(.ph) .ask input{font-size:18px!important}
 @media (prefers-reduced-motion:reduce){.acb,.opn>.acb,.acr>.ic,.tsw,.tsw::after{transition:none}}
+/* what is chosen in a pill, the days and the month is lit by a layer of its own under the words, so it can slide there (see touches) */
+.caps,.seg,.rts,.days,.mon{isolation:isolate}.lm.lm.gl :is(.caps,.seg,.rts)>.on,.lm.lm.gl :is(.days,.mon)>.on b{position:relative;background:none!important;box-shadow:none!important}
+.lm :is(.caps,.seg,.rts)>.on::before,.lm :is(.days,.mon)>.on b::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lens);box-shadow:inset 0 0 0 1px var(--rim),0 1px 4px rgba(30,45,80,.05)}.lm .rts>.on::before{box-shadow:inset 0 0 0 1px var(--rim)}
+/* buttons give a little when pressed */
+.lm ${PRESS}{transition:scale .38s cubic-bezier(.3,1.5,.5,1),background .2s,color .2s,opacity .2s}.lm ${PRESS}:active{scale:.94;transition-duration:.09s,.2s,.2s,.2s}
+/* the sheet itself follows the finger, so the browser must not take that move for scrolling; the lists inside still scroll */
+.lm.ph .sheet{touch-action:none}.sheet :is(.sc,.pb0){touch-action:pan-y}
+.gone1{position:absolute!important;margin:0!important;pointer-events:none;z-index:1}
+@media (prefers-reduced-motion:reduce){.lm ${PRESS}{transition:none}.lm ${PRESS}:active{scale:none}}
 `;
 
 /* ---------- the app: its parts, state, and size ---------- */
 const host = document.createElement('div'); host.id = 'glass'; document.body.appendChild(host);
-const shade = host.attachShadow({ mode: 'open' }), root = document.createElement('div'); shade.innerHTML = '<style>' + CSS + '</style><div class="safe"></div>'; shade.appendChild(root);
+const shade = host.attachShadow({ mode: 'open' }), root = document.createElement('div'); /* a finger leaves no hover behind: on a touch screen the same look shows only while it presses */
+shade.innerHTML = '<style>' + (matchMedia('(hover: none)').matches ? CSS.replace(/:hover/g, ':active') : CSS) + '</style><div class="safe"></div>'; shade.appendChild(root);
 const LS = Object.assign({ off: (A.store.get('ws-desk-cfg', {}) || {}).off || {}, rest: 90 }, A.store.get('ws-glass-cfg', {})), saveLS = () => A.store.set('ws-glass-cfg', LS);
 const HASH = { home: 'home', today: 'td', calendar: 'cal', projects: 'li', todos: 'li', ideas: 'li', gym: 'gy', settings: 'set' }, h0 = location.hash.slice(1), v0 = HASH[h0] || 'home';
 /* v page, op the to-do, idea or event that is open, sh the sheet that is open, ask what a delete is about, ans Home's answer. The rest belongs to one page or sheet */
@@ -1239,11 +1250,68 @@ const warn = () => { const g = A.stG(); return g.on && g.tone !== 'ok' || ['err'
 const mark = f => { if (!f || !f.dataset) return null; for (const q of ['i', 'g', 's', 'q']) if (f.dataset[q] !== undefined) return [`[data-${q}="${f.dataset[q]}"]`, f.selectionStart, f.selectionEnd]; return f.dataset.a ? [`[data-a="${f.dataset.a}"][data-x="${window.CSS.escape(f.dataset.x)}"]`] : null; };
 const refocus = (box, m) => { const e = m && box.querySelector(m[0]); if (!e) return; e.focus({ preventScroll: true }); if (m[1] != null) try { e.setSelectionRange(m[1], m[2]); } catch (_) {} };
 let key0 = '', later = false, sent = null, cleared = false, want = '';
+
+/* ---------- small touches: every press draws the page again, so this looks at where things are before and after, and moves them from one to the other.
+   Nothing waits for it, and the next press goes on from wherever things are. Only what is chosen slides on its own; the rest moves after a press (`why`), never while you type, drag or sync ---------- */
+let why = null, moving = 0, state0 = {}; const now1 = () => ({ v: S.v, mon: S.mon, day: S.day, gm: S.gm, lf: S.lf });
+const EASE = 'cubic-bezier(.32,.72,.1,1)', DROP = 'cubic-bezier(.2,.85,.25,1)', SPRING = 'cubic-bezier(.3,1.5,.5,1)', move = (e, k, duration, o) => e.animate(k, { duration, easing: EASE, fill: 'backwards', ...o });
+const tagOf = e => e.dataset.a + '|' + e.dataset.x, seen1 = (L, f) => { const n = {}, m = new Map(); L.forEach(e => { const k = f(e), i = n[k] = (n[k] || 0) + 1; m.set(k + '#' + i, e); }); return m; };
+function look1(state) {
+  const pg = app.querySelector(LV), all = q => pg ? [...pg.querySelectorAll(q)] : [], sh = q => [...sheet.querySelectorAll(q)], o = { ...state, key: key0, sk: sheet.k, pg };
+  /* what is lit in each group, measured from the group's first button, which moves along when the row scrolls */
+  o.lit = seen1([...app.querySelectorAll('.caps'), ...all('.seg,.rts,.days,.mon'), ...sh('.seg')], g => g.classList[0] + g.querySelector('[data-a]').dataset.a); o.sc = new Map();
+  o.lit.forEach((g, k) => { const e = g.querySelector(':scope>.on'), b = e && (g.matches('.days,.mon') ? e.querySelector('b') : e); if (g.matches('.rts')) o.sc.set(k, g.scrollLeft); if (!b) return o.lit.delete(k); const z = g.querySelector('[data-a]').getBoundingClientRect(), r = b.getBoundingClientRect(), c = getComputedStyle(b, '::before'), q = s => parseFloat(c[s]) || 0; o.lit.set(k, { g, b, x: e.dataset.x, i: [...g.children].indexOf(e), off: Math.abs(q('left')) + Math.abs(q('right')), l: (r.left - z.left) / Z + q('left'), r: (r.right - z.left) / Z - q('right'), t: (r.top - z.top) / Z + q('top'), b0: (r.bottom - z.top) / Z - q('bottom') }); });
+  if (!why) return o;
+  const cards = all('.card:not(.idea)'), at1 = e => { const c = e.parentElement.closest('.card'), i = cards.indexOf(c), a = (i < 0 ? pg : c).getBoundingClientRect(), r = e.getBoundingClientRect(); return { e, i, x: r.left / Z, y: r.top / Z, cx: (r.left - a.left) / Z, cy: (r.top - a.top) / Z, w: r.width / Z, h: r.height / Z, vis: r.bottom > a.top - 60 && r.top < a.bottom + 60 && r.bottom > -60 && r.top < innerHeight + 60 }; };
+  o.cards = cards; o.rows = new Map([...seen1(all('.task,.r[data-a="op"],.idea,.rw,.lnk[data-a="dn"]'), tagOf)].map(([k, e]) => [k, at1(e)]));
+  o.ck = new Map([...seen1([...all('.ck'), ...sh('.ck')], tagOf)].map(([k, e]) => [k, [e, e.classList.contains('on')]]));
+  o.tall = new Map([...(PH ? seen1(all(':scope>.card'), e => 'c' + (e.querySelector('h2') || { textContent: e.className }).textContent) : []), ...seen1([...all('.fd'), ...sh('.fd')], e => 'f' + e.querySelector('.fr').dataset.x), ...seen1(sh('.wi'), () => 'w')].map(([k, e]) => [k, [e, e.getBoundingClientRect().height / Z]]));
+  o.sw = new Map([...seen1([...all('.tg'), ...sh('.tg')], tagOf)].map(([k, e]) => { const c = e.querySelector('.tsw'); return [k, [c, getComputedStyle(c).backgroundColor, getComputedStyle(c, '::after').transform]]; }));
+  o.bd = all('.bd').map(s => [...s.querySelectorAll('.ms')].map(p => [p, p.style.getPropertyValue('--f')]));
+  return o;
+}
+function touches(o) {
+  const w = why; if (still.matches) return; const n = look1(now1()), same = o.v === n.v; let slid = false;
+  const from = (L, d) => { slid = true; L.forEach(e => move(e, [{ opacity: .1, transform: `translateX(${d * 18}px)` }, { opacity: 1, transform: 'none' }], 280)); }, after1 = g => { const L = []; for (let e = g.nextElementSibling; e; e = e.nextElementSibling) if (!e.matches('.lnk')) L.push(e); return L; };
+  n.sc.forEach((x, k) => { const x0 = o.sc.get(k), g = n.lit.get(k); if (same && g && x0 !== undefined && Math.abs(x0 - x) > 1) { g.g.scrollLeft = x0; g.g.scrollTo({ left: x, behavior: 'smooth' }); } });
+  /* the pill: its front edge leaves first, so it stretches like a drop. In the days and the month it stays round */
+  n.lit.forEach((b, k) => {
+    const a = o.lit.get(k); if (!a || !same && !k.startsWith('caps') || k.startsWith('mon') && o.mon !== n.mon || a.b === b.b || a.x === b.x && a.off < 1) return; const right = b.l > a.l, round = /^(days|mon)/.test(k), go = (p, v, d, e) => Math.abs(v) > .5 && b.b.animate([{ [p]: v + 'px' }, { [p]: '0px' }], { duration: d, easing: e, fill: 'backwards', pseudoElement: '::before' });
+    if (round) { go('left', a.l - b.l, 320, EASE); go('right', b.r - a.r, 320, EASE); go('top', a.t - b.t, 320, EASE); go('bottom', b.b0 - a.b0, 320, EASE); } else { go('left', a.l - b.l, right ? 430 : 250, DROP); go('right', b.r - a.r, right ? 250 : 430, DROP); }
+    /* and what it chose comes in from that side */
+    if (a.x === b.x) return; const d = Math.sign(b.i - a.i); if (k.startsWith('segkind')) sheet.querySelectorAll('.pcs').forEach(e => from([e], d)); else if (round || k.startsWith('seggt')) from(after1(b.g), d);
+  });
+  if (same && n.pg) { if (o.mon !== n.mon && PH) from(n.pg.querySelectorAll('.mon,.hc h1'), Math.sign(n.mon - o.mon)); else if (!PH && S.v === 'cal' && o.mon === n.mon && o.day !== n.day) from([...n.pg.querySelectorAll('.scr')].slice(0, 1), Math.sign(n.day - o.day)); if (o.gm !== n.gm) from(n.pg.querySelectorAll('.hm1'), Math.sign(n.gm - o.gm)); }
+  if (!w || !o.rows) return;
+  /* the button you pressed was drawn again: it springs back from there */
+  if (w.b && !w.b.isConnected && w.b.matches(PRESS) && !w.b.matches('.ck')) { const e = [n.pg, sheet].flatMap(q => q ? [...q.querySelectorAll(PRESS)] : []).find(e => e.dataset.a === w.b.dataset.a && (e.dataset.x === w.b.dataset.x || e.ariaLabel && e.ariaLabel === w.b.ariaLabel)); if (e) move(e, [{ scale: .94 }, { scale: 1 }], 380, { easing: SPRING }); }
+  /* checks draw themselves, and whatever has to move waits until they have */
+  const page = o.key === key0, tick = c => { const p = c.querySelector('path'), i = c.querySelector('i') || c, l = p.getTotalLength(); move(p, [{ strokeDasharray: l, strokeDashoffset: l }, { strokeDasharray: l, strokeDashoffset: 0 }], 230); move(i, [{ scale: .8 }, { scale: 1 }], 320, { easing: SPRING }); };
+  let delay = 0; const pressed = w.b && w.b.matches('.ck') && !w.b.classList.contains('on') ? tagOf(w.b) : null;
+  n.ck.forEach(([e, on], k) => { const a = o.ck.get(k); if (on && (a ? !a[1] && a[0] !== e : pressed && k.startsWith(pressed + '#'))) { tick(e); if (pressed) delay = 300; } });
+  if (page && !slid) {
+    /* a row that changes cards fades from one to the other, since a card hides what leaves it */
+    const went = k => { const a = o.rows.get(k), b = n.rows.get(k); return !b || a.i !== b.i; }, gone = [...o.rows].filter(([k, r]) => r.vis && went(k) && !r.e.matches('.lnk')), kept = [...n.rows.keys()].some(k => o.rows.has(k)); if (pressed && gone.some(([, a]) => a.e.contains(w.b))) delay = 300;
+    n.rows.forEach((b, k) => { const a = o.rows.has(k) && !went(k) ? o.rows.get(k) : null, x = a && a.cx - b.cx, y = a && a.cy - b.cy; if (a && (a.vis || b.vis) && Math.abs(x) + Math.abs(y) > 1) move(b.e, [{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], 300, { delay }); else if (!a && b.vis && kept) move(b.e, [{ opacity: 0 }, { opacity: 1 }], 240, { delay }); });
+    gone.forEach(([, a]) => { const box = a.i < 0 ? n.pg : n.cards.length === o.cards.length ? n.cards[a.i] : null; if (!box || !a.e.dataset) return; const e = a.e, c = e.querySelector('.ck'); for (const q of ['d', 'k', 'a']) e.removeAttribute('data-' + q); e.inert = true; e.classList.add('gone1'); e.style.cssText += `;left:${a.cx + box.scrollLeft}px;top:${a.cy + box.scrollTop}px;width:${a.w}px;height:${a.h}px`; box.append(e); if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; if (pressed && c === w.b) { c.classList.add('on'); tick(c); } const out = () => e.remove(); move(e, [{ opacity: 1 }, { opacity: 0 }], 170, { delay: delay && delay - 40, fill: 'both' }).finished.then(out, out); });
+  }
+  /* rows that open or close, and on a phone the card around a list, grow and shrink to their new height */
+  n.tall.forEach(([e, b], k) => { const a = o.tall.get(k); if (!a || a[0] === e || Math.abs(a[1] - b) < 2 || (k[0] === 'c' ? !page || slid : o.sk !== sheet.k && !n.pg.contains(e))) return; e.style.overflow = 'hidden'; const out = () => { e.style.overflow = ''; }; move(e, [{ height: a[1] + 'px' }, { height: b + 'px' }], 320, { delay: k[0] === 'c' ? delay : 0 }).finished.then(out, out); });
+  n.sw.forEach(([e, c, t], k) => { const a = o.sw.get(k); if (!a || a[0] === e || a[1] === c && a[2] === t) return; move(e, [{ backgroundColor: a[1] }, { backgroundColor: c }], 280); move(e, [{ transform: a[2] }, { transform: t }], 320, { pseudoElement: '::after' }); });
+  /* muscles melt from one routine's colors into the next one's, and a newly picked lift draws its line */
+  if (same) n.bd.forEach((L, i) => { const M = o.bd[i], c = f => `color-mix(in srgb,var(--acc) ${f * 100}%,var(--in))`; if (M && M.length === L.length) L.forEach(([p, f], j) => { if (M[j][0] !== p && M[j][1] !== f) move(p, [{ fill: c(M[j][1]) }, { fill: c(f) }], 420, { easing: 'ease' }); }); });
+  if (same && o.lf !== n.lf) n.pg.querySelectorAll('.ch').forEach(s => { const l = s.querySelector('.ln'), f = s.querySelector('path[fill^="url"]'), d = s.querySelector(':scope>circle'); if (!l) return; const z = l.getTotalLength(), delay = PH ? 160 : 0; move(l, [{ strokeDasharray: z, strokeDashoffset: z }, { strokeDasharray: z, strokeDashoffset: 0 }], 620, { delay }); for (const q of [f, d]) if (q) move(q, [{ opacity: 0 }, { opacity: 1 }], 360, { delay: delay + (q === d ? 480 : 260) }); });
+  /* news from another device waits until this is over, or it would cut it short */
+  moving = performance.now() + delay + 340; setTimeout(() => { if (later && !busy()) soon(); }, delay + 360);
+}
+
 const render = () => {
+  const seen0 = still.matches ? null : look1(state0);
   flushEvent(); const back0 = commit(); if (sent) { if (back0) { const b = back0; UN = () => goBack(b); if (sent.m) say(sent.m); } sent = null; } later = false;
   if (S.op && !(S.op[0] === 'e' ? evFind(S.op.slice(2)) : item())) S.op = S.ex = ''; let D = data(); if (S.pj && !proj()) S.pj = ''; if (S.v === 'li' && !S.pj && D.pj[0]) S.pj = D.pj[0].id; curve.n = OLN = 0;
   if (PH) drawPhone(D); else drawDesk(D);
   drawSheet(D); cleared = false; S.fresh = 0; askFirst(); tp.style.opacity = 0; geo(); bgs.style.transform = `translateX(${-1.6 * IX(S.v)}%)`; root.classList.toggle('hm', S.v === 'home'); const hash = '#' + { home: 'home', td: 'today', cal: 'calendar', gy: 'gym', set: 'settings', li: { pj: 'projects', to: 'todos', id: 'ideas' }[S.tab] }[S.v]; if (location.hash !== hash) history.replaceState(null, '', hash);
+  if (seen0) touches(seen0); why = null; state0 = now1();
 };
 function drawPhone(D) {
   const key = S.v + (S.v === 'home' ? '' : S.v === 'td' ? S.day : ''), p0 = app.querySelector('.pg'), same = p0 && key0 === key && !S.reset, y = same ? p0.scrollTop : 0, sc = same && p0.querySelector('.scr'), y2 = sc ? sc.scrollTop : 0, rl = same && p0.querySelector('.evs'), x2 = rl ? rl.scrollLeft : 0, was = key0 && key0.slice(0, 2) !== key.slice(0, 2), f = act$(), m = f && app.contains(f) ? mark(f) : null; S.reset = 0; CK = 'ph' + S.v + ':'; CN = 0;
@@ -1279,7 +1347,7 @@ const rout0 = id => { const r = A.get('routines', id); return r && (r.name || rI
 const filter = () => { const b = sheet.querySelector('[data-q]'), v = b.value.trim(), W = v.toLowerCase().split(/\s+/); S.qf = v; sheet.querySelectorAll('.pls .r').forEach(r => { const t = r.textContent.toLowerCase(); r.hidden = !W.every(w => t.includes(w)); }); const m = sheet.querySelector('.mk0 .nm'); if (m) m.textContent = v ? `Make \u201c${v}\u201d` : 'Make your own exercise'; };
 
 /* something changed elsewhere: another device, Google, a recording. Never redraws under your hands */
-const busy = () => held || !!BOOT || !!app.querySelector('.ghost') || typing() || root.matches(':active');
+const busy = () => held || performance.now() < moving || !!BOOT || !!app.querySelector('.ghost') || typing() || root.matches(':active');
 let soonT = 0; const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (busy()) { later = true; return; } settleAll(); D = null; EV = new Map(); render(); }, 60); };
 root.addEventListener('focusout', () => setTimeout(() => { kbd(); if (!typing()) root.classList.remove('asking'); if (later && !busy()) soon(); }, 250));
 root.addEventListener('focusin', e => { if (PH && e.target.dataset.i === 'ask') root.classList.add('asking'); });
@@ -1407,7 +1475,7 @@ let noClick = 0; const quietTap = () => { noClick = 1; setTimeout(() => { noClic
 const fold = x => { S.acc = S.acc === x ? '' : x; root.querySelectorAll('.stage:not(.ghost) .acn').forEach(e => { const on = e.dataset.f === S.acc; e.classList.toggle('opn', on); e.querySelector('.acr').setAttribute('aria-expanded', on); }); };
 root.addEventListener('click', e => {
   if (BOOT) return BOOT.skip(); if (noClick) return; const t = e.target, b = t.closest('[data-a]'), out = !b && !t.closest('input,textarea,select,label,a,.menu,.pan,.dlg,.ans,.sheet'); if (t.closest('a')) return; if (b && !t.closest('.menu') && b.dataset.a !== 'pop') S.pop = ''; if (b && b.dataset.a === 'acc') return fold(b.dataset.x);
-  if (out && !PH && (S.op || S.pop || S.sh && !/^(wo|ep|nx)/.test(S.sh))) { if (S.sh) act.sh(''); S.op = S.ex = S.pop = ''; render(); } else if (b && act[b.dataset.a]) { const n = b.dataset.a; act[n](b.dataset.x); k = Math.max(k, n === 'tick' || n === 'sok' ? 1 : .5); render(); } else if (PH && S.v === 'home' && out && (S.ans || S.hear)) { hush(); S.ans = null; render(); }
+  if (out && !PH && (S.op || S.pop || S.sh && !/^(wo|ep|nx)/.test(S.sh))) { if (S.sh) act.sh(''); S.op = S.ex = S.pop = ''; render(); } else if (b && act[b.dataset.a]) { const n = b.dataset.a; why = { b }; act[n](b.dataset.x); k = Math.max(k, n === 'tick' || n === 'sok' ? 1 : .5); render(); } else if (PH && S.v === 'home' && out && (S.ans || S.hear)) { hush(); S.ans = null; render(); }
 });
 /* ---------- typing ---------- */
 /* Add: only the two rows change while you type or turn a wheel. Drawing the sheet again would close the wheel */
@@ -1491,8 +1559,9 @@ if (PH) {
   root.addEventListener('touchend', () => letGo(true)); root.addEventListener('touchcancel', () => letGo(false));
   app.addEventListener('pointerup', e => { if (!sw) return; const x = e.clientX - sw[0], y = e.clientY - sw[1]; sw = null; if (Math.abs(x) < 44 || Math.abs(y) > Math.abs(x)) return; const O = [...A.routinesList().map(r => r.id), 'own'], r = rout(), i = O.indexOf(r ? r.id : 'own'); S.rt = O[clamp(i - Math.sign(x), 0, O.length - 1)]; quietTap(); render(); });
   const read = e => { const c = e.target.closest('.lch'); if (!c) return; const P = [...c.querySelectorAll('.pt')], l = data().lifts.find(q => q.x === c.dataset.l); if (!P.length || !l) return; const i = P.findIndex(p => e.clientX < p.querySelector('.hit').getBoundingClientRect().right), n = i < 0 ? P.length - 1 : i, v = l.V[l.V.length - P.length + n]; P.forEach((p, j) => p.classList.toggle('hv', j === n)); app.querySelector('[data-val]').textContent = fmtV(l, v.v); app.querySelector('[data-day]').textContent = dayName(v.d); }; app.addEventListener('pointerdown', read); app.addEventListener('pointermove', read);
-  let g = null; sheet.addEventListener('pointerdown', e => { if (e.target.closest('.sc,.pb0,button,input,select,textarea,.pks')) return; g = e.clientY; sheet.setPointerCapture(e.pointerId); sheet.style.transition = 'none'; }); sheet.addEventListener('pointermove', e => { if (g !== null) sheet.style.transform = `translateY(${Math.max(0, (e.clientY - g) / Z)}px)`; });
-  const end = e => { if (g === null) return; const d = (e.clientY - g) / Z; g = null; sheet.style.transition = sheet.style.transform = ''; if (d > 90) { act$() && act$().blur(); act.sh(''); render(); } }; sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
+  let g = null, SP = []; sheet.addEventListener('pointerdown', e => { if (e.target.closest('.sc,.pb0,button,input,select,textarea,.pks')) return; g = e.clientY; SP = [[performance.now(), 0]]; sheet.setPointerCapture(e.pointerId); sheet.style.transition = Q('.veil').style.transition = 'none'; }); sheet.addEventListener('pointermove', e => { if (g === null) return; const d = Math.max(0, (e.clientY - g) / Z), t = performance.now(); SP.push([t, d]); while (SP.length > 2 && t - SP[0][0] > 90) SP.shift(); sheet.style.transform = `translateY(${d}px)`; Q('.veil').style.opacity = Math.max(0, 1 - d / Math.max(1, sheet.offsetHeight)); });
+  /* a long pull closes it, and so does a short quick one */
+  const end = e => { if (g === null) return; const d = (e.clientY - g) / Z, a = SP[0], z = SP[SP.length - 1], v = performance.now() - z[0] < 90 ? (z[1] - a[1]) / Math.max(1, z[0] - a[0]) : 0, vl = Q('.veil').style; g = null; sheet.style.transition = sheet.style.transform = vl.transition = vl.opacity = ''; if (e.type === 'pointerup' && (d > 90 || v > .45 && d > 12)) { act$() && act$().blur(); act.sh(''); render(); } }; sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
 }
 let scr0 = 0; app.addEventListener('scroll', e => { if (!PH || !e.target.classList.contains('pg')) return; const y = e.target.scrollTop; if (S.v !== 'home') FL.kick(0, clamp((y - scr0) * .05, -1, 1)); scr0 = y; }, true);
 
