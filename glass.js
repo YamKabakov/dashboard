@@ -347,25 +347,39 @@ const addPlan = S => { const q = S.kind === 'id' ? {} : readQ(S.nw), t = S.ts ??
   const s = Math.min(1438, t ?? startOf(d ?? 0)), e = S.te ?? (S.ts === null ? q.end : null) ?? null; return { d: d ?? 0, s, e: e !== null && e > s ? e : Math.min(1439, s + 60), n: q.title, bye: e !== null && e > s }; };
 /* what is open on a project, then its ideas */
 const one = (p, only) => { const S = openS(p), I = data().ideas.filter(q => q.p && q.p.id === p.id); return { m: only && !I.length ? 'No ideas for ' + p.n + ' yet' : S.length || I.length ? p.n : 'Nothing open on ' + p.n, L: [...(only ? [] : S.map(q => ['t', q.id])), ...(I.length && !only && S.length ? [['h', 'Ideas']] : []), ...I.map(q => ['i', q.id])] }; };
-/* turns a sentence into something done, or an answer: { m: the answer, L: the things it is about, pd: what it still needs } */
+/* a question, and not something to add */
+const tidy = raw => raw.trim().replace(/[.!?]+$/, '').replace(/[\u2018\u2019]/g, "'").replace(/^\s*(?:(?:yo|hey|ok|okay|please|can you|could you)\b,?\s*)+/i, '').trim();
+const asks = raw => /\?\s*$/.test(raw) || /^(?:what|whats|how|hows|who|whos|when|whens|where|wheres|why|which|is|are|am|was|were|do|does|did i|have i|had i|should|will|would|can|any|show|list|tell)\b/i.test(tidy(raw));
+/* the event somebody means: every word they used is in its name. The soonest one that isn't over, or else one from earlier today */
+const wordsOf = q => q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !['the', 'and', 'with', 'move', 'finished', 'for', 'from', 'event'].includes(w));
+const evNamed = q => { const W = wordsOf(q); if (W.length) for (let d = 0; d < 60; d++) for (const e of on(d)) if ((d || e.e > NOW || e.ad) && W.every(w => wordsOf(e.t).includes(w))) return e; return W.length && on(0).find(e => W.every(w => wordsOf(e.t).includes(w))) || null; };
+/* several days under their names */
+const daysAns = (m, a, z) => { const L = []; for (let d = a; d <= z; d++) { const E = on(d), S = data().todo().filter(q => !q.done && q.due !== null && (d === 0 ? q.due <= 0 : q.due === d)); if (E.length + S.length) L.push(['h', dayName(d)], ...E.map(e => ['e', evKey(e)]), ...S.map(q => ['t', q.id])); } return { m: L.length ? m : 'Nothing ' + m.toLowerCase(), L }; };
+/* turns a sentence into something done, or an answer: { m: the answer, L: the things it is about, pd: what it still needs, no: it couldn't } */
 function talk(raw, go) {
-  const D = data(), PJ = D.pj.filter(p => p.st !== 'done'); let t = raw.replace(/[.!?]+$/, '').replace(/[\u2018\u2019]/g, "'").replace(/^\s*(?:(?:yo|hey|ok|okay|please|can you|could you)\b,?\s*)+/i, '').trim(), m;
-  const isQ = /\?\s*$/.test(raw) || /^(?:what|whats|how|hows|who|whos|when|whens|where|wheres|why|which|is|are|do|does|did i|should|will|can|show|list|tell|find)\b/i.test(t), tasks = L => L.map(q => ['t', q.id]);
-  const words = q => q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !['the', 'and', 'with', 'move', 'finished', 'for'].includes(w)), find = q => { const W = words(q); let b = null, n = 0; D.todo().filter(x => !x.done).forEach(x => { const X = words(x.t), k = W.filter(w => X.includes(w)).length; if (k > n) { n = k; b = x; } }); return n && n >= Math.min(2, W.length) ? b : null; };
+  const D = data(), PJ = D.pj.filter(p => p.st !== 'done'); let t = tidy(raw), m;
+  const isQ = asks(raw), tasks = L => L.map(q => ['t', q.id]);
+  const find = q => { const W = wordsOf(q); let b = null, n = 0; D.todo().filter(x => !x.done).forEach(x => { const X = wordsOf(x.t), k = W.filter(w => X.includes(w)).length; if (k > n) { n = k; b = x; } }); return n && n >= Math.min(2, W.length) ? b : null; };
   /* a project by name, also when it is split: "polo metrics" */
   const rx = p => [p.n, ...(/^\w{5,} /.test(p.n) ? [p.n.split(' ')[0]] : [])].map(n => n.replace(/\W/g, '').split('').join('[\\s\\W]*')).filter(Boolean).join('|'), P = PJ.find(p => p.n.replace(/\W/g, '').length > 1 && new RegExp('\\b(?:' + rx(p) + ')\\b', 'i').test(t)), strip = q => (P ? q.replace(new RegExp('[\\s,]*\\b(?:(?:to|for|on|in|under)\\s+)?(?:my\\s+|the\\s+)?(?:' + rx(P) + ')(?:\\s+project)?\\b\\s*[,:]?\\s*', 'i'), ' ') : q).replace(/^[\s,:-]+|[\s,:-]+$/g, '');
-  const addT = (q, p) => { const r = readQ(q), due = r.day !== null ? r.day : r.time !== null ? 0 : null, x = addTask(data(), cap(r.title || q.trim()), p && data().pj.find(y => y.id === p.id), { due, time: r.time ?? undefined }); return { m: 'Added' + (p ? ' to ' + p.n : due !== null ? ' for ' + low(due) : ''), L: [['t', x.id]], un: 1 }; }, addI = (q, p) => { const x = addIdea(data(), cap(q), p && data().pj.find(y => y.id === p.id)); return { m: 'Saved to ' + (p ? p.n : 'ideas'), L: [['i', x.id]], un: 1 }; };
+  const addT = (q, p) => { const r = readQ(q), due = r.day !== null ? r.day : r.time !== null ? 0 : null, x = addTask(data(), cap(r.title.replace(/\s+(?:before|by|until)$/i, '') || q.trim()), p && data().pj.find(y => y.id === p.id), { due, time: r.time ?? undefined }); return { m: 'Added' + (p ? ' to ' + p.n : due !== null ? ' for ' + low(due) : ''), L: [['t', x.id]], un: 1 }; }, addI = (q, p) => { const x = addIdea(data(), cap(q), p && data().pj.find(y => y.id === p.id)); return { m: 'Saved to ' + (p ? p.n : 'ideas'), L: [['i', x.id]], un: 1 }; };
   if (m = /^(?:(?:open|go to|show)\s+)?(?:me\s+)?(?:my\s+|the\s+)?(today|calendar|gym|lists)$/i.exec(t)) return go({ today: 'td', calendar: 'cal', gym: 'gy', lists: 'li' }[m[1].toLowerCase()]);
   if (/^what(?:'?s| is) next$/i.test(t)) { const e = timed(0).find(q => q.s > NOW); return e ? { m: e.t + ', ' + T12(e.s), L: [['e', evKey(e)]] } : { m: 'Nothing else today' }; }
-  if (m = /^(?:i\s+|i'm\s+)?(?:finished|done with|did|completed)\s+(.+)/i.exec(t)) { const x = find(m[1]); if (!x) return { m: 'I can\u2019t find that one' }; x.done = x.jt = true; return { m: 'Finished', L: [['t', x.id]], un: 1 }; }
-  if (m = /^(?:move|push)\s+(.+?)\s+to\s+(.+)/i.exec(t)) { const x = find(m[1]), d = readQ('x ' + m[2]).day; if (!x) return { m: 'I can\u2019t find that one' }; if (d !== null) { x.due = d; return { m: 'Moved to ' + low(d), L: [['t', x.id]], un: 1 }; } }
+  if (!isQ && (m = /^(?:i\s+|i'm\s+)?(?:finished|done with|did|completed)\s+(.+)/i.exec(t))) { const x = find(m[1]); if (!x) return { m: 'I can\u2019t find that one', no: 1 }; x.done = x.jt = true; return { m: 'Finished', L: [['t', x.id]], un: 1 }; }
+  /* a day, a time or both. A to-do is looked for first, then an event */
+  if (!isQ && (m = /^(?:move|push|reschedule)\s+(.+)\s+to\s+(.+)/i.exec(t))) { const w = readQ('x at ' + m[2]), d = w.day, x = find(m[1]), e = x ? null : evNamed(m[1]); if (d !== null || w.time !== null) return x || e ? plan([{ op: 'move', id: x ? x.id : evKey(e), ...(d === null ? {} : { date: dS(d) }), ...(w.time === null ? {} : { time: A.m2hm(w.time) }) }]) : { m: 'I can\u2019t find that one', no: 1 }; }
+  /* deleting asks first, in the same box as every other delete. Without a match it may be something to do: "cancel the gym membership" */
+  if (!isQ && (m = /^(delete|remove|cancel)\s+(.+)/i.exec(t))) { const q = m[2].replace(/^(?:my|the)\s+/i, ''), W = wordsOf(q), all = x => W.length && W.every(w => wordsOf(x.t).includes(w)), x = D.todo().find(y => !y.done && all(y)), i = x ? null : D.ideas.find(all), e = x || i ? null : evNamed(q); if (x || i || e) return { ask: x ? 't:' + x.id : i ? 'i:' + i.id : 'e:' + evKey(e) }; if (!/^cancel/i.test(m[1])) return { m: 'I can\u2019t find that one', no: 1 }; }
   if (P && !strip(t)) return one(P);
   if (isQ) {
     const ideas = /\bideas?\b/i.test(t); if (P) return one(P, ideas); if (ideas) return { m: D.ideas.length ? 'Your ideas' : 'No ideas yet', L: D.ideas.map(q => ['i', q.id]) };
     if (/\bprojects?\b/i.test(t)) return { m: PJ.length ? 'Your projects' : 'No projects yet', L: PJ.map(p => ['p', p.id]) };
+    if (/\b(?:late|overdue)\b/i.test(t)) { const L = D.todo().filter(q => !q.done && q.due !== null && q.due < 0).sort(by(q => q.due)); return { m: L.length ? 'Late' : 'Nothing is late', L: tasks(L) }; }
+    if (m = /^(?:when|what\s+time|where)(?:'?s|\s+is|\s+are)?\s+(?:my\s+|the\s+)?(.+)/i.exec(t)) { const e = evNamed(m[1]), x = e ? null : find(m[1]); if (e) return { m: /^where/i.test(t) ? e.w || 'It has no place' : dayName(e.d) + (e.ad ? '' : ', ' + T12(e.s)), L: [['e', evKey(e)]] }; if (x) return { m: x.due === null ? 'It has no day yet' : dayName(x.due) + (x.time === undefined ? '' : ', ' + T12(x.time)), L: [['t', x.id]] }; }
+    if (m = /\b(this|the|next)\s+week(end)?\b/i.exec(t)) { const w = T0.getDay(), nx = /next/i.test(m[1]), e = (6 - (w - A.wk0() + 7) % 7), s = w === 0 ? 0 : 6 - w; return m[2] ? daysAns(nx ? 'Next weekend' : 'This weekend', nx ? s + 7 - (w === 0 ? 1 : 0) : s, (w === 0 ? 0 : s + 1) + (nx ? 7 : 0)) : nx ? daysAns('Next week', e + 1, e + 7) : daysAns('This week', 0, e); }
     const d = readQ(t + ' ').day; if (d !== null) { const E = on(d), S = D.todo().filter(q => !q.done && q.due !== null && (d === 0 ? q.due <= 0 : q.due === d)); return { m: E.length + S.length ? dayName(d) : 'Nothing on ' + low(d), L: [...E.map(e => ['e', evKey(e)]), ...tasks(S)] }; }
     if (/\bto-?\s?dos?\b|\btasks?\b/i.test(t)) { const L = D.life.filter(q => !q.done).sort(by(q => q.due ?? 1e6)); return { m: L.length ? 'Your to-dos' : 'No to-dos', L: tasks(L) }; }
-    return { m: 'I can\u2019t answer that yet. I know your days, to-dos, ideas and projects.' };
+    return { m: 'I can\u2019t answer that yet. I know your days, to-dos, ideas and projects.', no: 1 };
   }
   const need = (q, f) => ({ m: q, pd: f }), which = (n, f) => ({ m: 'I don\u2019t know ' + n + '. Which project?', L: [...PJ.map(p => ['c', p.n, () => f(p)]), ['c', 'None', () => f(null)]] });
   if (m = /^(?:(?:add|save|note|write down|i have|i've got|i got|new)\s+)?(?:an?\s+|this\s+|the\s+|my\s+)?(?:new\s+)?(idea|to-?\s?do|task|step)\b[\s,:]*(.*)/i.exec(t)) {
@@ -379,6 +393,103 @@ function talk(raw, go) {
   const q = readQ(t); if (q.time !== null && !rem && !P && q.title) { const id = lineEvent(t, 0), d = q.day ?? 0; return { m: 'Added for ' + low(d), L: [['e', id]], ev: id }; }
   return addT(t, P);
 }
+
+/* ---------- a list of changes, from a sentence above or from the AI on this Mac. Each line is checked here first, and what doesn't fit is dropped.
+   Adding things, or one small change, happens right away with Undo. A delete, several changes or a whole repeating event ask first ---------- */
+const okDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && A.ymd(A.parseDay(s)) === s && Math.abs(dN(s)) < 1100, okTime = s => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s), txt = (s, n = 300) => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '', many = (n, w) => n === 1 ? 'one ' + w : n + ' ' + w + 's';
+/* where something is found again by its id when its line is carried out */
+const thing = id => { id = String(id || ''); const D = data(), t = D.todo().find(x => x.id === id); if (t) return ['t', t]; const i = D.ideas.find(x => x.id === id); if (i) return ['i', i]; const e = /@-?\d+$/.test(id) && evFind(id); return e ? ['e', e] : null; };
+function line(o) {
+  if (!o || typeof o !== 'object') return null;
+  /* changes to to-dos and ideas are saved as they are made, so each gives its own way back */
+  const mine = (id, f) => () => { const q = thing(id); if (!q) return null; const r = f(q[1]) || [q[0], id], b = commit(); return b && { un: () => goBack(b), ref: r }; }, prj = d => o.project ? d.pj.find(p => p.id === o.project) || d.pj.find(p => p.n.toLowerCase() === String(o.project).toLowerCase()) || null : null;
+  const day = okDay(o.date) ? dN(o.date) : null, time = okTime(o.time) ? A.hm2m(o.time) : null, when = (d, s) => [d === null ? '' : dayName(d), s === null || s === undefined ? '' : T12(s)].filter(Boolean).join(', ');
+  if (o.op === 'add_todo' || o.op === 'add_idea') { const t = cap(txt(o.text)), td = o.op === 'add_todo', due = day ?? (time !== null ? 0 : null); if (!t) return null;
+    return { k: 'add', n: t, w: td ? when(due, time) || 'To-do' : 'Idea', m: td ? 'Added' + (due === null ? '' : ' for ' + low(due)) : 'Saved to ideas', run: () => { const d = data(), x = td ? addTask(d, t, prj(d), { due, time: time ?? undefined }) : addIdea(d, t, prj(d)); if (o.notes) x.no = String(o.notes).slice(0, 2000); const b = commit(); return b && { un: () => goBack(b), ref: [td ? 't' : 'i', x.id] }; } }; }
+  if (o.op === 'add_event') { const t = cap(txt(o.title)); if (!t || day === null) return null; const s = okTime(o.start) ? A.hm2m(o.start) : null, z = okTime(o.end) ? A.hm2m(o.end) : null, rep = ['daily', 'weekly', 'monthly'].includes(o.repeats) ? o.repeats : '';
+    return { k: 'add', n: t, w: when(day, s), m: 'Added for ' + low(day), run: () => { const at = addEvent({ t, d0: day, d1: day, w: txt(o.place), rep, ...(s === null ? { ad: true } : { s0: s, len: Math.max(1, z !== null && z > s ? z - s : Math.min(60, 1439 - s)) }) }); D = null; return { un: () => { const e = evFind(at); if (e) dropEvent(e); }, ref: ['e', at] }; } }; }
+  const q = thing(o.id); if (!q) return null; const [k, x] = q, id = k === 'e' ? evKey(x) : x.id, n = x.t; if (k === 'e' && x.ro) return null;
+  if (o.op === 'move') {
+    if (k === 'i' || day === null && time === null && !(k === 't' && o.date === '')) return null;
+    if (k === 't') { const due = o.date === '' ? null : day ?? x.due ?? 0, tm = due === null ? undefined : time ?? x.time; if (due === x.due && tm === x.time) return null; return { k: 'chg', n, w: when(due, tm) || 'No day', m: due === null ? 'It has no day now' : 'Moved to ' + (day === null ? T12(tm) : low(due)), run: mine(id, y => { y.due = due; y.time = tm; }) }; }
+    const by = day === null ? 0 : day - x.d, s = time ?? x.s0; if (!by && s === x.s0 && !(x.ad && time !== null)) return null; const f = { ...(by ? { d0: x.d0 + by, d1: x.d1 + by } : {}), ...(time === null ? {} : x.ad ? { ad: false, s0: s, len: 60 } : { s0: s }) };
+    return { k: 'chg', big: !!x.rep, n, w: when(by ? x.d + by : null, x.ad && time === null ? null : s) + (x.rep ? ', every time' : ''), m: 'Moved to ' + (by ? low(x.d + by) : T12(s)), run: () => { const e = evFind(id); if (!e) return null; const [at, un] = saveEvent(e, f); D = null; return un && { un, ref: ['e', at] }; } };
+  }
+  if (o.op === 'edit') { const t = txt(o.text), no = typeof o.notes === 'string' ? o.notes.slice(0, 2000) : null, w = typeof o.place === 'string' ? txt(o.place) : null, p = k !== 'e' && prj(data()), W = [t && t !== n ? '\u201c' + t + '\u201d' : '', p && p !== x.p ? p.n : '', k === 'e' && w !== null && w !== x.w ? w || 'No place' : '', no !== null && no !== x.no ? 'New note' : ''].filter(Boolean).join(', '); if (!W) return null;
+    if (k === 'e') return { k: 'chg', big: !!x.rep, n, w: W, m: 'Changed', run: () => { const e = evFind(id); if (!e) return null; const [at, un] = saveEvent(e, { ...(t ? { t } : {}), ...(no === null ? {} : { no }), ...(w === null ? {} : { w }) }); D = null; return un && { un, ref: ['e', at] }; } };
+    return { k: 'chg', n, w: W, m: 'Changed', run: mine(id, y => { if (t) y.t = t; if (no !== null) y.no = no; const z = prj(data()); if (z && z !== y.p) { if (k === 't') { const L = y.p ? y.p.steps : data().life; L.splice(L.indexOf(y), 1); z.steps.push(y); y.o = maxO(z.steps); } y.p = z; } }) }; }
+  if (o.op === 'done') return k !== 't' || x.done ? null : { k: 'chg', n, w: 'Done', m: 'Finished', run: mine(id, y => { y.done = y.jt = true; }) };
+  if (o.op === 'delete') { const all = !!x.rep && o.all === true; return { k: 'del', n, w: k === 'e' ? all ? 'Every day' : when(x.d, x.ad ? null : x.s) : k === 'i' ? 'Idea' : when(x.due, x.time) || 'To-do', m: 'Deleted', run: k === 'e' ? () => { const e = evFind(id); if (!e) return null; const un = dropEvent(e, !!e.rep && !all); D = null; return { un }; } : mine(id, y => { const d = data(); if (k === 't') { const L = y.p ? y.p.steps : d.life; L.splice(L.indexOf(y), 1); } else d.ideas = d.ideas.filter(z => z !== y); }) }; }
+  return null;
+}
+/* carries the lines out, one after the other. All of them go back with one Undo */
+function carry(L, say) {
+  settleAll(); const R = L.map(l => l.run()).filter(Boolean), n = R.length; if (!n) return { m: 'That isn\u2019t there any more' };
+  UN = () => R.slice().reverse().forEach(r => r.un()); const K = k => L.every(l => l.k === k);
+  return { m: n === 1 && L.length === 1 ? L[0].m : (K('add') ? 'Added ' : K('del') ? 'Deleted ' : 'Changed ') + many(n, 'thing'), say, L: R.map(r => r.ref).filter(Boolean), did: 1 };
+}
+function plan(ops, say = '') {
+  const seen = new Set(), L = (Array.isArray(ops) ? ops : []).slice(0, 20).map(line).filter(l => l && !seen.has(l.k + l.n + l.w) && seen.add(l.k + l.n + l.w)); if (!L.length) return null;
+  const chg = L.filter(l => l.k !== 'add'), del = L.filter(l => l.k === 'del'); if (!del.length && chg.length < 2 && !L.some(l => l.big)) return carry(L, say);
+  return { m: del.length === L.length ? 'Delete ' + (L.length === 1 ? 'this?' : 'these?') : L.length === 1 ? 'Change this?' : 'Make these changes?', say, L: L.map(l => ['k', l]), go: () => carry(L), yes: del.length === L.length ? 'Delete' : del.length ? 'Change and delete' : 'Change', red: del.length };
+}
+
+/* ---------- harder questions, on a computer: they go to the AI on this Mac with what it needs to know. The rules above always come first ---------- */
+/* an order about the days or the lists themselves: "plan my week", "clear tomorrow", "find an hour for a run". "Organize the closet tomorrow" is just something to do */
+const WHOLE = /^(?:plan|figure out|move|push|shift|reschedule|rearrange|reorgani[sz]e|organi[sz]e|sort(?: out)?|summari[sz]e|suggest|recommend|postpone|delay|clear|delete|remove|cancel|finish|change|swap|prioriti[sz]e|split)\s+(?:(?:all|my|the|of|this|next|whole|entire|rest|what's left|every|late|overdue|open|old|out|for)\s+)*(?:week|weekend|day|schedule|calendar|to-?\s?dos?|tasks?|events?|everything|things?|ideas|projects|workouts?|morning|afternoon|evening|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?:'s)?\b/i;
+const MAKEROOM = /^(?:find|make|block|fit|squeeze)\s+(?:in\s+|me\s+|out\s+|off\s+)*(?:some\s+|an?\s+|half an\s+|one\s+|two\s+|\d+\s+)*(?:free\s+)?(?:time|hours?|minutes?|mins?|slot|room)\b/i;
+/* words the rules understand in a question. Anything left over means the question is about more than a list */
+const KNOWN = /\b(?:what|whats|is|are|do|does|i|have|has|got|my|me|on|for|the|a|an|any|show|list|tell|all|open|left|to|todo|due|in|at|of|and|there|need|happening|going|about|plans?|up|today|tonight|tomorrow|this|next|coming|week|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day|ideas?|projects?|dos?|tasks?|events?|calendar|schedule|agenda|late|overdue|s|re|how|looks?|like|anything|something|else)\b/gi;
+/* a to-do or event whose own name has all these words, "and" included */
+const namesOne = q => data().todo().some(x => !x.done && q.toLowerCase().startsWith(x.t.toLowerCase())) || [...Array(30)].some((_, d) => on(d).some(e => q.toLowerCase().startsWith(e.t.toLowerCase())));
+function hard(raw) {
+  const t = tidy(raw), D = data(), old = S.ans && S.ans.ai; if (/^(?:(?:add|save|note|write down|new)\s+)?(?:an?\s+|this\s+|my\s+)?(?:new\s+)?(?:idea|to-?\s?do|task|step)\b/i.test(t)) return false;
+  if (old && (/^(?:and|but|also|so|then|instead|no|yes|yeah|sure|it|that|those|them|make (?:it|that|them)|move (?:it|that|them)|what about|how about|why|do (?:it|that))\b/i.test(t))) return true;
+  if (asks(raw)) {
+    if (/^(?:when|what\s+time|where)\b/i.test(t)) return !(talk(raw, () => null) || {}).L;
+    let q = ' ' + t + ' '; D.pj.forEach(p => { q = q.split(new RegExp('\\b' + p.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i')).join(' '); if (p.n.replace(/\W/g, '').length > 4) q = q.replace(new RegExp(p.n.replace(/\W/g, '').split('').join('[\\s\\W]*'), 'i'), ' '); });
+    q = q.replace(new RegExp('\\b(?:' + MRX + ')\\b', 'gi'), ' ').replace(/\b\d{1,2}(?:st|nd|rd|th)?\b/gi, ' ').replace(KNOWN, ' '); return /[\p{L}\p{N}]/u.test(q) || /\bhow\b(?! (?:does|do|is) .*look)/i.test(t);
+  }
+  /* "every Tuesday", "two days before the dentist", "if it rains" */
+  if (/\b(?:every|each|daily|weekly|monthly|unless|until|whenever|every other)\b/i.test(t) || /\b(?:days?|hours?|minutes?|mins?|weeks?|night|morning)\s+(?:before|after)\b/i.test(t)) return true;
+  const ba = /\b(?:before|after)\s+(?:my\s+|the\s+)?(\S.*)$/i.exec(t); if (ba && readQ(ba[1]).day === null && evNamed(ba[1].split(/\s+/).slice(0, 2).join(' '))) return true;
+  if (WHOLE.test(t) || MAKEROOM.test(t)) return true;
+  /* or about something that is already here: "change dinner to 8pm", "rename ..." */
+  if (/^(?:move|push|reschedule|delete|remove|cancel)\b/i.test(t)) return /\b(?:all|both|and|those|these|if)\b/i.test(t) && !namesOne(t.replace(/^\S+\s+/, ''));
+  if (/^(?:summari[sz]e|compare|rename)\b/i.test(t) && D.pj.some(p => t.toLowerCase().includes(p.n.toLowerCase()))) return true;
+  if (!/^(?:rename|change|swap|shift|postpone|delay|mark)\b/i.test(t)) return false; const W = wordsOf(t), has = x => { const X = wordsOf(x.t); return X.length && X.every(w => W.includes(w)); }; return D.todo().some(x => !x.done && has(x)) || [...Array(30)].some((_, d) => on(d).some(has));
+}
+/* what the AI may read for one question. It stays on this computer */
+function snapshot() {
+  const D = data(), hm = m => m === undefined || m === null ? '' : A.m2hm(m % 1440), E = [], cn = Object.fromEntries(CALS().map(c => [c[0], c[1]]));
+  for (let d = -14; d <= 60; d++) for (const e of on(d)) if (d === Math.max(e.d0, -14)) E.push({ id: evKey(e), title: e.t, date: dS(e.d0), end_date: dS(e.d1), start: e.ad ? '' : hm(e.s0), end: e.ad ? '' : hm(e.s0 + e.len), all_day: e.ad, place: e.w, calendar: cn[e.c] || '', fixed: e.ro, repeats: !!(e.rep || e.rec) });
+  return { todos: D.todo().filter(t => !t.done).map(t => ({ id: t.id, text: t.t, due: t.due === null ? '' : dS(t.due), time: hm(t.time), project: t.p ? t.p.n : '', notes: t.no, late: t.due !== null && t.due < 0 })),
+    done: D.todo().filter(t => t.done && t.at > Date.now() - 30 * DAY).map(t => ({ text: t.t, project: t.p ? t.p.n : '', on: A.ymd(new Date(t.at)) })), events: E,
+    projects: D.pj.map(p => ({ id: p.id, name: p.n, status: p.st, area: p.area, due: p.due === null ? '' : dS(p.due), summary: p.what, notes: p.notes, log: p.log.slice(0, 5).map(l => ({ on: dS(l.d), text: l.t })) })),
+    ideas: D.ideas.map(i => ({ id: i.id, text: i.t, notes: i.no, project: i.p ? i.p.n : '' })),
+    workouts: D.wo.slice(-30).map(w => ({ date: dS(w.d), name: w.n, minutes: w.min, lifts: w.it.map(i => { const b = i.sets.reduce((m, q) => q.w > m.w || q.w === m.w && q.r > m.r ? q : m); return { name: nm(i.x), best: i.k === 't' ? A.fmtN(b.t) + ' min' : setW(i.k, b) + ' x ' + b.r, sets: i.sets.length }; }) })),
+    week_plan: [0, 1, 2, 3, 4, 5, 6].map(d => [d, A.plannedOn(dS(d))]).filter(q => q[1]).map(([d, r]) => ({ date: dS(d), workout: A.get('routines', r).name || '' })) };
+}
+/* the question on its way (TH), and the last few said, so "and on Friday?" makes sense. One that can't reach the AI waits here and is asked again once it is there */
+let TH = null, TALKS = []; const WAIT = { get: () => { const w = A.store.get('ws-ai-wait', null); return w && Date.now() - w.at < 12 * 36e5 ? w.q : ''; }, set: q => q ? A.store.set('ws-ai-wait', { q, at: Date.now() }) : A.store.set('ws-ai-wait', null) };
+function think(v) {
+  TALKS = TALKS.filter(h => Date.now() - h.at < 6e5).slice(-3); const job = TH = { v }, d = new Date();
+  settleAll(); A.aiAsk({ q: v.slice(0, 2000), now: A.ymd(d) + 'T' + A.m2hm(d.getHours() * 60 + d.getMinutes()), weekday: WD[d.getDay()], tz: Intl.DateTimeFormat().resolvedOptions().timeZone, history: TALKS.map(h => ({ q: h.q, a: h.a })), data: snapshot() }).then(r => { if (TH !== job) return; TH = null; if (r.err !== 'stopped') landed(v, r); }).catch(() => { if (TH === job) { TH = null; landed(v, { err: 'failed' }); } });
+  return { ai: 1, m: 'Thinking', th: 1 };
+}
+function read(v, r) {
+  const c = (n, f) => ['c', n, f], again = c('Try again', () => think(v)), add = asks(v) ? [] : [c('Add it as a to-do', () => { WAIT.set(''); return talk('add to-do ' + v); })];
+  if (r.err) {
+    if (r.err === 'off' || r.err === 'wait') { const o = asks(v) ? talk(v, () => null) : null; if (o && o.L && o.L.length && !o.did) return o; WAIT.set(v); return { ai: 1, m: r.err === 'wait' ? 'The AI is still starting' : 'The AI on this Mac is off', say: 'I\u2019ll ask again once the hub is open.', L: [again, ...add], hold: 1 }; }
+    return { ai: 1, m: { blocked: 'Chrome is blocking the AI', safari: 'The AI doesn\u2019t work in Safari', slow: 'That took too long' }[r.err] || 'The AI couldn\u2019t answer that', say: { blocked: 'Press the icon left of the web address, allow access to apps on this device, and try again.', safari: 'Open the app in Chrome on this Mac to use it.' }[r.err] || '', L: [...(r.err === 'safari' ? [] : [again]), ...add] };
+  }
+  WAIT.set(''); const text = typeof r.say === 'string' ? r.say.trim().slice(0, 1200) : '', refs = (Array.isArray(r.refs) ? r.refs : []).slice(0, 12).map(id => { const q = thing(id); return q ? [q[0], q[0] === 'e' ? evKey(q[1]) : q[1].id] : data().pj.some(p => p.id === id) ? ['p', id] : null; }).filter(Boolean), p = plan(r.do, text);
+  TALKS.push({ at: Date.now(), q: v, a: [text, p ? (p.go ? 'Suggested: ' + p.L.map(q => q[1].n + ', ' + q[1].w).join('; ') : p.m) : ''].filter(Boolean).join(' ').slice(0, 600) });
+  if (p) return { ...p, ai: 1 }; return text ? { ai: 1, m: '', say: text, L: refs } : { ai: 1, m: 'I couldn\u2019t work that out', L: add };
+}
+function landed(v, r) { const x = read(v, r); answer(x); k = 1; if (S.v !== 'home' && S.ans) S.ans.nu = true; /* kept until Home is opened */ if (S.v !== 'home' && !x.did && !x.hold) say('Your answer is on Home', false); if (held || app.querySelector('.ghost')) later = true; else render(); }
+/* while a question waits: looks for the AI now and then, and asks again when it is there */
+const waiting = () => { if (document.hidden || TH || !WAIT.get() || !A.aiOn()) return; A.aiLook().then(ok => { const v = WAIT.get(); if (!ok || !v || TH) return; answer(think(v)); if (!drag.busy()) render(); }); };
 
 /* ---------- pages. On a computer each returns [title, controls beside it, controls on the right, body] ---------- */
 const TABS = [['home', 'Home', 'home'], ['td', 'Today', 'sun'], ['cal', 'Calendar', 'cal'], ...(PH ? [] : [['li', 'Lists', '']]), ['gy', 'Gym', 'lift'], ...(PH ? [] : [['set', 'Settings', '']])];
@@ -545,9 +656,13 @@ const setC = L => L.map(([t, b]) => card(t, b, 'fds0')).join('');
 const bakB = () => btn('save1', '', '<span class="gr">Save a backup</span>' + ic('tray', 17), 'fr') + `<label class="fr"><span class="gr">Bring a backup back</span>${ic('upl', 17)}<input type="file" accept="application/json,.json" data-file></label>` + (L => L.length ? setRow('Go back to a day', 'goback', [['', 'Choose'], ...L], '') : '')(A.stDrive().copies);
 /* what can be connected today: [key, name, icon, color, on, how it is going, needs a look] */
 const links = () => { const g = A.stG(), d = A.stDrive(); return [['goo', 'Google Calendar', 'cal', '#3f7ff0', g.on, !g.on ? 'Not connected' : g.tone === 'warn' ? 'Connect again' : g.line, g.on && g.tone !== 'ok'], ['drv', 'Google Drive', 'drv', '#2aa596', d.on, d.line, d.left || d.on && d.tone !== 'ok']]; };
+/* the AI, on a Mac only: its row is the computer's alone, since the phone can't reach it */
+PATH.ai = 'M12 4l1.900 5.100L19 11l-5.100 1.900L12 18l-1.900-5.100L5 11l5.100-1.900zM19 16.500v4M17 18.500h4';
+const aiR = () => { const a = A.stAI(); return ['ai', 'AI on this Mac', 'ai', '#c06c8a', a.on, a.line, a.tone === 'warn']; };
+const aiB = () => { const a = A.stAI(); return a.on ? `<div class="two">${btn('ailook', '', 'Check again', 'go1')}${btn('aioff', '', 'Turn off', 'go1 alt')}</div>` : `<p class="exs">For questions the app can\u2019t answer by itself. It is free, and what you ask stays on this Mac. Chrome asks once if the app may reach it.</p>${btn('aion', '', 'Turn on', 'go1')}`; };
 const svc = ([k, n, i, c, on, l, w], big) => `<i class="svi" style="--c:${c}">${ic(i, big ? 24 : 22)}</i><span class="gr"><b>${esc(n)}</b><span class="${w ? 'late' : 'mu'}">${esc(l)}</span></span>`;
 const acc = (q, b) => { const o = S.acc === q[0]; return `<div class="acn${o ? ' opn' : ''}" data-f="${q[0]}">${btn('acc', q[0], svc(q) + ic('down', 17), 'acr', '', `aria-expanded="${o}"`)}<div class="acb"><div><div class="acp">${b}</div></div></div></div>`; };
-Object.assign(Page, { set: () => { const [g, v] = links(), L = SETS(); return ['Settings', '', '', `<div class="g stg" style="grid-template-columns:1.2fr 1fr 1fr;gap:20px"><section class="card acs"><div class="scr">${acc(g, gooB())}${acc(v, drvB())}${acc(['bak', 'Backup', 'tray', '#7d879c', 1, 'Save a copy or bring one back'], `<div class="fds">${bakB()}</div>`)}</div></section><div class="g st2">${setC(L.slice(0, 2))}</div><div class="g st2">${setC(L.slice(2))}</div></div>`]; } });
+Object.assign(Page, { set: () => { const [g, v] = links(), L = SETS(); return ['Settings', '', '', `<div class="g stg" style="grid-template-columns:1.2fr 1fr 1fr;gap:20px"><section class="card acs"><div class="scr">${acc(g, gooB())}${acc(v, drvB())}${A.stAI().can ? acc(aiR(), aiB()) : ''}${acc(['bak', 'Backup', 'tray', '#7d879c', 1, 'Save a copy or bring one back'], `<div class="fds">${bakB()}</div>`)}</div></section><div class="g st2">${setC(L.slice(0, 2))}</div><div class="g st2">${setC(L.slice(2))}</div></div>`]; } });
 const phoneSet = () => `<header class="hd1 hs"><h1>Settings</h1></header><section class="card svl">${links().concat([['wdg', 'Widgets', 'wdg', '#e08a5b', 1, 'Your day on the Home Screen']]).map(q => btn('sh', q[0], svc(q) + ic('next', 16), 'r')).join('')}</section>${setC(SETS())}${card('Backup', bakB(), 'fds0')}${A.installed() ? '' : '<p class="exs">To keep it on your Home Screen: tap Share in Safari, then Add to Home Screen.</p>'}`;
 
 /* ---------- the phone's pages: Home, Today, Calendar and Gym ---------- */
@@ -555,11 +670,13 @@ const hd = (t, s) => `<header class="hd1"><h1>${t}</h1><p>${s}</p></header>`, ni
 const tdr = (t, o = {}) => { const late = !t.done && t.due !== null && t.due < 0; return `<div class="r${t.done ? ' done' : ''}" role="button" tabindex="0" ${A1('op', 't:' + t.id)} ${o.d ? drg('t', t.id) : ''}><button type="button" class="ck${t.done ? ' on' : ''}" ${A1('tick', t.id)} aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.t)}"><i>${ic('ok', 16)}</i></button><span class="x"><b data-n="${t.id}">${esc(t.t)}</b>${t.p && o.p !== 0 ? `<span>${dot(t.p.c)}${esc(t.p.n)}</span>` : ''}</span>${late ? `<span class="e late">${dueW(t)}</span>` : !t.done && o.w ? (t.due === null ? '' : `<span class="e">${dayName(t.due)}</span>`) : !t.done && t.time !== undefined ? `<span class="e">${T12(t.time)}</span>` : ''}</div>`; };
 /* one thing an answer on Home is about. On the phone nothing leads to a page of its own: it opens right there */
 const ansRow = (D, [q, id], i) => {
-  if (q === 'h') return `<div class="gh">${esc(id)}</div>`; if (q === 'c') return btn('choose', i, `<span class="gr nm">${esc(id)}</span>${ic('next', 14)}`, 'row li');
+  if (q === 'h') return `<div class="gh">${esc(id)}</div>`; if (q === 'k') return `<div class="row li kl">${ic({ add: 'plus', del: 'trash' }[id.k] || 'next', 16)}<span class="gr nm">${esc(id.n)}</span><span class="mu">${esc(id.w)}</span></div>`; if (q === 'c') return btn('choose', i, `<span class="gr nm">${esc(id)}</span>${ic('next', 14)}`, 'row li');
   if (q === 't') { const t = D.todo().find(x => x.id === id); return t ? PH ? tdr(t, { w: 1 }) : task(t, { d: 0 }) : ''; } if (q === 'e') { const e = evFind(id); return e ? evRow(e, S) : ''; }
   if (q === 'p') { const p = D.pj.find(x => x.id === id); return p ? btn('pj', id, `${ringP(share(p), p.c)}<span class="gr nm">${esc(p.n)}</span><span class="mu">${openS(p).length || 'Nothing'} open</span>`, 'row li') : ''; }
   const x = D.ideas.find(y => y.id === id); return x ? btn('op', 'i:' + id, `${ic(x.v ? 'mic' : 'idea', 17)}<span class="gr nm">${esc(x.t)}</span>${x.p ? `<span class="mu">${esc(x.p.n)}</span>` : ''}`, 'row li') : '';
 };
+/* what an answer says below its first line, and the two buttons of one that asks first */
+const ansSay = n => n.say ? `<p class="aia${n.m ? '' : ' big'}">${esc(n.say)}</p>` : '', ansYes = n => n.go ? `<div class="two">${btn('hush', '', 'Not now', 'go1 alt')}${btn('aiyes', '', n.yes, 'go1' + (n.red ? ' red' : ''))}</div>` : '';
 /* Home's quiet middle: what is next, and a workout that is still going */
 const nextUp = () => { const n = LS.next === 0 ? null : nextEv(), w = live(); return (n ? btn('go', 'td', `<b>${esc(n.t)}</b><span class="mu">${inT(n.s - NOW)}</span>`, 'nxt') : '') + (w ? btn('sh', 'wo', `<i></i><b>${esc(w.name || 'Workout')}</b><span class="clk">${clockT((Date.now() - w.start) / 1000)}</span>${ic('next', 16)}`, 'wgo glass', 'Back to your workout') : ''); };
 /* The greeting knows your name and your day: a flight or an exam still ahead, a workout just finished. Otherwise it follows the clock, worded a little differently from day to day */
@@ -587,7 +704,7 @@ const Phone = {
   home(D) {
     const n = S.ans, h = hd(WD[T0.getDay()], T0.getDate() + ' ' + MN[T0.getMonth()]);
     if (S.hear) return h + `<div class="say q" aria-live="polite">${esc(S.said || 'Listening')}</div>`;
-    if (n) return h + `<section class="an" role="status"><div class="anh"><h2>${esc(n.m)}</h2></div>${n.L && n.L.length ? card('', `<div class="scr">${n.L.map((q, i) => ansRow(D, q, i)).join('')}</div>`) : ''}</section>`;
+    if (n) return h + `<section class="an" role="status"><div class="anh"><h2>${esc(n.m)}</h2></div>${ansSay(n)}${n.L && n.L.length ? card('', `<div class="scr">${n.L.map((q, i) => ansRow(D, q, i)).join('')}</div>`) : ''}${ansYes(n)}</section>`;
     return h + hello() + nextUp();
   },
   td(D) {
@@ -978,6 +1095,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .lm:not(.ph) main{height:auto}.lm:not(.ph) .stage{height:auto;flex:1}.lm .top{padding-right:104px!important}.tpd{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}.tpd>*{pointer-events:auto}.lm .hot{right:calc(var(--px) - 8px)}
 .lm .cog{position:relative;width:42px;height:42px;border-radius:21px!important;display:grid!important;place-items:center;padding:0!important;color:var(--ink);opacity:1}.cog.wn::after,.caps button>i{content:'';position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--late)}
 .lm:not(.ph) .nxt{top:auto;bottom:140px}.lm:not(.ph) .wgo{top:auto;bottom:212px;pointer-events:auto}.lm:not(.ph) .ghost .nxt{top:auto;bottom:112px}.lm:not(.ph) .ghost .wgo{bottom:184px}.lm:not(.ph) .ask{bottom:46px}.lm:not(.ph) .ghost .ask{bottom:18px}
+.aia{margin:0;font-size:16px;line-height:1.5;color:var(--mut);white-space:pre-line;overflow-wrap:anywhere;padding:0 50px 8px 0;flex:0 1 auto;min-height:0;overflow-y:auto}.aia.big{color:var(--ink);font-size:18px;padding-top:4px}.ph .aia{padding:0 8px;text-align:center}.ans .two,.an .two{display:flex;gap:10px;padding:10px 0 4px;flex:none}.ans .two{justify-content:flex-end}.lm.gl .ans .two .go1{flex:none;width:auto!important;min-width:112px;margin:0;height:40px!important;border-radius:20px;padding:0 20px;font-size:15px;font-weight:400;box-shadow:none}.lm .an .two .go1{flex:1;margin:0;height:46px;font-size:16px;font-weight:400}.lm .go1.red{background:rgba(214,64,52,.14);color:#a82318}.lm:not(.light) .go1.red{background:rgba(255,120,104,.2);color:#ffc0b6}.lm .kl{cursor:default}.lm .kl>.mu{max-width:60%;white-space:normal;text-align:right}.ans.th h2{animation:thk 2.4s ease-in-out infinite}@keyframes thk{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.ans.th h2{animation:none}}
 .lm.gl .ans{padding:18px 24px 14px;max-height:calc(100% - 128px - 430px)}.lm .mic{color:var(--ink)}.lm .ask.rec .ib{background:none;box-shadow:none}
 .lm .pan{top:80px}.lm .pan .pb.yes{background:var(--pri);color:var(--prt)}.lm:not(.ph) .find input,.lm:not(.ph) .add input{height:100%}
 .lm .evs{margin:0;padding:0}.lm .evs>button{flex:1 1 0;min-width:186px;padding:2px 22px 4px;border-left:1px solid var(--line);cursor:pointer}.lm .evs>button:first-child{padding-left:0;border:0}.evs>button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
@@ -1108,7 +1226,7 @@ const deep = () => S.v === 'gy' && S.path.length;
 /* the computer's Home: what is next, the last answer, and the box to type in */
 function home(D) {
   const n = S.ans, rec = A.recording();
-  return `${n ? `<section class="ans card" role="status">${btn('hush', '', ic('x', 16), 'ib', 'Close')}<h2>${esc(n.m)}</h2>${n.L && n.L.length ? `<div class="scr">${n.L.map((q, i) => ansRow(D, q, i)).join('')}</div>` : ''}</section>` : nextUp()}${rec ? `<div class="ask rec"><span class="gr">Recording an idea</span>${btn('nomic', '', ic('trash', 18), 'ib', 'Throw it away')}${btn('mic', '', ic('stop', 18), 'ib', 'Stop and save')}</div>` : `<div class="ask"><input data-i="ask" value="${esc(S.tq)}" placeholder="Ask or add anything" aria-label="Ask or add anything" autocomplete="off">${btn('mic', '', ic('mic', 22), 'mic', 'Record an idea')}</div>`}`;
+  return `${n ? `<section class="ans card${n.th ? ' th' : ''}" role="status">${btn('hush', '', ic('x', 16), 'ib', n.th ? 'Stop' : 'Close')}${n.m ? `<h2>${esc(n.m)}</h2>` : ''}${ansSay(n)}${n.L && n.L.length ? `<div class="scr">${n.L.map((q, i) => ansRow(D, q, i)).join('')}</div>` : ''}${ansYes(n)}</section>` : nextUp()}${rec ? `<div class="ask rec"><span class="gr">Recording an idea</span>${btn('nomic', '', ic('trash', 18), 'ib', 'Throw it away')}${btn('mic', '', ic('stop', 18), 'ib', 'Stop and save')}</div>` : `<div class="ask"><input data-i="ask" value="${esc(S.tq)}" placeholder="Ask or add anything" aria-label="Ask or add anything" autocomplete="off">${btn('mic', '', ic('mic', 22), 'mic', 'Record an idea')}</div>`}`;
 }
 const draw = D => {
   CK = [S.v, S.path.length ? 'l' : ''].join('') + ':'; CN = 0; const [t, l, r, b] = S.v === 'home' ? ['', '', '', home(D)] : Page[S.v](S, D);
@@ -1187,7 +1305,11 @@ let shown = ''; const askFirst = () => {
   dlg.innerHTML = `<div class="scrim" ${A1('no')}></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dq" aria-describedby="dw"><h2 id="dq">Are you sure?</h2><p id="dw">${m}</p><div class="bs${many ? ' three' : ''}">${btn('no', '', 'Cancel', 'pb')}${many ? btn('yes', 'one', 'This day', 'pb red') + btn('yes', '', 'Every day', 'pb red') : btn('yes', '', q === 'd' ? 'Discard' : 'mg'.includes(q) ? 'Disconnect' : q === 'b' ? 'Go back' : 'Delete', 'pb red')}</div></div>`; dlg.querySelector('.bs button').focus({ preventScroll: true });
 };
 /* Home's box: does what the sentence says, or answers */
-const answer = r => { if (!r) { S.ans = null; return; } S.ans = r; if (r.un) { undoable(); sent.m = r.m; S.ans = { ...r }; } if (r.ev) { const e = evFind(r.ev); UN = e && dropLater(e); if (UN) say(r.m); } }, told = v => { S.tq = ''; const p = S.ans && S.ans.pd; answer(p ? p(v) : talk(v, goTo)); };
+const answer = r => { if (!r) { S.ans = null; return; } if (r.ask) { S.ans = null; S.ask = r.ask; return; } S.ans = r; if (r.did) { S.ans = { ...r, un: 1 }; say(r.m); return; } if (r.un) { undoable(); sent.m = r.m; S.ans = { ...r }; } if (r.ev) { const e = evFind(r.ev); UN = e && dropLater(e); if (UN) say(r.m); } }, told = v => {
+  S.tq = ''; const p = S.ans && S.ans.pd; if (p) return answer(p(v)); TH = null; A.aiStop(); WAIT.set('');
+  if (!PH && A.aiOn() && hard(v)) return answer(think(v)); const r = talk(v, goTo); if (!r || !r.no || PH || !A.stAI().can) return answer(r);
+  answer(A.aiOn() ? think(v) : { ...r, L: [['c', 'Ask the AI on this Mac', () => { A.aiSet(true); return think(v); }]] });
+};
 const dropLater = e => () => { dropEvent(e); }, goTo = v => PH && v === 'li' ? talk('my to-dos?') : (act.go(v), null);
 
 /* ---------- talking on the phone: it turns speech into text. Where it can't, the keyboard's own microphone does ---------- */
@@ -1209,7 +1331,7 @@ const shut = { op: '', ex: '', pop: '', sh: '' };
 let RST = 0; const setAt = x => { const [i, j] = x.split('.').map(Number), w = live(), it = w && w.items[i]; return { w, it, s: it && it.sets[j], i, j }; }, firstOpen = w => Math.max(0, (w.items || []).findIndex(it => it.sets.some(q => !q.done)));
 const pickTo = (to, id) => { if (to === 'w') { const w = live(); if (!w) return; quiet(() => A.addExTo(w.id, id, false)); S.sh = 'wo'; S.wop = live().items.length - 1; } else { quiet(() => A.addExTo(to.slice(2), id, true)); S.sh = 'rt.' + to.slice(2); } };
 /* a tab as it is when you come to it */
-const anew = v => ({ v, q: '', path: [], pj: '', mon: CM(), day: 0, cd: 0, ans: null, tq: '' });
+const anew = v => ({ v, q: '', path: [], pj: '', mon: CM(), day: 0, cd: 0, ans: TH ? { ai: 1, m: 'Thinking', th: 1 } : S.ans && S.ans.nu ? { ...S.ans, nu: v !== 'home' } : null, tq: '' });
 const act = {
   go: x => { if (x === S.v && deep()) { act.close(); return; } if (x === S.v) S.reset = 1; else { S.dir = Math.sign(IX(x) - IX(S.v)); hush(); } Object.assign(S, shut, anew(x)); }, tab: x => Object.assign(S, shut, { tab: x, q: '' }), close: () => { S.path = S.path.slice(0, -1); Object.assign(S, shut); },
   orb: () => { if (S.v === 'home') hear(); else act.go('home'); }, say1: x => { act$() && act$().blur(); told(x); }, dn: () => { S.dn = !S.dn; },
@@ -1236,7 +1358,7 @@ const act = {
     undoable('Deleted'); if (T === 'l') { proj().links.splice(+id, 1); return; } if (T === 't') { const t = d.todo().find(y => y.id === id), L = t.p ? t.p.steps : d.life; L.splice(L.indexOf(t), 1); } else if (T === 'i') d.ideas = d.ideas.filter(y => y.id !== id); else { d.pj = d.pj.filter(y => y.id !== id); d.ideas.forEach(i => { if (i.p && i.p.id === id) i.p = null; }); S.pj = ''; } S.op = S.ex = '';
   },
   undo: () => { if (UN) { const f = UN; UN = null; settleAll(); f(); D = null; EV = new Map(); toast.classList.remove('on'); if (S.ans && S.ans.un) S.ans = null; } }, tick: x => { undoable(); const t = data().todo().find(q => q.id === x); if (t) { t.done = !t.done; t.jt = t.done; } }, play: x => { A.togglePlay(x); setTimeout(soon, 400); },
-  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else A.recStart(); }, nomic: () => A.recCancel(), hush: () => { S.ans = null; }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
+  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else A.recStart(); }, nomic: () => A.recCancel(), hush: () => { S.ans = null; TH = null; A.aiStop(); WAIT.set(''); }, aiyes: () => { const f = S.ans && S.ans.go; if (f) answer({ ...f(), ai: 1 }); }, aion: () => A.aiSet(true), aioff: () => { TH = null; WAIT.set(''); if (S.ans && S.ans.ai) S.ans = null; A.aiSet(false); }, ailook: () => { A.aiPing(); }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
   /* sheets. One that adds things starts empty, and a routine you left without a name or an exercise was never made */
   sh: x => {
     if (!PH && x && x === S.sh) x = ''; if (PH && S.sh === 'add' && x !== 'add' && A.recording()) A.recStop(); if (S.sh.startsWith('rt.') && !x) { const id = S.sh.slice(3); if (!rout0(id) && A.get('routines', id)) { quiet(() => A.patch('routines', id, { deleted: true })); if (S.rt === id) S.rt = ''; } }
@@ -1329,7 +1451,7 @@ const nextSet = x => { const [i, j, f] = x.split('.'), n = +i; if (f === 'w') { 
 root.addEventListener('keydown', e => {
   const b = e.target, d = b.dataset, i = d.i; if ((e.key === 'Enter' || e.key === ' ') && b.matches('div[data-a]')) { e.preventDefault(); b.click(); return; } if (e.isComposing || e.key !== 'Enter') return;
   if (d.s) { e.preventDefault(); nextSet(d.s); k = 1; render(); return; } if (d.g) { e.preventDefault(); const L = [...sheet.querySelectorAll('.gg input')], n = L[L.indexOf(b) + 1]; if (n && L.includes(b)) n.focus(); else b.blur(); return; } if (d.q !== undefined) { const L = [...sheet.querySelectorAll('.pls .r')].filter(r => !r.hidden); if (b.value.trim() && L.length === 1) L[0].click(); else if (b.value.trim() && !L.length && sheet.querySelector('.mk0')) sheet.querySelector('.mk0').click(); return; }
-  const go = { new: 'save', gs: 'gkeys' }[i]; if (go) { e.preventDefault(); act[go](); render(); return; } if (['name', 'pname', 'what', 'time', 'ename', 'efrom', 'eto', 'ewhere', 'nxn', 'gc'].includes(i)) { e.preventDefault(); b.blur(); return; } if (ADD[i] && b.value.trim()) { const v = b.value.trim(); b.value = ''; cleared = true; k = 1; ADD[i](v); render(); }
+  const go = { new: 'save', gs: 'gkeys' }[i]; if (go) { e.preventDefault(); act[go](); render(); return; } if (['name', 'pname', 'what', 'time', 'ename', 'efrom', 'eto', 'ewhere', 'nxn', 'gc'].includes(i)) { e.preventDefault(); b.blur(); return; } if (ADD[i] && b.value.trim()) { e.preventDefault(); /* or the same press would also answer a question that opens now */ const v = b.value.trim(); b.value = ''; cleared = true; k = 1; ADD[i](v); render(); }
 });
 app.addEventListener('pointermove', e => { const h = e.pointerType !== 'touch' && e.target.closest('[data-tip]'); if (!h || held) { tp.style.opacity = 0; return; } const b = root.getBoundingClientRect(), f = b.width / root.offsetWidth, x = (e.clientX - b.left) / f, y = (e.clientY - b.top) / f, L = h.dataset.tip.split('|').filter(Boolean); if (tp.k !== h.dataset.tip) { tp.k = h.dataset.tip; tp.innerHTML = `<span>${esc(L[0])}</span>${L.slice(1).map((l, i) => i ? `<i>${esc(l)}</i>` : `<b>${esc(l)}</b>`).join('')}`; } const w = tp.offsetWidth, ht = tp.offsetHeight; tp.style.transform = `translate(${clamp(x - w / 2, 12, root.offsetWidth - w - 12)}px,${y - ht - 16 < 8 ? y + 22 : y - ht - 16}px)`; tp.style.opacity = 1; }); app.addEventListener('pointerleave', () => { tp.style.opacity = 0; });
 document.addEventListener('keydown', e => { const t = e.composedPath()[0], ty = t.matches && t.matches('input,textarea'); if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z' && UN && !S.ask && !ty) { e.preventDefault(); act.undo(); render(); return; } if (e.key !== 'Escape') return; if (BOOT) return BOOT.skip(); if (drag.busy()) return drag.drop(); if (S.ask) S.ask = ''; else if (S.pop) S.pop = ''; else if (S.ex) S.ex = ''; else if (S.op) S.op = ''; else if (S.sh) act.sh(/^(ep\.w|nx\.w)/.test(S.sh) && live() ? 'wo' : ''); else if (S.path.length) act.close(); else if (S.hear) hush(); else if (S.ans) S.ans = null; else return; if (ty) t.blur(); render(); });
@@ -1388,7 +1510,7 @@ const loop = n => {
   tock(); if (still.matches && seen > 2 && !awake) return; if (n - l0 < (under ? 90 : awake ? 11 : 30)) return; const real = Math.min(.4, (n - l0) / 1000), dt = Math.min(.05, real); l0 = n; seen++;
   /* a slow device gets a slightly softer picture, never a slow one */
   if (home && awake && !under) { slow = slow * .9 + (real > .03 ? .1 : 0); if (slow > .7 && fine > .5) { fine *= .8; slow = 0; } }
-  if (S.hear || A.recording()) k = Math.max(k, .45 + .25 * Math.sin(n / 160)); if (!still.matches && (BLOB() || S.hear)) { const u = k * Math.max(.35, BLOB()); t += dt * (.5 + u * 1.4); lt += dt * (.26 + u * 1.5); } k *= Math.exp(-dt * 2.1);
+  if (S.hear || TH || A.recording()) k = Math.max(k, .45 + .25 * Math.sin(n / 160)); if (!still.matches && (BLOB() || S.hear)) { const u = k * Math.max(.35, BLOB()); t += dt * (.5 + u * 1.4); lt += dt * (.26 + u * 1.5); } k *= Math.exp(-dt * 2.1);
   if (pv !== S.v) { FL.kick((IX(S.v) > IX(pv) ? -1 : 1) * 2.4, .7); pv = S.v; }
   if (BOOT) { BOOT.step(dt); if (BOOT) return; }
   p = PULL !== null ? PULL : still.matches ? goal : goal ? Math.min(1, p + real / .72) : Math.max(0, p - real / .72); const e = ez5(p), c = corner(), q = still.matches || !gx ? 1 : 1 - Math.exp(-dt * 8); if (!gx) gx = { ...G0 }; for (const z of ['x', 'y', 'w']) gx[z] += (G0[z] - gx[z]) * q;
@@ -1401,8 +1523,8 @@ let lw = null, lwT = 0; const live0 = () => { const n = Date.now(); if (n - lwT 
 
 /* ---------- start ---------- */
 /* every few seconds, and at once when the window comes back: the sky and the time. The page is redrawn when the minute changes, but never while you type or a page slides */
-let drawn = 0; const tick = () => { if (document.hidden) return; const d = TD; clock(); if ((NOW !== drawn && ['home', 'td', 'cal'].includes(S.v) || d !== TD) && !busy()) { drawn = NOW; render(); } }; setInterval(tick, 5000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); settleAll(); } else tick(); }); addEventListener('pagehide', () => { settleAll(); for (const key of [...gone.keys()]) reallyGone(key); });
+let drawn = 0; const tick = () => { if (document.hidden) return; const d = TD; clock(); if ((NOW !== drawn && ['home', 'td', 'cal'].includes(S.v) || d !== TD) && !busy()) { drawn = NOW; render(); } }; setInterval(tick, 5000); setInterval(waiting, 15000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); settleAll(); } else { tick(); waiting(); } }); addEventListener('pagehide', () => { settleAll(); for (const key of [...gone.keys()]) reallyGone(key); });
 let fitT = 0; const size0 = () => { const { w, t, b, full } = edges(); return [w, full || host.clientHeight, t, b].join(); }; let sz = '';
 /* measured again whenever something moved: iOS doesn't always say so, which is why it's also asked a few times after opening */
 const refit = () => { const n = size0(); if (n === sz) return; sz = n; measure(); clearTimeout(fitT); fitT = setTimeout(() => { if (!held && !(PH && typing())) render(); }, 80); };
@@ -1412,5 +1534,5 @@ if (PH && window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.obse
 WIDE.addEventListener('change', () => { if (A.recording()) return; settleAll(); location.reload(); });
 sz = size0(); measure(); clock(); drawn = NOW; let BOOT = opening(); render(); if (BOOT) BOOT.step(0); requestAnimationFrame(loop);
 
-return { changed() { if (!own) soon(); }, toast(m, f) { if (f) UN = () => f(); say(m, !!f); }, busy: () => busy() || !!S.ask || A.recording() || !!S.hear || S.sh === 'add', state: S };
+return { changed() { if (!own) soon(); }, toast(m, f) { if (f) UN = () => f(); say(m, !!f); }, busy: () => busy() || !!S.ask || !!TH || A.recording() || !!S.hear || S.sh === 'add', state: S };
 };

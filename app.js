@@ -941,6 +941,43 @@ async function gSave(o, x, same) {
   try { await gapi(`/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(o.gid)}`, { method: 'PATCH', body: JSON.stringify(b) }); }
   finally { gRefresh(true); }
 }
+/* ---------- the AI on this Mac: harder questions go to the hub, a program on the same computer (hub/README.md says how).
+   It only ever talks to 127.0.0.1, so nothing leaves the computer. Off on each device until it is turned on ---------- */
+const hub = { state: '', stop: null };
+const hubURL = p => `http://127.0.0.1:${+store.get('ws-ai-port', 0) || 8788}/api/app/${p}`;
+const MACOS = /Mac/.test(navigator.platform || '') && !(navigator.maxTouchPoints > 1), SAFARI = /^((?!chrome|chromium|crios|fxios|firefox|edg).)*safari/i.test(navigator.userAgent);
+const aiOn = () => MACOS && !!store.get('ws-ai', false);
+/* Chrome asks once whether this page may reach programs on the computer. '' where the browser doesn't know that permission */
+const hubAllowed = async () => { try { return (await navigator.permissions.query({ name: 'loopback-network' })).state; } catch { return ''; } };
+const hubSet = s => { if (hub.state === s) return; hub.state = s; render(); };
+/* one request. Gives back what the hub said, or { err: safari, blocked, off (not running), wait (the model isn't up), slow, stopped or failed } */
+async function hubCall(path, body, ms) {
+  if (SAFARI) { hubSet('safari'); return { err: 'safari' }; }
+  const c = new AbortController(); let late = false; const t = setTimeout(() => { late = true; c.abort(); }, ms); if (body) hub.stop = c;
+  try {
+    const r = await fetch(hubURL(path), { signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+    const j = await r.json().catch(() => null);
+    if (r.status === 503 || j && j.ready === false) { hubSet('wait'); return { err: 'wait' }; }
+    if (!r.ok || !j || j.v !== 1) { if (!body) hubSet('old'); return { err: 'failed' }; }
+    hubSet('ok'); return j;
+  } catch {
+    if (late && body) return { err: 'slow' };
+    if (c.signal.aborted && !late) return { err: 'stopped' };
+    const s = await hubAllowed() === 'denied' ? 'blocked' : 'off'; hubSet(s); return { err: s };
+  } finally { clearTimeout(t); if (hub.stop === c) hub.stop = null; }
+}
+const aiPing = () => hubCall('ping', null, 4000);
+/* by itself only when that can't make Chrome ask; the question comes after a press */
+const aiLook = async () => { if (!aiOn() || await hubAllowed() === 'prompt') return false; return !(await aiPing()).err; };
+const aiStop = () => { if (hub.stop) hub.stop.abort(); };
+const aiAsk = body => { aiStop(); return hubCall('ask', { v: 1, ...body }, 90e3); };
+function aiSet(on) { store.set('ws-ai', !!on); if (!on) aiStop(); hub.state = ''; if (on) aiPing(); render(); }
+function stAI() {
+  const on = aiOn(), s = hub.state;
+  return { can: MACOS, on, tone: !on ? 'off' : s === 'ok' || !s ? 'ok' : s === 'off' || s === 'wait' ? 'mid' : 'warn',
+    line: !on ? 'Off' : { ok: 'Ready', off: 'The hub is not open', wait: 'Starting', blocked: 'Chrome is blocking it', safari: 'Does not work in Safari', old: 'The hub needs an update' }[s] || 'On' };
+}
+
 /* everything glass.js may use */
 const lookApi = {
   get D() { return D; }, store, cfg, saveCfg, ui, INBOX, LIFE, uid, now, today, ymd, parseDay, addDays, hm2m, m2hm, wk0,
@@ -949,7 +986,8 @@ const lookApi = {
   MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
-  widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile
+  widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
+  aiOn, aiSet, aiAsk, aiStop, aiLook, aiPing, stAI
 };
 
 /* expose a tiny API for debugging from the console */
