@@ -38,6 +38,7 @@ Turn on the Google Drive API in the same Google Cloud project as the calendar (o
 - Each device writes only its own file, `data-<device id>-<name>.json`, and reads the others'. Drive has no safe way to update one shared file from two devices at once, so this way nothing can be overwritten. The files are merged on the device, and the newer `updatedAt` wins
 - It syncs a few seconds after a change, every 30 seconds while open, and when the app is opened or back online. Files are only downloaded when they changed
 - Recordings are `audio-<id>.<ext>` in the same folder. Ones only the Mac has are copied up when the Mac is in reach
+- Once a day the first device to sync also saves a copy of everything, `backup-<date>.json`. The newest 14 stay. Go back to a day, under Backup in Settings, returns what was deleted or changed since; new things stay, and it has Undo. Google events are not touched
 - A device's file that hasn't been touched for 25 days is taken in by another device and removed. The device writes a new one when it returns
 - Another program (such as one on the Mac) can read the same data by signing in with the same Client ID and the same scope, and merging the `data-*.json` files by `updatedAt`
 
