@@ -51,7 +51,8 @@ async function token(key) {
 
 /* what was read last stays on this iPhone, so the widget still shows your day with no connection */
 const files = FileManager.local(), SAVED = files.joinPath(files.libraryDirectory(), 'life-widget.json');
-const readSaved = () => { try { return JSON.parse(files.readString(SAVED)); } catch { return { drive: {}, events: [], at: 0 }; } };
+/* reading a file that isn't there gives null in Scriptable, not an error */
+const readSaved = () => { let o = null; try { o = JSON.parse(files.readString(SAVED)); } catch {} return o && o.drive && o.events ? o : { drive: {}, events: [], at: 0 }; };
 
 const LISTS = ['projects', 'steps', 'events', 'exercises', 'routines', 'workouts'];
 /* one device's file, cut down to what the widget shows. Deleted things are kept, so an older copy can't bring them back */
