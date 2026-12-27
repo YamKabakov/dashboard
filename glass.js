@@ -1091,7 +1091,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .lm.gl .card,.lm.gl.ph .card{background:linear-gradient(150deg,rgba(255,255,255,.09),transparent 40%),var(--card);-webkit-backdrop-filter:blur(26px) saturate(1.15);backdrop-filter:blur(26px) saturate(1.15);box-shadow:inset 1px 1px 0 rgba(255,255,255,.2),inset -1px -1px 0 rgba(255,255,255,.07),0 14px 40px rgba(0,0,0,.16)}
 .lm.gl.light .card,.lm.gl.light.ph .card{background:linear-gradient(150deg,rgba(255,255,255,.4),rgba(255,255,255,.04) 46%,rgba(255,255,255,.16)),var(--card);box-shadow:inset 1.500px 1.500px .5px rgba(255,255,255,.95),inset -1px -1px .5px rgba(255,255,255,.6),inset 0 0 22px rgba(255,255,255,.28),0 14px 36px rgba(50,70,130,.12)}
 .gl.light .bd .pl{fill:rgba(255,255,255,.5)}.gl.light .bd .ms{fill:color-mix(in srgb,var(--acc) calc(var(--f)*88%),rgba(255,255,255,.55))}.gl .bg::after{opacity:.02}
-.gl.light .card{-webkit-backdrop-filter:blur(26px) saturate(1.45)!important;backdrop-filter:blur(26px) saturate(1.45)!important}.gl .menu,.gl .fds .menu{background:rgba(38,40,58,.96)!important}.gl.light .menu{background:rgba(246,248,253,.96)!important}.gl .rw.past{opacity:.72}
+.gl.light .card{-webkit-backdrop-filter:blur(26px) saturate(1.45)!important;backdrop-filter:blur(26px) saturate(1.45)!important}.gl .menu,.gl .fds .menu{background:rgb(38,40,58)!important}.gl.light .menu{background:rgb(246,248,253)!important}.lm.gl .menu{-webkit-backdrop-filter:none;backdrop-filter:none}.gl .rw.past{opacity:.72}
 .evs.w b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.evs.w>div{min-width:186px}
 .bd .ol{fill:none;stroke:color-mix(in srgb,var(--ink) 58%,transparent);stroke-width:10;stroke-linejoin:round;pointer-events:none}
 /* ---- the real app on top of the design ---- */
@@ -1128,7 +1128,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .ph .row.li,.lm.ph .li{min-height:54px;margin:0;width:100%!important;padding:6px 0!important;border-radius:0;border-bottom:1px solid var(--line)}.ph .row.li:last-child{border-bottom:0}.ph .li:hover{background:none}.ph .gh{padding:14px 0 4px}
 .ph .r{cursor:pointer;outline-offset:-2px}.ph .evs>button{flex:1 0 auto;min-width:128px;max-width:230px;padding:0 18px 2px}.ph .evs>button:first-child{padding-left:0}.lm.ph .evs{margin:4px -20px 0;padding:0 20px;overscroll-behavior-x:contain}.ph .zn{min-height:0}.ph .rw:hover{background:none}
 .lm.ph .gx{cursor:pointer}.lm.ph p.gx{justify-content:center;text-align:center}.lm .pln0{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-size:17px;min-height:32px;margin:-4px 0}.lm .rts .nr0{flex:none;padding:0 10px;display:grid;place-items:center}.ph .bd{max-width:100%}
-.ph .sheet{bottom:var(--sb);max-height:calc(100% - var(--sb) - var(--t));transition:transform .5s cubic-bezier(.32,.72,.1,1),bottom .25s,visibility 0s .5s}.ph .sheet.on{transition:transform .5s cubic-bezier(.32,.72,.1,1),bottom .25s}.ph .sheet.tall{height:calc(100% - var(--sb) - var(--t));max-height:none}.veil{inset:0 calc(-1*var(--x));transition:opacity .3s}.sheet .r[data-a]{text-align:left}.ph .sheet .sc,.ph .sheet .pb0{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ph .sheet{bottom:var(--sb);max-height:calc(100% - var(--sb) - var(--t));transition:transform .5s cubic-bezier(.32,.72,.1,1),visibility 0s .5s}.ph .sheet.on{transition:transform .5s cubic-bezier(.32,.72,.1,1)}.ph .sheet.tall{height:calc(100% - var(--sb) - var(--t));max-height:none}.veil{inset:0 calc(-1*var(--x));transition:opacity .3s}.sheet .r[data-a]{text-align:left}.ph .sheet .sc,.ph .sheet .pb0{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .ph .sheet .pan{position:static!important;width:auto!important;height:auto;min-height:0;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0;border-radius:0;animation:none!important;display:flex}.ph .pan>header{margin-bottom:10px}.lm.ph .pan .ib{width:44px;height:44px;border-radius:22px!important}.lm.ph .pan .pb{height:44px;border-radius:22px!important;padding:0 16px}.ph .pan .pt1{font-size:25px}.ph .pan .nt{min-height:84px;font-size:17px}.ph .qk button{height:42px;padding:0 15px;border-radius:21px;font-size:16px}.lm.ph .pk .ib{width:40px;height:40px}.lm.ph .pk .mm button{height:42px;font-size:17px}.lm.ph .mi{min-height:48px}.pl2{max-height:none}.ph .pan .chip.lk{height:40px;align-items:center;border-radius:20px;padding:0 15px;font-size:16px}
 .ph .toast{bottom:calc(var(--b) + 98px);width:max-content;font-size:16px}.lm.ph.hm .toast{top:auto;bottom:calc(var(--ab) + 70px)}.ph.kbd .toast{bottom:calc(var(--kb) + 80px)}.lm.ph .toast button{height:40px;border-radius:20px}.ph .box{width:min(340px,calc(100% - 40px))}.lm.ph .box .pb{height:50px;border-radius:25px}.ph .flo .r{height:100%}.lm.ph .flo>*{border-radius:18px!important}
 /* the white clock of the Home Screen app needs a deeper blue behind it by day */
@@ -1216,7 +1216,7 @@ function measure() {
   if (PH) { Z = Math.min(w / 390, 1.3, Math.max(.6, h / 600)); SAT = t / Z; TT = SAT ? Math.round(SAT + 9) : 24; BB = Math.max(0, Math.round(b / Z) - 26); }
   else Z = clamp(Math.min(w / 1440, h / 820), .3, Math.max(1, Math.min(1.35, w / 1800, h / 1020)));
   W = Math.round(w / Z); H = Math.round(h / Z); TALL = H - 900; X0 = PH ? Math.round((W - 390) / 2) : Math.max(40, (W - 1840) / 2);
-  const s = root.style; s.width = W + 'px'; s.height = H + 'px'; s.transform = Z === 1 ? '' : `scale(${Z})`; s.setProperty('--px', X0 + 'px'); s.setProperty('--x', X0 + 'px'); s.setProperty('--t', TT + 'px'); s.setProperty('--b', BB + 'px'); s.setProperty('--sat', SAT + 'px'); for (const q in FIT) delete FIT[q]; geo();
+  const s = root.style; s.width = W + 'px'; s.height = H + 'px'; s.transform = Z === 1 ? '' : `scale(${Z})`; s.setProperty('--px', X0 + 'px'); s.setProperty('--x', X0 + 'px'); s.setProperty('--t', TT + 'px'); s.setProperty('--b', BB + 'px'); s.setProperty('--sat', SAT + 'px'); for (const q in FIT) delete FIT[q]; geo(); if (dd) ddPlace();
 }
 /* where Home's blob sits and how big it is: it fills what the words, the ask bar and the keyboard leave free */
 let G0 = { x: 420, y: 84, w: 600 };
@@ -1230,7 +1230,21 @@ function geo() {
 const vv = window.visualViewport; let kt = 0, vh0 = 0, vw0 = 0;
 /* older browsers scroll them anyway, so they are put back at once */
 for (const e of [document.scrollingElement, host, root]) (e === document.scrollingElement ? document : e).addEventListener('scroll', () => { if (e.scrollTop || e.scrollLeft) e.scrollTop = e.scrollLeft = 0; });
-const kbd = () => { if (!PH || !vv) return; vh0 = vv.width === vw0 ? Math.max(vh0, vv.height) : vv.height; vw0 = vv.width; const h = vh0, up = typing() && h - vv.height > 120 && vv.scale < 1.05, n = up ? Math.round((h - vv.height) / Z) : 0; host.style.transform = up && vv.offsetTop > 1 ? `translateY(${vv.offsetTop}px)` : ''; if (n === KB) return; KB = n; geo(); if (!n && scrollY) scrollTo(0, 0); clearTimeout(kt); kt = setTimeout(() => { const a = act$(); if (KB && a && sheet.contains(a)) a.scrollIntoView({ block: 'nearest' }); }, 260); };
+/* The phone tells the page about its keyboard only once that has nearly arrived. So its height is remembered per kind of keyboard, and the page
+   leaves together with it (`soonKb`); what the phone says afterwards wins. The layout changes once, and from there things only glide (`lift`) */
+const KEYS = 'input:not([type=time]):not([type=file]),textarea', kbKind = e => (e.inputMode || e.type) + innerWidth, GLIDE = 'cubic-bezier(.38,.7,.125,1)'; let guess = 0, calm = 0;
+const lift = n => {
+  if (n === KB) return; const L = [sheet.classList.contains('on') && sheet, ...['.ask', '.sug', '.toast'].map(q => Q(q))].filter(Boolean), y = L.map(e => e.getBoundingClientRect().top); KB = n; calm = performance.now() + 400; geo(); if (!n && scrollY) scrollTo(0, 0);
+  if (!still.matches) { L.forEach(e => { if (e.gl) e.gl.cancel(); }); const y1 = L.map(e => e.getBoundingClientRect().top); L.forEach((e, i) => { const d = (y[i] - y1[i]) / Z; if (Math.abs(d) > 1) e.gl = e.animate([{ translate: `0 ${d}px` }, { translate: '0 0' }], { duration: 380, easing: GLIDE }); }); }
+  if (dd) ddPlace(); clearTimeout(kt); kt = setTimeout(() => { const a = act$(); if (KB && a && sheet.contains(a)) a.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }, sheet.classList.contains('tall') ? 0 : 390);
+};
+const kbd = () => {
+  if (!PH || !vv) return; vh0 = vv.width === vw0 ? Math.max(vh0, vv.height) : vv.height; vw0 = vv.width; const h = vh0 - vv.height, there = h > 120 && vv.scale < 1.05, up = typing() && there, n = up ? Math.round(h / Z) : 0; host.style.transform = there && vv.offsetTop > 1 ? `translateY(${vv.offsetTop}px)` : '';
+  if (up) { const a = act$(), q = kbKind(a); if (a.matches(KEYS) && (LS.kb || {})[q] !== n) { LS.kb = { ...LS.kb, [q]: n }; saveLS(); } } else if (typing() && performance.now() < guess) return;
+  lift(n);
+};
+/* a full-height sheet only gets shorter, behind the keyboard, so that one waits */
+const soonKb = a => { const n = PH && vv && a.matches(KEYS) && (LS.kb || {})[kbKind(a)]; if (!n || sheet.classList.contains('on') && sheet.classList.contains('tall')) return; guess = performance.now() + 900; lift(n); /* no keyboard came, one of its own is connected: don't expect it next time */ setTimeout(() => { if (typing() && act$() === a && vh0 - vv.height < 120) { delete LS.kb[kbKind(a)]; saveLS(); } kbd(); }, 920); };
 if (vv) { vh0 = vv.height; vw0 = vv.width; vv.addEventListener('resize', kbd); vv.addEventListener('scroll', kbd); }
 
 /* the clock drives the sky, the time at the top and what counts as now */
@@ -1323,7 +1337,7 @@ const render = () => {
   if (S.op && !(S.op[0] === 'e' ? evFind(S.op.slice(2)) : item())) S.op = S.ex = ''; let D = data(); if (S.pj && !proj()) S.pj = ''; if (S.v === 'li' && !S.pj && D.pj[0]) S.pj = D.pj[0].id; curve.n = OLN = 0;
   if (PH) drawPhone(D); else drawDesk(D);
   drawSheet(D); cleared = false; S.fresh = 0; askFirst(); tp.style.opacity = 0; geo(); bgs.style.transform = `translateX(${-1.6 * IX(S.v)}%)`; root.classList.toggle('hm', S.v === 'home'); const hash = '#' + { home: 'home', td: 'today', cal: 'calendar', gy: 'gym', set: 'settings', li: { pj: 'projects', to: 'todos', id: 'ideas' }[S.tab] }[S.v]; if (location.hash !== hash) history.replaceState(null, '', hash);
-  if (seen0) touches(seen0); if (dd) ddDraw(); why = null; state0 = now1();
+  if (seen0) touches(seen0); if (dd) { ddDraw(); ddPlace(); } why = null; state0 = now1();
 };
 function drawPhone(D) {
   const key = S.v + (S.v === 'home' ? '' : S.v === 'td' ? S.day : ''), p0 = app.querySelector('.pg'), same = p0 && key0 === key && !S.reset, y = same ? p0.scrollTop : 0, sc = same && p0.querySelector('.scr'), y2 = sc ? sc.scrollTop : 0, rl = same && p0.querySelector('.evs'), x2 = rl ? rl.scrollLeft : 0, was = key0 && key0.slice(0, 2) !== key.slice(0, 2), f = act$(), m = f && app.contains(f) ? mark(f) : null; S.reset = 0; CK = 'ph' + S.v + ':'; CN = 0;
@@ -1350,7 +1364,7 @@ function drawSheet(D) {
     sheet.innerHTML = '<div class="grab"></div>' + h; sheet.h = h; V.forEach(([q, v]) => { const e = sheet.querySelector(q); if (e && v && !e.value && !cleared) e.value = v; }); if (sheet.querySelector('[data-q]')) filter(); const s2 = sheet.querySelector('.sc,.pb0'); if (s2) s2.scrollTop = y; if (m) refocus(sheet, m);
     const t = sheet.querySelector('h2,.ttl'); sheet.setAttribute('aria-label', t ? t.textContent || t.value || 'Workout' : 'Details');
   }
-  sheet.k = key; sheet.classList.toggle('on', !!h); sheet.classList.toggle('tall', ['wo', 'lp', 'ep'].includes(n)); sheet.inert = !h; if (PH) { Q('.veil').classList.toggle('on', !!h); app.inert = !!h; for (const q of ['.tabs', '.plus', '.ask', '.obt', '.tpa>.cog']) Q(q).inert = !!h; }
+  sheet.k = key; if (PH && was !== !!h) calm = performance.now() + 520; sheet.classList.toggle('on', !!h); sheet.classList.toggle('tall', ['wo', 'lp', 'ep'].includes(n)); sheet.inert = !h; if (PH) { Q('.veil').classList.toggle('on', !!h); app.inert = !!h; for (const q of ['.tabs', '.plus', '.ask', '.obt', '.tpa>.cog']) Q(q).inert = !!h; }
   if (h && fresh) { const e = n === 'add' && !PH && sheet.querySelector('[data-i="new"]') || n === 'rt' && !rout0(x) && sheet.querySelector('.ttl'); if (e) e.focus({ preventScroll: true }); else if (was || typing()) act$() && act$().blur(); }
   if (want) { const e = sheet.querySelector(`[data-s="${want}"]`); want = ''; if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } }
 }
@@ -1361,8 +1375,8 @@ const filter = () => { const b = sheet.querySelector('[data-q]'), v = b.value.tr
 /* something changed elsewhere: another device, Google, a recording. Never redraws under your hands */
 const busy = () => held || performance.now() < moving || !!BOOT || !!app.querySelector('.ghost') || typing() || !!dd || root.matches(':active');
 let soonT = 0; const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (busy()) { later = true; return; } settleAll(); D = null; EV = new Map(); render(); }, 60); };
-root.addEventListener('focusout', () => setTimeout(() => { kbd(); if (!typing()) root.classList.remove('asking'); if (later && !busy()) soon(); }, 250));
-root.addEventListener('focusin', e => { if (PH && e.target.dataset.i === 'ask') root.classList.add('asking'); });
+root.addEventListener('focusout', () => { if (PH) setTimeout(() => { if (KB && !typing()) lift(0); }); }); root.addEventListener('focusout', () => setTimeout(() => { kbd(); if (!typing()) root.classList.remove('asking'); if (later && !busy()) soon(); }, 250));
+root.addEventListener('focusin', e => { if (PH && e.target.dataset.i === 'ask') root.classList.add('asking'); if (e.target.matches(KEYS)) soonKb(e.target); });
 
 /* gym pages open on top of each other, so back always returns to the one you came from */
 const into = (q, x) => { const i = S.path.findIndex(p => p[0] === q && p[1] === x); S.path = i >= 0 ? S.path.slice(0, i + 1) : [...S.path, [q, x]]; };
@@ -1496,19 +1510,18 @@ const setO = (k, v) => {
 };
 const ddRow = () => [...root.querySelectorAll(`[data-a="dd"][data-x="${dd.k}"]`)].find(e => !e.closest('.ghost'));
 const ddDraw = () => { const o = DD[dd.k], e = dd.e, m = e.contains(act$()) ? mark(act$()) : null; e.innerHTML = o.O ? o.O.map(([v, t], i) => btn('ddo', i, `<span class="gr">${t}</span>${v === o.c ? ic('ok', 16) : ''}`, 'mi' + (v === o.c ? ' on' : ''), '', `role="option" aria-selected="${v === o.c}"`)).join('') : pickDay(S, o.day, 'ddd'); dd.at = ''; refocus(e, m); };
-/* below the row if it fits, else on the side with more room. It stays with its row while the keyboard leaves or the window changes */
+/* below the row if it fits, else on the side with more room, measured where its row will be once the sheet has stopped gliding */
 const ddPlace = () => {
-  const a = ddRow(); if (!a) return ddShut(); const f = a.closest('.pick') || a, b = root.getBoundingClientRect(), r = f.getBoundingClientRect(), y0 = (r.top - b.top) / Z, y1 = (r.bottom - b.top) / Z, x1 = (r.right - b.left) / Z, key = [y0, y1, x1, W, H].join(); if (key === dd.at) return; dd.at = key;
+  const a = ddRow(); if (!a) return ddShut(); const f = a.closest('.pick') || a, b = root.getBoundingClientRect(), r = f.getBoundingClientRect(), g = sheet.contains(a) && parseFloat(getComputedStyle(sheet).translate.split(' ')[1]) || 0, y0 = (r.top - b.top) / Z - g, y1 = (r.bottom - b.top) / Z - g, x1 = (r.right - b.left) / Z, key = [y0, y1, x1, W, H].join(); if (key === dd.at) return; dd.at = key;
   const e = dd.e, c = e.style; c.maxHeight = ''; const h = Math.min(e.offsetHeight, DD[dd.k].O ? 330 : 420), dn = H - BB - 8 - y1, up = y0 - TT, low1 = dn >= h || dn >= up; c.maxHeight = Math.min(h, Math.max(120, low1 ? dn : up)) + 'px'; c.right = clamp(W - x1 - 8, 10, Math.max(10, W - e.offsetWidth - 10)) + 'px'; c.top = low1 ? y1 - 4 + 'px' : 'auto'; c.bottom = low1 ? 'auto' : H - y0 - 4 + 'px'; dd.o = 'calc(100% - 26px) ' + (low1 ? '0' : '100%');
 };
-const ddStay = () => { if (!dd) return; ddPlace(); requestAnimationFrame(ddStay); };
 function drops(k, kb) {
   const o = DD[k]; if (dd) ddShut(); if (!o || o.O && !o.O.length) return; if (o.O === undefined) S.pm = mOf(at0(o.day || 0));
-  const v = el('div', 'ddv'), e = el('div', 'menu ddm' + (o.O ? '' : ' day')); e.setAttribute('role', o.O ? 'listbox' : 'dialog'); e.setAttribute('aria-label', o.l); dd = { k, kb, e, v }; root.append(v, e); if (PH && typing()) act$().blur(); ddDraw(); ddPlace(); const a = ddRow(), on = e.querySelector('.on') || e.querySelector('button'); if (!dd) return; a.setAttribute('aria-expanded', 'true');
-  if (o.O) e.scrollTop = on.offsetTop - (e.clientHeight - on.offsetHeight) / 2; if (!PH) on.focus({ preventScroll: true }); grow(e, dd.o); requestAnimationFrame(ddStay);
+  const v = el('div', 'ddv'), e = el('div', 'menu ddm' + (o.O ? '' : ' day')); e.setAttribute('role', o.O ? 'listbox' : 'dialog'); e.setAttribute('aria-label', o.l); dd = { k, kb, e, v }; root.append(v, e); if (PH && typing()) { act$().blur(); lift(0); } calm = performance.now() + 340; ddDraw(); ddPlace(); const a = ddRow(), on = e.querySelector('.on') || e.querySelector('button'); if (!dd) return; a.setAttribute('aria-expanded', 'true');
+  if (o.O) e.scrollTop = on.offsetTop - (e.clientHeight - on.offsetHeight) / 2; if (!PH) on.focus({ preventScroll: true }); grow(e, dd.o); setTimeout(() => { if (dd && dd.e === e) ddPlace(); }, 420);
 }
 function ddShut() {
-  const { e, v, kb, o } = dd, a = ddRow(), out = () => e.remove(); dd = null; v.remove(); e.inert = true; if (a) { a.setAttribute('aria-expanded', 'false'); if (kb) a.focus({ preventScroll: true }); }
+  calm = performance.now() + 170; const { e, v, kb, o } = dd, a = ddRow(), out = () => e.remove(); dd = null; v.remove(); e.inert = true; if (a) { a.setAttribute('aria-expanded', 'false'); if (kb) a.focus({ preventScroll: true }); }
   if (still.matches) out(); else { e.style.transformOrigin = o; e.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.8)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' }).finished.then(out, out); } setTimeout(() => { if (later && !busy()) soon(); }, 200);
 }
 const ddKey = e => {
@@ -1599,6 +1612,8 @@ if (PH) {
   /* a long pull closes it, and so does a short quick one */
   const end = e => { if (g === null) return; const d = (e.clientY - g) / Z, a = SP[0], z = SP[SP.length - 1], v = performance.now() - z[0] < 90 ? (z[1] - a[1]) / Math.max(1, z[0] - a[0]) : 0, vl = Q('.veil').style; g = null; sheet.style.transition = sheet.style.transform = vl.transition = vl.opacity = ''; if (e.type === 'pointerup' && (d > 90 || v > .45 && d > 12)) { act$() && act$().blur(); act.sh(''); render(); } }; sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
 }
+/* a tap on a box focuses it here, before the phone does: that way iOS doesn't also push the whole page up */
+if (PH) { let t0 = null; root.addEventListener('touchstart', e => { const f = e.touches[0]; t0 = e.touches.length === 1 && e.target.matches(KEYS) && e.target !== act$() ? [e.target, f.clientX, f.clientY] : null; }, { passive: true }); root.addEventListener('touchend', e => { const f = e.changedTouches[0]; if (t0 && !noClick && !held && t0[0].isConnected && Math.hypot(f.clientX - t0[1], f.clientY - t0[2]) < 8) t0[0].focus({ preventScroll: true }); t0 = null; }, { passive: true }); }
 let scr0 = 0; app.addEventListener('scroll', e => { if (!PH || !e.target.classList.contains('pg')) return; const y = e.target.scrollTop; if (S.v !== 'home') FL.kick(0, clamp((y - scr0) * .05, -1, 1)); scr0 = y; }, true);
 
 /* ---------- the blob: big on Home, small in the corner elsewhere, and it flies between the two. It feels the pointer in both places ---------- */
@@ -1614,14 +1629,15 @@ const size = big => { const q = Math.round((big ? Math.min(PH ? 720 : 1000, BW *
 const place = () => { const o = R0.w * (ROOM - 1) / 2; orb.style.transform = `translate(${(R0.x - o).toFixed(2)}px,${(R0.y - o).toFixed(2)}px) scale(${(R0.w / BW).toFixed(4)})`; };
 const loop = n => {
   requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = p !== goal, awake = !!BOOT || fly || PULL !== null || k > .02 || S.hear || FL.busy() || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
-  tock(); if (still.matches && seen > 2 && !awake) return; if (n - l0 < (under ? 90 : awake ? 11 : 30)) return; const real = Math.min(.4, (n - l0) / 1000), dt = Math.min(.05, real); l0 = n; seen++;
+  tock(); if (still.matches && seen > 2 && !awake) return; /* while the keyboard, a menu or a sheet moves, the blob holds its shape: the phone draws only what moves */
+  const rest = !BOOT && !fly && !S.hear && n < calm; if (rest && !home || under && KB) return; if (n - l0 < (under ? 90 : awake && (home || fly || M.dn || PULL !== null || BOOT) ? 11 : 30)) return; const real = Math.min(.4, (n - l0) / 1000), dt = Math.min(.05, real); l0 = n; seen++;
   /* a slow device gets a slightly softer picture, never a slow one */
-  if (home && awake && !under) { slow = slow * .9 + (real > .03 ? .1 : 0); if (slow > .7 && fine > .5) { fine *= .8; slow = 0; } }
+  if ((home || fly) && awake && !under && n > calm) { slow = slow * .9 + (real > .022 ? .1 : 0); if (slow > .7 && fine > .5) { fine *= .8; slow = 0; } }
   if (S.hear || TH || A.recording()) k = Math.max(k, .45 + .25 * Math.sin(n / 160)); if (!still.matches && (BLOB() || S.hear)) { const u = k * Math.max(.35, BLOB()); t += dt * (.5 + u * 1.4); lt += dt * (.26 + u * 1.5); } k *= Math.exp(-dt * 2.1);
   if (pv !== S.v) { FL.kick((IX(S.v) > IX(pv) ? -1 : 1) * 2.4, .7); pv = S.v; }
   if (BOOT) { BOOT.step(dt); if (BOOT) return; }
   p = PULL !== null ? PULL : still.matches ? goal : goal ? Math.min(1, p + real / .72) : Math.max(0, p - real / .72); const e = ez5(p), c = corner(), q = still.matches || !gx ? 1 : 1 - Math.exp(-dt * 8); if (!gx) gx = { ...G0 }; for (const z of ['x', 'y', 'w']) gx[z] += (G0[z] - gx[z]) * q;
-  R0 = { x: c.x + (gx.x - c.x) * e, y: c.y + (gx.y - c.y) * e, w: c.w + (gx.w - c.w) * e }; size(p > 0); place();
+  R0 = { x: c.x + (gx.x - c.x) * e, y: c.y + (gx.y - c.y) * e, w: c.w + (gx.w - c.w) * e }; if (!rest) size(p > 0); place(); if (rest) return;
   const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); blob(t, lt, 0, FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), k);
 };
 /* the workout's time, and how long you still rest, both in the same quiet spot */
