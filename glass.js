@@ -981,7 +981,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .ph .card{padding:16px 18px;margin-bottom:12px;border-radius:26px;overflow:visible}.light.ph .card{box-shadow:inset 0 0 0 1px var(--edge),0 8px 28px rgba(40,70,120,.07)}.ph h2{font-size:20px;font-weight:500;letter-spacing:-.018em}.ph .card>header{margin-bottom:4px;min-height:30px}
 .ph .r{display:flex;align-items:center;gap:13px;width:100%;min-height:54px;padding:7px 0;position:relative}.ph .r+.r::before{content:'';position:absolute;left:37px;right:0;top:0;height:1px;background:var(--line)}.r .x{flex:1;min-width:0}.r .x b,.r .x span{display:block}.r .x b{font-weight:400;line-height:1.25}.r .x span{font-size:15px;color:var(--mut)}.r .x span .dot{width:8px;height:8px;margin-right:6px}.r .e{color:var(--mut);font-size:15px;flex:none}.r .e.late{color:var(--late)}
 .r .stripe{margin:0 9px 0 11px}.r.gone{opacity:.74}.ph .ck{width:44px;height:44px;margin:-6px -10px -6px -10px;box-shadow:none;background:none!important;color:transparent}.ck i{width:25px;height:25px;border-radius:50%;box-shadow:inset 0 0 0 1.700px var(--mut);display:grid;place-items:center;transition:background .2s,transform .3s cubic-bezier(.3,1.7,.5,1)}.ph .ck.on i{background:var(--acc);box-shadow:none;color:#fff;transform:scale(1.04)}.r.done b{color:var(--mut);text-decoration:line-through}
-.lm .orb{width:320px;height:320px;left:0;top:0;transition:transform .72s cubic-bezier(.32,.72,.1,1)}.lm .obt{position:absolute;right:10px;top:40px;width:66px;height:66px;border-radius:50%;z-index:3}.lm .obt.big{right:75px;top:226px;width:240px;height:240px}
+.lm .orb{width:320px;height:320px;left:0;top:0}.lm .obt{position:absolute;right:10px;top:40px;width:66px;height:66px;border-radius:50%;z-index:3}.lm .obt.big{right:75px;top:226px;width:240px;height:240px}
 .tabs{position:absolute;left:16px;bottom:calc(var(--b) + 22px);height:64px;width:286px;border-radius:32px;display:flex;padding:5px;z-index:4}.tabs>i{position:absolute;left:5px;top:5px;width:69px;height:54px;border-radius:27px;background:var(--lens);box-shadow:inset 1px 1px .5px var(--g1),inset -1px -1px .5px var(--g2),0 2px 8px rgba(20,40,80,.12);transition:transform .5s cubic-bezier(.3,1.3,.5,1)}.lm .tabs button{position:relative;width:69px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:var(--ink);opacity:.76;transition:opacity .2s}.lm .tabs button.on{opacity:1}
 .lm .plus{position:absolute;right:16px;bottom:calc(var(--b) + 22px);width:64px;height:64px;border-radius:32px;display:grid;place-items:center;z-index:4;transition:transform .2s}
 .fade{position:absolute;left:0;right:0;bottom:var(--b);height:120px;pointer-events:none;z-index:2;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);-webkit-mask:linear-gradient(transparent,#000 62%);mask:linear-gradient(transparent,#000 62%)}.ph.hm .fade{display:none}
@@ -1616,21 +1616,30 @@ if (PH) {
     e.preventDefault(); try { q[0].setSelectionRange(q[0].value.length, q[0].value.length); } catch (_) {} q[0].focus({ preventScroll: true }); q[0].click();
   });
 }
-let scr0 = 0; app.addEventListener('scroll', e => { if (!PH || !e.target.classList.contains('pg')) return; const y = e.target.scrollTop; if (S.v !== 'home') FL.kick(0, clamp((y - scr0) * .05, -1, 1)); scr0 = y; }, true);
+let scr0 = 0, drew = 0; app.addEventListener('scroll', e => { if (!PH || !e.target.classList.contains('pg')) return; const y = e.target.scrollTop; if (S.v !== 'home') FL.kick(0, clamp((y - scr0) * .05, -1, 1)); scr0 = y; }, true);
 
 /* ---------- the blob: big on Home, small in the corner elsewhere, and it flies between the two. It feels the pointer in both places ---------- */
 const M = { x: -999, y: -999, on: 0, dn: 0, go: null, drag: 0 }, at = e => { const b = root.getBoundingClientRect(); M.x = (e.clientX - b.left) / Z; M.y = (e.clientY - b.top) / Z; }, inOrb = r => { const x = (2 * (M.x - R0.x) / R0.w - 1) * 1.42, y = (1 - 2 * (M.y - R0.y) / R0.w) * 1.42; return r ? Math.hypot(x, y) < 1.35 : [x, y]; };
 root.addEventListener('pointermove', e => { at(e); M.on = 1; if (M.dn && M.go && Math.hypot(e.clientX - M.go[0], e.clientY - M.go[1]) > 14) M.drag = 1; });
 root.addEventListener('pointerdown', e => { at(e); M.on = 1; M.drag = 0; const o = e.target.closest('.obt,.hot') || !PH && S.v === 'home' && !e.target.closest('button,input,.sheet,.ans'); if (o && inOrb(1)) { M.dn = 1; M.go = [e.clientX, e.clientY]; FL.tap(...inOrb()); k = Math.max(k, .5); if (PH) try { e.target.setPointerCapture(e.pointerId); } catch (_) {} } });
 const lift1 = e => { if (M.dn && M.drag && PH) { quietTap(); FL.tap(...inOrb(), .7); } M.dn = 0; if (e.pointerType !== 'mouse' || e.type === 'pointerleave') M.on = 0; }; for (const q of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(q, lift1);
-const FL = Feel(), BW = PH ? 320 : 600; orb.style.width = orb.style.height = BW * ROOM + 'px'; let blob = Orb(orb), R0 = { x: 0, y: 0, w: BW }, l0 = 0, t = 16, lt = 1.1, p = S.v === 'home' ? 1 : 0, gx = null, fine = 1, slow = 0, pv = S.v, seen = 0, sec = '';
+const FL = Feel(), BW = PH ? 320 : 600; orb.style.width = orb.style.height = BW * ROOM + 'px'; let blob = Orb(orb), R0 = { x: 0, y: 0, w: BW }, l0 = 0, t = 16, lt = 1.1, E = S.v === 'home' ? 1 : 0, FLY = null, gx = null, fine = 1, slow = 0, pv = S.v, seen = 0, sec = '';
 orb.addEventListener('webglcontextlost', e => e.preventDefault()); orb.addEventListener('webglcontextrestored', () => { blob = Orb(orb); });
 const corner = () => PH ? { x: X0 + 309, y: TT - 11 - scr0, w: 75 } : { x: W - X0 - 76, y: 0, w: 88 }, ez5 = v => { v = clamp(v, 0, 1); return v * v * v * (v * (v * 6 - 15) + 10); };
 const size = big => { const q = Math.round((big ? Math.min(PH ? 720 : 1000, BW * Z * (devicePixelRatio || 1)) : Math.min(240, 88 * Z * (devicePixelRatio || 1))) * (big ? fine : 1) * ROOM); if (orb.width !== q) orb.width = orb.height = q; };
 /* R0 is the blob's own square; the canvas reaches past it on every side */
-const place = () => { const o = R0.w * (ROOM - 1) / 2; orb.style.transform = `translate(${(R0.x - o).toFixed(2)}px,${(R0.y - o).toFixed(2)}px) scale(${(R0.w / BW).toFixed(4)})`; };
+const spot = R => { const o = R.w * (ROOM - 1) / 2; return `translate(${(R.x - o).toFixed(2)}px,${(R.y - o).toFixed(2)}px) scale(${(R.w / BW).toFixed(4)})`; }, place = () => { orb.style.transform = spot(R0); };
+/* E: where it is between the corner (0) and Home (1) */
+const between = (c, h, e) => ({ x: c.x + (h.x - c.x) * e, y: c.y + (h.y - c.y) * e, w: c.w + (h.w - c.w) * e });
+/* The flight itself is handed to the browser, which keeps it smooth while the new page is being built. Same curve as the pages, so everything arrives together. A finger, or going back halfway, takes over from where it is */
+const flown = () => { if (FLY) { FLY.a.cancel(); FLY = null; } };
+const flight = goal => {
+  const c = corner(), key = [goal, c.x, c.y, c.w, G0.x, G0.y, G0.w].join(); if (FLY && FLY.key !== key) { E = FLY.at(); flown(); }
+  if (!FLY) { gx = { ...G0 }; const e0 = E, a = orb.animate([{ transform: spot(between(c, G0, e0)) }, { transform: spot(between(c, G0, goal)) }], { duration: 700 * Math.max(.5, Math.sqrt(Math.abs(goal - e0))), easing: EASE, fill: 'both' }); FLY = { key, a, at: () => { const q = a.effect.getComputedTiming().progress; return e0 + (goal - e0) * (q ?? 0); } }; return E; }
+  if (FLY.a.playState !== 'finished') return FLY.at(); return goal;
+};
 const loop = n => {
-  requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = p !== goal, awake = !!BOOT || fly || PULL !== null || k > .02 || S.hear || FL.busy() || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
+  requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = E !== goal, awake = !!BOOT || fly || PULL !== null || k > .02 || S.hear || FL.busy() || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
   tock(); if (still.matches && seen > 2 && !awake) return; /* while the keyboard, a menu or a sheet moves, the blob holds its shape: the phone draws only what moves */
   const rest = !BOOT && !fly && !S.hear && n < calm; if (rest && !home || under && KB) return; if (n - l0 < (under ? 90 : awake && (home || fly || M.dn || PULL !== null || BOOT) ? 11 : 30)) return; const real = Math.min(.4, (n - l0) / 1000), dt = Math.min(.05, real); l0 = n; seen++;
   /* a slow device gets a slightly softer picture, never a slow one */
@@ -1638,8 +1647,10 @@ const loop = n => {
   if (S.hear || TH || A.recording()) k = Math.max(k, .45 + .25 * Math.sin(n / 160)); if (!still.matches && (BLOB() || S.hear)) { const u = k * Math.max(.35, BLOB()); t += dt * (.5 + u * 1.4); lt += dt * (.26 + u * 1.5); } k *= Math.exp(-dt * 2.1);
   if (pv !== S.v) { FL.kick((IX(S.v) > IX(pv) ? -1 : 1) * 2.4, .7); pv = S.v; }
   if (BOOT) { BOOT.step(dt); if (BOOT) return; }
-  p = PULL !== null ? PULL : still.matches ? goal : goal ? Math.min(1, p + real / .72) : Math.max(0, p - real / .72); const e = ez5(p), c = corner(), q = still.matches || !gx ? 1 : 1 - Math.exp(-dt * 8); if (!gx) gx = { ...G0 }; for (const z of ['x', 'y', 'w']) gx[z] += (G0[z] - gx[z]) * q;
-  R0 = { x: c.x + (gx.x - c.x) * e, y: c.y + (gx.y - c.y) * e, w: c.w + (gx.w - c.w) * e }; if (!rest) size(p > 0); place(); if (rest) return;
+  if (PULL !== null || still.matches || !fly) { flown(); E = PULL !== null ? ez5(PULL) : goal; } else E = flight(goal); const c = corner(), q = still.matches || !gx ? 1 : 1 - Math.exp(-dt * 8); if (!gx) gx = { ...G0 }; for (const z of ['x', 'y', 'w']) gx[z] += (G0[z] - gx[z]) * q;
+  R0 = between(c, gx, E); place(); if (E === goal) flown();
+  /* on the way it is drawn at half the pace, and leaving Home it keeps its shape until it is small: the big picture is the costly one, just when the new page appears */
+  if (rest || (FLY || PULL !== null) && n - drew < 24 || FLY && (FLY.a.currentTime < 60 || goal < E && R0.w > 150)) return; drew = n; size(E > 0 && (E === 1 || R0.w > 150));
   const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); blob(t, lt, 0, FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), k);
 };
 /* the workout's time, and how long you still rest, both in the same quiet spot */
