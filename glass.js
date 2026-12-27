@@ -562,7 +562,14 @@ const ansRow = (D, [q, id], i) => {
 };
 /* Home's quiet middle: what is next, and a workout that is still going */
 const nextUp = () => { const n = LS.next === 0 ? null : nextEv(), w = live(); return (n ? btn('go', 'td', `<b>${esc(n.t)}</b><span class="mu">${inT(n.s - NOW)}</span>`, 'nxt') : '') + (w ? btn('sh', 'wo', `<i></i><b>${esc(w.name || 'Workout')}</b><span class="clk">${clockT((Date.now() - w.start) / 1000)}</span>${ic('next', 16)}`, 'wgo glass', 'Back to your workout') : ''); };
-const hello = () => `<p class="grt">Good ${NOW < 300 || NOW >= 1320 ? 'night' : NOW < 720 ? 'morning' : NOW < 1020 ? 'afternoon' : 'evening'}</p>`;
+/* The greeting knows your name and your day: a flight or an exam still ahead, a workout just finished. Otherwise it follows the clock, worded a little differently from day to day */
+const NAME = 'Yam';
+const hello = () => {
+  const soon = timed(0).filter(e => e.s > NOW), has = (r, not) => soon.some(e => r.test(e.t) && !(not && not.test(e.t))), day = Math.round(T0 / 864e5), pick = L => L[day % L.length], wd = WD[T0.getDay()];
+  const t = has(/\bflight\b|\bfly(ing)? to\b/i, /\b(book|pick|check|drop|cancel|change)/i) ? 'Have a good flight' : has(/\b(exam|midterm|finals|quiz|interview)\b/i, /\b(study|review|prep|book|sign up)/i) ? 'Good luck today' : A.live('workouts').some(w => w.end && Date.now() - w.end < 72e5) ? 'Nice workout'
+    : NOW < 300 ? 'Up late' : NOW < 720 ? pick(['Good morning', 'Happy ' + wd, 'Morning']) : NOW < 1020 ? pick(['Good afternoon', 'Happy ' + wd]) : NOW < 1320 ? pick(['Good evening', 'Welcome back']) : 'Good night';
+  return `<p class="grt">${t}, ${NAME}</p>`;
+};
 /* The next event's name on the phone: one line, a little smaller if that is enough. Otherwise two lines, split where a person would pause:
    brackets stay whole, and small words and numbers stay with what they belong to */
 const NXW = 350, SMALL = /(^|\s)(a|an|and|at|by|for|from|in|of|on|or|the|to|with|w\/|&|dr\.?|st\.?|mr\.?|mrs\.?|ms\.?)$/i;
@@ -910,7 +917,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .pln .big1{margin-bottom:12px}.lm .pln .li{min-height:52px;padding:6px 12px!important}.pln .zn{min-height:0}.pln b{font-weight:500}.lf1 .cd{display:flex;align-items:center;gap:14px}.lf1 .chw{margin-top:12px}.lm .lf1 .ib{width:36px;height:36px;border-radius:18px}.two{gap:28px}.kvs{flex:1}
 .top .on,.lm .when{font-weight:500}
 /* phone */
-.ph .hd1{margin-bottom:12px}.ph h1{font-size:36px}.ph .card{border-radius:30px;margin-bottom:14px;padding:20px 20px}.lm.ph h2{font-size:21px;margin-bottom:2px}.ph .big1{font-size:29px}.ph .cd b{font-size:27px}.ph .nxt{top:516px;width:358px;text-align:center}.ph .nxt b{font-size:23px;width:max-content;max-width:none}.ph .nxt b span{display:block;max-width:358px;overflow:hidden;text-overflow:ellipsis;line-height:1.22}.grt{position:absolute;left:16px;right:16px;top:var(--gt);text-align:center;font-size:21px;line-height:30px;letter-spacing:-.015em;transition:opacity .2s}
+.ph .hd1{margin-bottom:12px}.ph h1{font-size:36px}.ph .card{border-radius:30px;margin-bottom:14px;padding:20px 20px}.lm.ph h2{font-size:21px;margin-bottom:2px}.ph .big1{font-size:29px}.ph .cd b{font-size:27px}.ph .nxt{top:516px;width:358px;text-align:center}.ph .nxt b{font-size:23px;width:max-content;max-width:none}.ph .nxt b span{display:block;max-width:358px;overflow:hidden;text-overflow:ellipsis;line-height:1.22}.grt{position:absolute;left:16px;right:16px;top:var(--gt);text-align:center;font-size:27px;font-weight:500;line-height:34px;letter-spacing:-.026em;white-space:nowrap;transition:opacity .2s}
 .ph .days{padding:0;margin:0 0 16px}.lm .days button{height:64px;gap:4px;color:var(--mut);font-size:13px}.days b{width:42px;height:42px;border-radius:21px;display:grid;place-items:center;font-size:19px;color:var(--ink);font-weight:400}.lm .days .on{background:none;box-shadow:none;color:var(--ink)}.days .on b{background:var(--pri);color:var(--prt);font-weight:500}
 .ags{margin-top:10px;border-top:1px solid var(--line);padding-top:4px}.ph .ag{min-height:52px}.ph .ag>.mu{font-size:15.500px;width:74px}.ph .sub{font-size:15px}.lm .lnk{display:flex;align-items:center;height:44px;color:var(--mut);font-size:16px}.nil{padding:14px 4px}.sep{height:1px;background:var(--line);margin:6px 0}
 .ph .r+.r::before{left:0}.r .ck+.x{margin-left:0}.ph .r:has(.ck)+.r::before{left:38px}.ph .r .w{width:66px;text-align:right;font-weight:500;flex:none}
@@ -1074,8 +1081,8 @@ function measure() {
 let G0 = { x: 420, y: 84, w: 600 };
 function geo() {
   if (!PH) { const a = S.ans && S.v === 'home', w = Math.min(a ? 320 : 600, H - 300); G0 = { x: (W - w) / 2, y: a ? 92 : 84 + Math.max(0, (H - 300 - w) / 2), w }; return; }
-  const a = S.ans && S.v === 'home', top0 = TT + (a || KB ? 64 : 98), bot = KB ? KB + 126 : BB + 160, av = H - bot - top0, w = a ? clamp(av * .3, 70, 170) : clamp(av - (KB ? 20 : 160), 110, 320), y = top0 + (a ? -8 : KB ? Math.max(0, (av - w) / 2) : Math.max(0, (av - w - 130) * .6));
-  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 30) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 8 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
+  const a = S.ans && S.v === 'home', top0 = TT + (a || KB ? 64 : 106), bot = KB ? KB + 126 : BB + 160, av = H - bot - top0, w = a ? clamp(av * .3, 70, 170) : clamp(av - (KB ? 20 : 160), 110, 320), y = top0 + (a ? -8 : KB ? Math.max(0, (av - w) / 2) : Math.max(0, (av - w - 130) * .6));
+  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 36) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 8 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
   const o = Q('.obt'); o.style.transform = S.v === 'home' ? `translate(${Math.round(195 - w * .375)}px,${Math.round(y + w * .125)}px)` : ''; o.style.width = o.style.height = S.v === 'home' ? Math.round(w * .75) + 'px' : ''; root.classList.toggle('kbd', KB > 0);
 }
 /* the phone's keyboard covers the page instead of resizing it, and may push it up: put the page back and lift what you are typing in */
