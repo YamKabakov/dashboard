@@ -32,9 +32,26 @@ Turn on the Google Drive API in the same Google Cloud project as the calendar (o
 - A device's file that hasn't been touched for 25 days is taken in by another device and removed. The device writes a new one when it returns
 - Another program (such as one on the Mac) can read the same data by signing in with the same Client ID and the same scope, and merging the `data-*.json` files by `updatedAt`
 
+## Reminders
+
+Google Calendar sends them, 10 minutes before anything with a time, so the phone needs the Google Calendar app with notifications allowed.
+
+- Events: the app sets the standard alert of every calendar you can add to and have showing to 10 minutes, once per calendar on each device. Change it in Google afterwards and it stays changed. All-day events made in the app don't alert
+- To-dos with a time are copied to a separate Google calendar, "To-dos", which the app makes and looks after, and never shows itself. Finishing, moving or deleting a to-do changes its copy. Changing a copy in Google does not change the to-do
+- A reminder is set while the app is open and online. The phone moves reminders to its own time zone when you travel
+
+## The iPhone widget
+
+A web app can't add a widget by itself, so `widget.js` runs in the free app Scriptable. The app never loads it: Settings > Widgets on the phone copies it, and copies a sign-in for it (the Client ID, the secret and the refresh token of that phone), which the widget keeps in the Keychain. The person pastes both into Scriptable once.
+
+- It only reads: the `data-*.json` files in the hidden Drive folder, merged like the app does, and Google Calendar. What it read last is kept, for when there is no connection
+- Sizes: small, medium, large and the three on the Lock Screen. `gym` as its Parameter shows the next workout
+- iOS decides when it is redrawn; it asks for every 15 minutes. After a change to `widget.js`, it has to be copied into Scriptable again
+- When a field it shows changes in `app.js` (see `slim` and `work`), change it there too
+
 ## The old Mac sync
 
-Until v63 devices could also sync through a small program on the Mac. It is gone from the app. On a Mac that still runs it, stop it with `node ~/dashboard-sync/server.js stop`. Its files stay in `~/dashboard-sync`: the last `data.json`, the recordings, and the daily copies. To bring one back, use Backup in Settings.
+Before v67 devices could also sync through a small program on the Mac. It is gone from the app. On a Mac that still runs it, stop it with `node ~/dashboard-sync/server.js stop`. Its files stay in `~/dashboard-sync`: the last `data.json`, the recordings, and the daily copies. To bring one back, use Backup in Settings.
 
 No build step. The files here are served as they are (GitHub Pages).
 
