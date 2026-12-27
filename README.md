@@ -31,6 +31,14 @@ Turn on the Google Drive API in the same Google Cloud project as the calendar (o
 - A device's file that hasn't been touched for 25 days is taken in by another device and removed. The device writes a new one when it returns
 - Another program (such as one on the Mac) can read the same data by signing in with the same Client ID and the same scope, and merging the `data-*.json` files by `updatedAt`
 
+## Reminders
+
+Google Calendar sends them, 10 minutes before anything with a time, so the phone needs the Google Calendar app with notifications allowed.
+
+- Events: the app sets the standard alert of every calendar you can add to and have showing to 10 minutes, once per calendar on each device. Change it in Google afterwards and it stays changed. All-day events made in the app don't alert
+- To-dos with a time are copied to a separate Google calendar, "To-dos", which the app makes and looks after, and never shows itself. Finishing, moving or deleting a to-do changes its copy. Changing a copy in Google does not change the to-do
+- A reminder is set while the app is open and online. The phone moves reminders to its own time zone when you travel
+
 ## Sync with your Mac
 
 `sync/server.js` runs on the Mac with plain Node (no packages). Once:
