@@ -105,6 +105,7 @@ const render = () => LOOK.changed(), toast = (msg, undo) => LOOK.toast(msg, undo
 /* ---------- sync: everything is saved here first, Google Drive is where your devices meet ---------- */
 class Away extends Error {}
 let syncTimer;
+const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length.toString(36); };
 const syncAll = () => { driveSync().then(remSync); };
 function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, ms); remSoon(); }
 /* the first copy an empty device gets wins over what is on it. After that the usual rule applies */
