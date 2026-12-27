@@ -886,36 +886,24 @@ function opening() {
   try { if (still.matches || LS.boot === 0 || sessionStorage.getItem('dash-boot')) return null; sessionStorage.setItem('dash-boot', '1'); } catch (_) { return null; }
   const cv = el('canvas', 'orb logo'), BIG = 1.4, END = 3.5, D = G0.w * BIG; cv.width = cv.height = Math.round(Math.min(1000, D * Z * Math.min(2, devicePixelRatio || 1))); const draw0 = Glass(cv); if (!draw0) return null; cv.style.width = cv.style.height = D + 'px'; orb.after(cv); root.classList.add('boot');
   const cl = v => clamp(v, 0, 1), out = v => 1 - Math.pow(1 - cl(v), 4), spring = (x, a, w) => x <= 0 ? 0 : 1 - Math.exp(-a * x) * (Math.cos(w * x) + a / w * Math.sin(w * x)), at = (T, a, b) => (T - a) / (b - a), home = S.v === 'home', ui = PH ? home ? [['.hd1', -14], ['.tpa>.cog', -14], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.ask', 22], ['.tabs', 30], ['.plus', 30]] : [['.pg', 18], ['.tabs', 30], ['.plus', 30]] : home ? [['.caps', -18], ['.when', -18], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.app .ask', 26]] : [['.top', -18], ['.stage', 18]];
-  let T = 0, sl = 0, skipped = 0;
+  /* index.html already shows the logo as a picture of its first moment (T .62), growing in: wait for that to end, then go on from it */
+  const pic = document.getElementById('logo'), T0 = pic ? .62 : 0; let T = T0, sl = 0, skipped = 0, first = 1, wait = !!pic;
   const B = { skip() { if (T < END - .32) { T = END - .3; skipped = 1; } }, step(d) {
-    T += Math.min(.04, d); sl = sl * .8 + (d > .027 ? .2 : 0); if (sl > .6 && T > .1 && T < 3 && cv.width > 380) { cv.width = cv.height = Math.round(cv.width * .7); sl = 0; }
+    if (wait) { if (first) cv.style.opacity = 0; else if (performance.now() - window.SKY.at < 640) return; else { wait = false; d = 0; pic.remove(); } } T += Math.min(.04, d); sl = sl * .8 + (d > .027 ? .2 : 0); if (sl > .6 && T > .1 && T < 3 && cv.width > 380) { cv.width = cv.height = Math.round(cv.width * .7); sl = 0; }
     const x = Math.max(0, T - .8), f = home ? 0 : ez5(at(x, 1.35, 2.35)), c = corner(), w = lp(G0.w, c.w, f), cx = lp(G0.x + G0.w / 2, c.x + c.w / 2, f), cy = lp(G0.y + G0.w / 2, c.y + c.w / 2, f), over = cl(at(T, END - .3, END)), z = lp(.9, 1, out(at(T, 0, .62))) * w / G0.w;
-    cv.style.transform = `translate(${cx - D / 2}px,${cy - D / 2}px) scale(${z})`; cv.style.opacity = over < 1 ? cl(T / .3) : 0; t = 16 + T * .6; lt = 1.1 + T * .3;
+    cv.style.transform = `translate(${cx - D / 2}px,${cy - D / 2}px) scale(${z})`; cv.style.opacity = wait ? 0 : over < 1 ? cl(T / .3) : 0; t = 16 + T * .6; lt = 1.1 + T * .3;
     const m = ez5(at(x, .9, 2.2)), by = lp(TULIP.bp, 0, ez5(x / 1.2)), br = .010 * Math.sin(cl(at(T, .45, 1)) * Math.PI);
     if (over < 1) draw0({ s: .361 / BIG, night: ORBN, t, l: lt * 2.4, by, g: TULIP.g + br + (1 - TULIP.g) * spring(x - 1.15, 4.6, 5.4), m: lp(TULIP.m, 1, m), mt: lp(TULIP.mt, 1, m), P: lp(.0125, .0564, m), ...twirl(x, by), jn: Math.max(.0001, .40 * ez5((x - .9) / .5)), rm: x > 1.95 ? 0 : 1 });
-    R0 = { x: cx - w / 2, y: cy - w / 2, w }; size(home || f < .5); orb.style.opacity = over; place(); if (over > 0 || T < .05) blob(t, lt, 0, FL.step(d || .001, 0, 0, 0, 0, 0), 0);
-    ui.forEach(([q, l], i) => { const e = Q(q), u = skipped ? over : out(at(x, 1.65 + i * .06, 2.35 + i * .06)); if (e) { e.style.opacity = u; e.style.translate = `0 ${(1 - u) * l}px`; } });
-    if (T >= END) { ui.forEach(([q]) => { const e = Q(q); if (e) e.style.opacity = e.style.translate = ''; }); cv.remove(); draw0.end(); orb.style.opacity = ''; root.classList.remove('boot'); BOOT = null; gx = null; if (later) soon(); }
+    R0 = { x: cx - w / 2, y: cy - w / 2, w }; size(home || f < .5); orb.style.opacity = over; place(); if (over > 0 || first) blob(t, lt, 0, FL.step(d || .001, 0, 0, 0, 0, 0), 0);
+    ui.forEach(([q, l], i) => { const e = Q(q), u = skipped ? over : out(at(x, 1.65 + i * .06, 2.35 + i * .06)); if (e) { e.style.transition = 'none'; e.style.opacity = u; e.style.translate = `0 ${(1 - u) * l}px`; } });
+    first = 0; if (T >= END) { if (pic) pic.remove(); keepOpen(); ui.forEach(([q]) => { const e = Q(q); if (e) e.style.transition = e.style.opacity = e.style.translate = ''; }); cv.remove(); draw0.end(); orb.style.opacity = ''; root.classList.remove('boot'); BOOT = null; gx = null; if (later) soon(); }
   } }; return B;
 }
 
 /* ---------- the sky: four pictures (sunrise, day, sunset, night) that melt into each other with the clock ---------- */
-/* sunrise and sunset for the time of year, without asking where you are: a middle latitude, and an hour later in summer time */
-function sunTimes(d) {
-  const y = d.getFullYear(), n = Math.floor((d - new Date(y, 0, 0)) / 864e5), r = Math.PI / 180, lat = 38 * r, dec = -23.44 * r * Math.cos(2 * Math.PI * (n + 10) / 365);
-  const half = Math.acos((Math.sin(-.833 * r) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec))) / r * 4;
-  const off = m => new Date(y, m, 1).getTimezoneOffset(), noon = 720 + (d.getTimezoneOffset() < Math.max(off(0), off(6)) ? 60 : 0);
-  return { rise: noon - half, set: noon + half };
-}
-/* how strongly each picture shows at minute m: [sunrise, day, sunset, night], adding up to 1 */
-function skyMix(m, sun) {
-  const stops = [[sun.rise - 80, 3], [sun.rise - 5, 0], [sun.rise + 40, 0], [sun.rise + 150, 1], [sun.set - 130, 1], [sun.set - 25, 2], [sun.set + 20, 2], [sun.set + 100, 3]], w = [0, 0, 0, 0];
-  let i = stops.findIndex(s => m < s[0]); if (i <= 0) { w[3] = 1; return w; }
-  const [t0, a] = stops[i - 1], [t1, b] = stops[i], u = (m - t0) / (t1 - t0), f = u * u * (3 - 2 * u); w[a] += 1 - f; w[b] += f; return w;
-}
+/* how the sky is mixed, and its pictures, live in index.html: that shows them before this file has loaded */
 /* two neighbours at a time: the lower one is solid and the upper one fades over it. Gives back the colors at the very top, for the browser's own bar, and at the very bottom, for the strip a phone may show below the page */
-const TOPS = [[180, 194, 236], [179, 209, 241], [31, 33, 64], [12, 15, 27]], FEET = [[244, 204, 178], [197, 205, 237], [82, 48, 66], [19, 37, 48]];
-function paintSky(el, m, sun) { const w = skyMix(m, sun), lit = w[0] + w[1] > .5; root.classList.toggle('light', lit); ORBN = lit ? 0 : 1; let base = true; [...el.children].forEach((e, i) => { e.style.opacity = w[i] ? (base ? 1 : w[i].toFixed(3)) : 0; if (w[i]) base = false; }); return [TOPS, FEET].map(C => `rgb(${[0, 1, 2].map(k => Math.round(w.reduce((s, v, i) => s + v * C[i][k], 0))).join()})`); }
+function paintSky(el, m, sun) { const { mix, tops, feet } = window.SKY, w = mix(m, sun), lit = w[0] + w[1] > .5; root.classList.toggle('light', lit); ORBN = lit ? 0 : 1; let base = true; [...el.children].forEach((e, i) => { e.style.opacity = w[i] ? (base ? 1 : w[i].toFixed(3)) : 0; if (w[i]) base = false; }); return [tops, feet].map(C => `rgb(${[0, 1, 2].map(k => Math.round(w.reduce((s, v, i) => s + v * C[i][k], 0))).join()})`); }
 
 
 /* ---------- styles, all inside this page's own box ---------- */
@@ -1129,10 +1117,10 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .lfs .find,.lm .lfs .find{height:36px;width:190px;border-radius:18px;background:var(--in);box-shadow:none}.lfs>header{margin-bottom:6px}
 /* ---- real glass: more color in the sky, thinner panels that let it through, and light along the edges ---- */
 .gl{--card:rgba(255,255,255,.075);--mut:rgba(255,255,255,.72)}.gl.light{--mut:rgba(14,20,34,.72);--card:rgba(255,255,255,.36);--in:rgba(255,255,255,.4);--on:rgba(255,255,255,.62);--line:rgba(20,34,70,.11);--fi:rgba(255,255,255,.7);--late:#8c3d00;--sheet:rgba(240,244,251,.72)}
-.gl .sky .p1{background:radial-gradient(circle at 17% 26%,rgba(255,176,150,0.45) 0,rgba(255,176,150,0.36) 9%,transparent 24%),radial-gradient(circle at 86% 70%,rgba(255,190,160,0.50) 0,rgba(255,180,160,0.36) 12%,transparent 30%),radial-gradient(circle at 60% 6%,rgba(255,255,255,.85) 0,transparent 26%),radial-gradient(circle at 44% 88%,rgba(166,160,246,0.43) 0,rgba(166,160,246,0.30) 12%,transparent 32%),radial-gradient(circle at 4% 86%,rgba(130,214,220,0.43) 0,transparent 26%),linear-gradient(165deg,#b3d1f1,#cbddf3 45%,#dadef2)!important}
-.gl .sky .p0{background:radial-gradient(circle at 78% 82%,rgba(255,176,128,0.64) 0,rgba(255,176,140,0.40) 14%,transparent 34%),radial-gradient(circle at 16% 30%,rgba(246,170,186,0.52) 0,transparent 28%),radial-gradient(circle at 42% 96%,rgba(255,206,160,0.64) 0,transparent 30%),linear-gradient(170deg,#b4c2ec,#e3c9dc 55%,#f8dcc8)!important}
-.gl .sky .p2{background:radial-gradient(circle at 80% 84%,rgba(238,112,84,0.50) 0,rgba(214,90,92,0.29) 14%,transparent 36%),radial-gradient(circle at 18% 70%,rgba(150,74,140,0.48) 0,transparent 32%),radial-gradient(circle at 62% 8%,rgba(84,92,190,0.44) 0,transparent 30%),linear-gradient(#1f2140,#33284a 58%,#442c42)!important}
-.gl .sky .p3{background:radial-gradient(circle at 84% 74%,rgba(196,88,84,0.34) 0,rgba(170,74,90,0.19) 14%,transparent 34%),radial-gradient(circle at 16% 28%,rgba(66,96,196,0.42) 0,transparent 30%),radial-gradient(circle at 46% 96%,rgba(40,128,140,0.34) 0,transparent 30%),radial-gradient(circle at 64% 4%,rgba(116,84,190,0.34) 0,transparent 28%),#0c0f1b!important}
+.gl .sky .p1{background:var(--sky1)!important}
+.gl .sky .p0{background:var(--sky0)!important}
+.gl .sky .p2{background:var(--sky2)!important}
+.gl .sky .p3{background:var(--sky3)!important}
 .lm.gl .card,.lm.gl.ph .card{background:linear-gradient(150deg,rgba(255,255,255,.09),transparent 40%),var(--card);-webkit-backdrop-filter:blur(26px) saturate(1.15);backdrop-filter:blur(26px) saturate(1.15);box-shadow:inset 1px 1px 0 rgba(255,255,255,.2),inset -1px -1px 0 rgba(255,255,255,.07),0 14px 40px rgba(0,0,0,.16)}
 .lm.gl.light .card,.lm.gl.light.ph .card{background:linear-gradient(150deg,rgba(255,255,255,.4),rgba(255,255,255,.04) 46%,rgba(255,255,255,.16)),var(--card);box-shadow:inset 1.500px 1.500px .5px rgba(255,255,255,.95),inset -1px -1px .5px rgba(255,255,255,.6),inset 0 0 22px rgba(255,255,255,.28),0 14px 36px rgba(50,70,130,.12)}
 .gl.light .bd .pl{fill:rgba(255,255,255,.5)}.gl.light .bd .ms{fill:color-mix(in srgb,var(--acc) calc(var(--f)*88%),rgba(255,255,255,.55))}.gl .bg::after{opacity:.02}
@@ -1216,6 +1204,8 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 /* what is chosen in a pill, the days and the month is lit by a layer of its own under the words, so it can slide there (see touches) */
 .caps,.seg,.rts,.days,.mon{isolation:isolate}.lm.lm.gl :is(.caps,.seg,.rts)>.on,.lm.lm.gl :is(.days,.mon)>.on b{position:relative;background:none!important;box-shadow:none!important}
 .lm :is(.caps,.seg,.rts)>.on::before,.lm :is(.days,.mon)>.on b::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lens);box-shadow:inset 0 0 0 1px var(--rim),0 1px 4px rgba(30,45,80,.05)}.lm .rts>.on::before{box-shadow:inset 0 0 0 1px var(--rim)}
+/* above the keyboard a sheet may reach up to the clock, so nothing in it gets squeezed */
+.ph.kbd .sheet:not(.tall){max-height:calc(100% - var(--sb) - max(var(--sat) - 12px,10px))}.sheet>.go1{flex:none}
 /* dropdowns */
 .lm .ddr .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ddr .nm .dot,.ddm .dot{display:inline-block;margin-right:9px}.ddr[aria-expanded=true]>.ic{transform:rotate(180deg)}
 .ddv{position:absolute;inset:0;z-index:8}.lm .ddm{left:auto;z-index:9;min-width:200px;max-width:calc(100% - 20px);padding:6px;border-radius:22px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.lm .ddm.day{width:320px;padding:12px}
@@ -1240,7 +1230,7 @@ const S = { v: PH && v0 === 'li' ? 'home' : v0, tab: h0 === 'todos' ? 'to' : h0 
   sh: '', qf: '', dn: 0, dir: 0, hear: 0, said: '', rt: '', mg: [], gt: 'p', gm: CM(), lf: '', gx: -1, wop: 0, nx: { n: '', m: '', k: 'w' }, kind: 'to', ad: 0, adx: 0, ts: null, te: null, prj: '', nw: '' };
 const el = (t, c, h = '') => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; }, act$ = () => shade.activeElement, typing = () => { const a = act$(); return !!a && a.matches('input,textarea'); };
 const LV = PH ? '.pg' : '.stage:not(.ghost)', bgs = el('div', 'bgs'), sky = el('div', 'bg sky', '<div class="p0"></div><div class="p1"></div><div class="p2"></div><div class="p3"></div>'), app = el('div', PH ? 'pga' : 'app'), orb = el('canvas', 'orb'), top = el('div', PH ? 'tpa' : 'tpd'), tp = el('div', 'tip'), toast = el('div', 'toast'), dlg = el('div', 'dlg'), sheet = el('section', PH ? 'sheet' : 'sheet ph');
-root.className = 'lm t1 gl' + (PH ? ' ph' : '') + (A.installed() ? ' inst' : ''); orb.setAttribute('aria-hidden', 'true'); toast.setAttribute('role', 'status'); sheet.setAttribute('role', 'dialog'); bgs.append(sky);
+root.className = 'lm t1 gl' + (PH ? ' ph' : '') + (A.installed() ? ' inst' : ''); orb.setAttribute('aria-hidden', 'true'); toast.setAttribute('role', 'status'); sheet.setAttribute('role', 'dialog'); bgs.append(sky); for (const e of sky.children) { e.style.transition = 'none'; setTimeout(() => { e.style.transition = ''; }, 400); }
 if (PH) top.innerHTML = `<button type="button" class="obt" data-a="orb" aria-label="Talk"></button><div class="fade"></div>${btn('go', 'set', ic('set', 21), 'cog glass', 'Settings')}<div class="sug pks">${[['my to-dos?', 'To-dos'], ['my ideas?', 'Ideas'], ['my projects?', 'Projects'], ['what is next', 'What\u2019s next']].map(([q, t]) => btn('say1', q, t)).join('')}</div><div class="ask"><input data-i="ask" placeholder="Ask or add anything" aria-label="Ask or add anything" autocomplete="off" enterkeyhint="go">${btn('mic', '', ic('mic', 24), 'mic', 'Talk')}</div><nav class="tabs glass"><i></i>${TABS.map(([k, n, i]) => btn('go', k, ic(i, 25) + `<span>${n}</span>`)).join('')}</nav>${btn('sh', 'add', ic('plus', 27), 'plus glass', 'Add something')}<div class="veil" data-a="sh" data-x=""></div>`;
 else top.innerHTML = `<button type="button" class="hot" data-a="go" data-x="home" aria-label="Home"></button>`;
 top.append(sheet); root.append(bgs, app, orb, top, tp, toast, dlg);
@@ -1261,14 +1251,16 @@ function measure() {
   if (PH) { Z = Math.min(w / 390, 1.3, Math.max(.6, h / 600)); SAT = t / Z; TT = SAT ? Math.round(SAT + 9) : 24; BB = Math.max(0, Math.round(b / Z) - 26); }
   else Z = clamp(Math.min(w / 1440, h / 820), .3, Math.max(1, Math.min(1.35, w / 1800, h / 1020)));
   W = Math.round(w / Z); H = Math.round(h / Z); TALL = H - 900; X0 = PH ? Math.round((W - 390) / 2) : Math.max(40, (W - 1840) / 2);
-  const s = root.style; s.width = W + 'px'; s.height = H + 'px'; s.transform = Z === 1 ? '' : `scale(${Z})`; s.setProperty('--px', X0 + 'px'); s.setProperty('--x', X0 + 'px'); s.setProperty('--t', TT + 'px'); s.setProperty('--b', BB + 'px'); s.setProperty('--sat', SAT + 'px'); for (const q in FIT) delete FIT[q]; geo(); if (dd) ddPlace();
+  const s = root.style; s.width = W + 'px'; s.height = H + 'px'; s.transform = Z === 1 ? '' : `scale(${Z})`; s.setProperty('--px', X0 + 'px'); s.setProperty('--x', X0 + 'px'); s.setProperty('--t', TT + 'px'); s.setProperty('--b', BB + 'px'); s.setProperty('--sat', SAT + 'px'); for (const q in FIT) delete FIT[q]; geo(); if (dd) ddPlace(); keepOpen();
 }
 /* where Home's blob sits and how big it is: it fills what the words, the ask bar and the keyboard leave free */
 let G0 = { x: 420, y: 84, w: 600 };
+/* where the opening's logo stands, kept so that index.html can show it there next time before anything has loaded */
+let openT = 0; const keepOpen = () => { clearTimeout(openT); openT = setTimeout(() => { if (KB || S.ans || BOOT || document.hidden) return keepOpen(); const o = { w: innerWidth, h: PH ? screen.height : innerHeight, x: (G0.x + G0.w / 2) * Z, y: (G0.y + G0.w / 2) * Z, d: G0.w * 1.4 * Z, H: host.clientHeight, s: SAT * Z, on: LS.boot !== 0 }; if (JSON.stringify(o) !== JSON.stringify(A.store.get('ws-open', null))) A.store.set('ws-open', o); }, 1500); };
 function geo() {
   if (!PH) { const a = S.ans && S.v === 'home', w = a ? Math.min(320, H - 300) : Math.min(560, H - 340); G0 = { x: (W - w) / 2, y: a ? 92 : 128 + Math.max(0, (H - 340 - w) / 2), w }; root.style.setProperty('--gt', Math.round(G0.y - 40) + 'px'); return; }
   const a = S.ans && S.v === 'home', top0 = TT + (a || KB ? 64 : 106), bot = KB ? KB + 126 : BB + 160, av = H - bot - top0, w = a ? clamp(av * .3, 70, 170) : clamp(av - (KB ? 20 : 160), 110, 320), y = top0 + (a ? -8 : KB ? Math.max(0, (av - w) / 2) : Math.max(0, (av - w - 130) * .6));
-  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 36) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 8 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
+  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 36) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 2 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
   const o = Q('.obt'); o.style.transform = S.v === 'home' ? `translate(${Math.round(195 - w * .375)}px,${Math.round(y + w * .125)}px)` : ''; o.style.width = o.style.height = S.v === 'home' ? Math.round(w * .75) + 'px' : ''; root.classList.toggle('kbd', KB > 0);
 }
 /* the phone's keyboard covers the page instead of resizing it, and may push it up: put the page back and lift what you are typing in */
@@ -1277,14 +1269,17 @@ const vv = window.visualViewport; let kt = 0, vh0 = 0, vw0 = 0;
 for (const e of [document.scrollingElement, host, root]) (e === document.scrollingElement ? document : e).addEventListener('scroll', () => { if (e.scrollTop || e.scrollLeft) e.scrollTop = e.scrollLeft = 0; });
 /* The phone tells the page about its keyboard only once that has nearly arrived. So its height is remembered per kind of keyboard, and the page
    leaves together with it (`soonKb`); what the phone says afterwards wins. The layout changes once, and from there things only glide (`lift`) */
-const KEYS = 'input:not([type=time]):not([type=file]),textarea', kbKind = e => (e.inputMode || e.type) + innerWidth, GLIDE = 'cubic-bezier(.38,.7,.125,1)'; let guess = 0, calm = 0;
+const KEYS = 'input:not([type=time]):not([type=file]),textarea', kbKind = e => (e.inputMode || e.type) + innerWidth, GLIDE = 'cubic-bezier(.38,.7,.125,1)'; let guess = 0, calm = 0, off0 = 0;
 const lift = n => {
   if (n === KB) return; const L = [sheet.classList.contains('on') && sheet, ...['.ask', '.sug', '.toast'].map(q => Q(q))].filter(Boolean), y = L.map(e => e.getBoundingClientRect().top); KB = n; calm = performance.now() + 400; geo(); if (!n && scrollY) scrollTo(0, 0);
   if (!still.matches) { L.forEach(e => { if (e.gl) e.gl.cancel(); }); const y1 = L.map(e => e.getBoundingClientRect().top); L.forEach((e, i) => { const d = (y[i] - y1[i]) / Z; if (Math.abs(d) > 1) e.gl = e.animate([{ translate: `0 ${d}px` }, { translate: '0 0' }], { duration: 380, easing: GLIDE }); }); }
   if (dd) ddPlace(); clearTimeout(kt); kt = setTimeout(() => { const a = act$(); if (KB && a && sheet.contains(a)) a.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }, sheet.classList.contains('tall') ? 0 : 390);
 };
 const kbd = () => {
-  if (!PH || !vv) return; vh0 = vv.width === vw0 ? Math.max(vh0, vv.height) : vv.height; vw0 = vv.width; const h = vh0 - vv.height, there = h > 120 && vv.scale < 1.05, up = typing() && there, n = up ? Math.round(h / Z) : 0; host.style.transform = there && vv.offsetTop > 1 ? `translateY(${vv.offsetTop}px)` : '';
+  if (!PH || !vv) return; vh0 = vv.width === vw0 ? Math.max(vh0, vv.height) : vv.height; vw0 = vv.width; const h = vh0 - vv.height, there = h > 120 && vv.scale < 1.05, up = typing() && there, n = up ? Math.round(h / Z) : 0; const o = there && vv.offsetTop > 1 ? vv.offsetTop : 0;
+  /* if iOS pushes the page up after all, it says so at once but moves there slowly: go back at the same pace */
+  if (o !== off0) { host.style.transition = Math.abs(o - off0) > 40 && !still.matches ? 'transform .38s ' + GLIDE : ''; host.style.transform = o ? `translateY(${o}px)` : ''; off0 = o; }
+ 
   if (up) { const a = act$(), q = kbKind(a); if (a.matches(KEYS) && (LS.kb || {})[q] !== n) { LS.kb = { ...LS.kb, [q]: n }; saveLS(); } } else if (typing() && performance.now() < guess) return;
   lift(n);
 };
@@ -1296,7 +1291,7 @@ if (vv) { vh0 = vv.height; vw0 = vv.width; vv.addEventListener('resize', kbd); v
 const when = () => `${WD[T0.getDay()].slice(0, 3)} ${T0.getDate()} ${MN[T0.getMonth()].slice(0, 3)}, ${LS.h24 ? T12(NOW) : (Math.floor(NOW / 60) % 12 || 12) + ':' + String(NOW % 60).padStart(2, '0') + (NOW < 720 ? ' AM' : ' PM')}`, meta = document.querySelector('meta[name="theme-color"]');
 const clock = () => {
   const d = new Date(), t = A.today(); if (t !== TD) { settleAll(); TD = t; T0 = A.parseDay(t); D = null; EV = new Map(); GK = ''; S.day = S.cd = 0; S.mon = S.pm = S.gm = CM(); if (S.op[0] === 'e') S.op = ''; }
-  NOW = d.getHours() * 60 + d.getMinutes(); const [c, foot] = paintSky(sky, { day: 720, night: 0 }[LS.sky] ?? NOW, sunTimes(d)); const e = document.documentElement.style, tint = IOS && root.classList.contains('light') ? 'rgb(104,142,198)' : c; e.background = `linear-gradient(${foot},${foot}) ${tint}`; if (meta && meta.content !== c) meta.content = c; const w = app.querySelector('.when'); if (w) w.textContent = when();
+  NOW = d.getHours() * 60 + d.getMinutes(); const [c, foot] = paintSky(sky, { day: 720, night: 0 }[LS.sky] ?? NOW, window.SKY.times(d)); const e = document.documentElement.style, tint = IOS && root.classList.contains('light') ? 'rgb(104,142,198)' : c; e.background = `linear-gradient(${foot},${foot}) ${tint}`; if (meta && meta.content !== c) meta.content = c; const w = app.querySelector('.when'); if (w) w.textContent = when();
 };
 
 /* which way to slide, and whether the title goes along: pages follow the order of the top row, an opened thing comes from the right and leaves the same way */
@@ -1659,8 +1654,15 @@ if (PH) {
   /* a long pull closes it, and so does a short quick one */
   const end = e => { if (g === null) return; const d = (e.clientY - g) / Z, a = SP[0], z = SP[SP.length - 1], v = performance.now() - z[0] < 90 ? (z[1] - a[1]) / Math.max(1, z[0] - a[0]) : 0, vl = Q('.veil').style; g = null; sheet.style.transition = sheet.style.transform = vl.transition = vl.opacity = ''; if (e.type === 'pointerup' && (d > 90 || v > .45 && d > 12)) { act$() && act$().blur(); act.sh(''); render(); } }; sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
 }
-/* a tap on a box focuses it here, before the phone does: that way iOS doesn't also push the whole page up */
-if (PH) { let t0 = null; root.addEventListener('touchstart', e => { const f = e.touches[0]; t0 = e.touches.length === 1 && e.target.matches(KEYS) && e.target !== act$() ? [e.target, f.clientX, f.clientY] : null; }, { passive: true }); root.addEventListener('touchend', e => { const f = e.changedTouches[0]; if (t0 && !noClick && !held && t0[0].isConnected && Math.hypot(f.clientX - t0[1], f.clientY - t0[2]) < 8) t0[0].focus({ preventScroll: true }); t0 = null; }, { passive: true }); }
+/* A tap on a box focuses it here, without scrolling. Left to itself, iOS pushes the whole page up to show the box, and the page then has to push back: that was a visible jump.
+   Its own tap must not follow either, since that focuses the box a second time, with the scrolling. So the click is sent by hand */
+if (PH) {
+  let t0 = null; root.addEventListener('touchstart', e => { const f = e.touches[0]; t0 = e.touches.length === 1 && e.target.matches(KEYS) && e.target !== act$() ? [e.target, f.clientX, f.clientY, performance.now()] : null; }, { passive: true });
+  root.addEventListener('touchend', e => {
+    const f = e.changedTouches[0], q = t0; t0 = null; if (!q || noClick || held || !e.cancelable || !q[0].isConnected || performance.now() - q[3] > 400 || Math.hypot(f.clientX - q[1], f.clientY - q[2]) > 8) return;
+    e.preventDefault(); try { q[0].setSelectionRange(q[0].value.length, q[0].value.length); } catch (_) {} q[0].focus({ preventScroll: true }); q[0].click();
+  });
+}
 let scr0 = 0; app.addEventListener('scroll', e => { if (!PH || !e.target.classList.contains('pg')) return; const y = e.target.scrollTop; if (S.v !== 'home') FL.kick(0, clamp((y - scr0) * .05, -1, 1)); scr0 = y; }, true);
 
 /* ---------- the blob: big on Home, small in the corner elsewhere, and it flies between the two. It feels the pointer in both places ---------- */
@@ -1702,7 +1704,7 @@ addEventListener('resize', refit); addEventListener('pageshow', refit); addEvent
 if (PH && window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(host); ro.observe(shade.querySelector('.safe'), { box: 'border-box' }); } if (PH) for (const q of [60, 250, 700, 1500, 3000]) setTimeout(refit, q);
 /* a window that turns into a phone's size, or back, gets the other layout */
 WIDE.addEventListener('change', () => { if (A.recording()) return; settleAll(); location.reload(); });
-sz = size0(); measure(); clock(); drawn = NOW; let BOOT = opening(); render(); if (BOOT) BOOT.step(0); requestAnimationFrame(loop); if (!PH) A.aiLook();
+sz = size0(); measure(); clock(); drawn = NOW; let BOOT = opening(); render(); if (BOOT) BOOT.step(0); else { const e = document.getElementById('logo'); if (e) e.remove(); } requestAnimationFrame(loop); requestAnimationFrame(() => setTimeout(() => { const e = document.getElementById('sky'); if (e) e.remove(); }, 60)); if (!PH) A.aiLook();
 
 return { changed() { if (!own) soon(); }, toast(m, f) { if (f) UN = () => f(); say(m, !!f); }, busy: () => busy() || !!S.ask || !!TH || A.recording() || !!S.hear || S.sh === 'add', state: S };
 };
