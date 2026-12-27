@@ -1,0 +1,39 @@
+{
+  "name": "life-connector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lets Claude read and change the Life app, from the phone too",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_EMAIL": {
+        "description": "The Google account that may use this connector. Nobody else can sign in."
+      },
+      "GOOGLE_CLIENT_ID": {
+        "description": "The same Client ID the app uses (Google Cloud > Clients). A different one can't see the app's data."
+      },
+      "GOOGLE_CLIENT_SECRET": {
+        "description": "The Client secret that belongs to that Client ID."
+      },
+      "OAUTH_KV": {
+        "description": "Keeps the sign-ins. They are encrypted."
+      },
+      "LIFE": {
+        "description": "Makes the changes, one at a time."
+      }
+    }
+  }
+}
