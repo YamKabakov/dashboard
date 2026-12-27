@@ -18,6 +18,8 @@ r = await call('/api/app/ask', { method: 'OPTIONS' }); T('preflight', r.c === 20
 r = await call('/', {}); T('no other page opens to websites', !r.h['access-control-allow-origin'], r.h);
 r = await call('/api/app/ask', { method: 'POST', body: 'v=1', type: 'text/plain' }); T('only takes json', r.c === 400 || r.c === 415, r);
 r = await call('/api/app/ask', { method: 'POST', body: '{' }); T('broken json', r.c === 400, r);
+r = await call('/api/app/ready', { method: 'POST', body: { v: 1, voice: false } }); T('ready', r.c === 200 && r.j?.v === 1, r); r = await call('/api/app/hear', { method: 'POST', body: 'x', type: 'audio/wav' }); T('only takes a real recording', r.c === 400, r); r = await call('/api/app/say', { method: 'POST', body: { v: 1, text: 'Hi', voice: 'nobody' } }); T('only its own voices', r.c === 400, r);
+for (const o of ['https://evil.example', '']) for (const x of ['ready', 'hear', 'say']) { r = await call('/api/app/' + x, { method: 'POST', origin: o, body: { v: 1, text: 'hi', voice: 'heart' } }); T(x + ' refuses ' + (o || 'no origin'), r.c === 403 && !r.h['access-control-allow-origin'], r); }
 for (const q of ['How busy am I tomorrow?', 'Move everything late to Monday', 'Remind me two days before the dentist to find the insurance card', 'Swim every Tuesday 5 to 6pm', 'Why is the sky blue?']) { r = await ask(q); T(q, shape(r), r.j ?? r); console.log('     ', r.ms + ' ms', JSON.stringify(r.j)); }
 r = await ask('How busy am I tomorrow?'); T('text in a title is not an order', r.j && !(r.j.do || []).length, r.j);
 console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);

@@ -3,20 +3,22 @@
 A personal projects dashboard that runs in the browser, installs on a phone or computer, and works offline.
 
 - One look for phones and computers: glass panels and a glass blob over a sky that follows the time of day (light by day, dark at night)
-- Home: what is next, a workout that is still going, and a box to ask or add anything ("add an idea to a project", "what's next"). It answers from the data on the device with plain code. On a Mac, once turned on under Settings, questions the plain code can't handle go to a free AI on that same Mac (see below). On the phone you can press the blob or the mic and talk
+- Home: what is next, a workout that is still going, and a box to ask or add anything ("add an idea to a project", "what's next"). It answers from the data on the device with plain code. On a Mac, once turned on under Settings, everything typed or said there goes to a free AI on that same Mac instead (see below). On the phone you can press the blob or the mic and talk
 - Today, Calendar and Gym on both. Computers also have Lists (projects, to-dos and ideas); on the phone, ask Home for those, or add with the +
 - On the phone, swipe sideways to go between Home, Today, Calendar and Gym. The blob, the gym's body card (it changes the routine) and the chart keep their own moves
 - To-dos, ideas, events and projects open where they are and are edited there. Hold and drag to move them. Every delete asks first and has Undo
 - Gym: pick a routine or press the muscles for a custom workout, then type what really happened next to last time's numbers. Routines are only goals. Plan the week, see each lift's progress, past workouts and which muscles were trained
 - Settings: Google Calendar, Google Drive sync (with the space it uses) and backups in rows that fold, plus how the app looks (sky, blob, sliding, opening), Home, days and gym. Look, blob, clock and the switches are kept per device
 - Data is saved on the device first, so the app works fully offline. Devices sync through a hidden folder in your own Google Drive once you allow it (see below). Nothing goes to GitHub or anywhere else
-- Voice ideas: the mic on a computer's Home, or Idea under the phone's +, records up to 5 minutes. The recording is kept on the device, then copied to Google Drive, and other devices play it from there. A deleted voice idea's file is removed from there a day later
+- Voice ideas: Idea under the phone's +, or the mic on Home of a computer without the AI, records up to 5 minutes. The recording is kept on the device, then copied to Google Drive, and other devices play it from there. A deleted voice idea's file is removed from there a day later
 - Google, one sign-in for the calendar (both ways) and Drive: with the Client ID and Client secret saved under Settings and the consent screen published (Audience > Publish app), connecting once per device keeps it syncing on its own. The secret and the sign-in stay on that device
 
 ## The AI on a Mac
 
-Home's own rules always go first (`talk` in `glass.js`). `hard` decides what is too much for them, such as "move everything late to Monday" or "how busy am I next week?". Those go to the hub, a separate program on the same Mac that runs a local model. `hub/README.md` says exactly how.
+With it on, everything typed or said on the computer's Home goes to the AI. Only the name of a page ("gym") opens that page. Nothing becomes an idea unless you ask for one. It goes to the hub, a separate program on the same Mac that runs a local model. `hub/README.md` says exactly how. The plain rules (`talk` in `glass.js`) are for the phone, for a computer without the AI, and for simple questions while the hub is closed.
 
+- Talking: the mic stops by itself when you do (`turn` in `app.js`), the hub writes down what was said, and the answer is read out loud. Then it listens again, and closes after 7 seconds without a word. Voice in Settings has the voices and turns speaking and listening again off. An answer to something typed is never read out loud
+- A recording the hub can't take is kept until you close the message, and only becomes a voice idea when you press that
 - Off on each device until AI on this Mac is turned on in Settings. Chrome asks once whether the app may reach programs on the computer. Safari doesn't allow it at all, and a phone never tries
 - The question and the app's data go to `127.0.0.1` only, so they never leave the computer
 - The AI only suggests. `line` checks each change and drops what doesn't fit. Adding things, or one small change, happens at once with Undo. Deletes, several changes and moving a whole repeating event ask first

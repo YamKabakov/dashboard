@@ -320,7 +320,9 @@ const aDrop = id => aStore('readwrite', s => s.delete(id)).catch(() => {});
 
 /* recording */
 let rec = null;
-async function recStart() {
+/* `to` gets the recording instead of the ideas, along with a way to save it as one after all. Talking like that ends by itself when it goes quiet.
+   `auto` = the app opened the microphone itself, so it closes again when nothing is said */
+async function recStart(to, auto) {
   if (rec) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This browser can\'t record audio');
   rec = { starting: true };
@@ -329,7 +331,7 @@ async function recStart() {
   catch (e) { rec = null; render(); return toast(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings' : 'Could not start the microphone'); }
   const type = REC_TYPES.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
   let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch { mr = new MediaRecorder(stream); }
-  rec = { mr, stream, chunks: [], t0: now(), lv: [], peak: 0 };
+  rec = { mr, stream, to, auto, low: .004, said: 0, quiet: 0, chunks: [], t0: now(), lv: [], peak: 0 };
   try {
     const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser();
     an.fftSize = 512; ac.createMediaStreamSource(stream).connect(an);
@@ -340,11 +342,18 @@ async function recStart() {
   rec.tick = setInterval(recTick, 100);
   render();
 }
+/* notices when you start and stop talking: 'end' after a pause, 'none' when nothing was said. shortcut: goes by loudness only, use a turn model if it cuts people off or a noisy room keeps it open */
+function turn(r, v, ms) {
+  const on = v > Math.max(.01, r.low * 3.2); r.t = (r.t || 0) + ms; if (!on) r.low += (Math.max(.0015, v) - r.low) * .1;
+  if (on) { r.said += ms; r.quiet = 0; } else r.quiet += ms;
+  return r.said >= 300 && r.quiet >= (r.said < 1200 ? 1300 : 1000) ? 'end' : r.auto && r.said < 300 && r.t > 7000 ? 'none' : '';
+}
 function recTick() {
   if (!rec || !rec.mr) return;
   if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
   const s = (now() - rec.t0) / 1000;
-  if (s >= AUDIO_MAX) { recStop(true); toast('Saved. Voice ideas stop at 5 minutes'); return; }
+  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), 100); if (e) return e === 'none' ? recCancel() : recStop(true); }
+  if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); return; }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
 function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEach(t => t.stop()); } catch {} try { rec.ac && rec.ac.close(); } catch {} }
@@ -357,10 +366,13 @@ function recStop(silent) {
     const dur = Math.max(1, Math.round((now() - r.t0) / 1000)), type = (r.mr.mimeType || r.chunks[0]?.type || 'audio/mp4').split(';')[0];
     const blob = new Blob(r.chunks, { type });
     if (!blob.size) { render(); return toast('Nothing was recorded'); }
-    const id = uid(), path = `audio/${id}.${audioExt(type)}`;
-    try { await aPut(id, blob); } catch { render(); return toast('Could not save the recording on this device'); }
-    put('ideas', { id, text: '', audio: path, atype: type, dur, wave: waveOf(r.lv), createdAt: now() });
-    if (!silent) toast('Voice idea saved');
+    const save = async () => {
+      const id = uid(), path = `audio/${id}.${audioExt(type)}`;
+      try { await aPut(id, blob); } catch { render(); return toast('Could not save the recording on this device'); }
+      put('ideas', { id, text: '', audio: path, atype: type, dur, wave: waveOf(r.lv), createdAt: now() });
+      if (!silent) toast('Voice idea saved');
+    };
+    if (r.to) r.to(blob, save); else await save();
   };
   try { r.mr.requestData && r.mr.requestData(); } catch {}
   r.mr.stop();
@@ -955,7 +967,7 @@ async function hubCall(path, body, ms) {
   if (SAFARI) { hubSet('safari'); return { err: 'safari' }; }
   const c = new AbortController(); let late = false; const t = setTimeout(() => { late = true; c.abort(); }, ms); if (body) hub.stop = c;
   try {
-    const r = await fetch(hubURL(path), { signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+    const r = await fetch(hubURL(path), { signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', ...(body ? { method: 'POST', headers: { 'Content-Type': body instanceof ArrayBuffer ? 'audio/wav' : 'application/json' }, body: body instanceof ArrayBuffer ? body : JSON.stringify(body) } : {}) });
     const j = await r.json().catch(() => null);
     if (r.status === 503 || j && j.ready === false) { hubSet('wait'); return { err: 'wait' }; }
     if (!r.ok || !j || j.v !== 1) { if (!body) hubSet('old'); return { err: 'failed' }; }
@@ -971,7 +983,33 @@ const aiPing = () => hubCall('ping', null, 4000);
 const aiLook = async () => { if (!aiOn() || await hubAllowed() === 'prompt') return false; return !(await aiPing()).err; };
 const aiStop = () => { if (hub.stop) hub.stop.abort(); };
 const aiAsk = body => { aiStop(); return hubCall('ask', { v: 1, ...body }, 90e3); };
-function aiSet(on) { store.set('ws-ai', !!on); if (!on) aiStop(); hub.state = ''; if (on) aiPing(); render(); }
+/* a recording, turned into text by the hub. It goes over as the plain sound file the hub takes: 16 kHz, one channel, 16 bit */
+async function aiHear(blob) {
+  aiStop(); let wav;
+  try {
+    const f = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer())).getChannelData(0).subarray(0, 120 * 16000), b = new DataView(wav = new ArrayBuffer(44 + f.length * 2)), t = (o, w) => [...w].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    t(0, 'RIFF'); b.setUint32(4, 36 + f.length * 2, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 16000, true); b.setUint32(28, 32000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); t(36, 'data'); b.setUint32(40, f.length * 2, true);
+    f.forEach((x, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+  } catch { return { err: 'failed' }; }
+  return hubCall('hear', wav, 60e3);
+}
+/* out loud: the hub makes the sound, piece by piece, and it plays here without gaps. True once everything was said, false when it was stopped or didn't work */
+const spk = { ac: null, job: null };
+const aiReady = voice => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); hubPost('ready', { v: 1, voice }).catch(() => {}); };
+const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+function aiQuiet() { const j = spk.job; if (!j) return; spk.job = null; j.stop.abort(); j.g.gain.setTargetAtTime(0, spk.ac.currentTime, .015); j.src.forEach(n => n.stop(spk.ac.currentTime + .08)); if (j.end) j.end(); }
+async function aiSay(text, voice) {
+  aiQuiet(); const ac = spk.ac ||= new AudioContext(), j = spk.job = { stop: new AbortController(), src: new Set(), at: 0, g: ac.createGain() }; j.g.connect(ac.destination); if (ac.state === 'suspended') ac.resume(); let ok = false;
+  try {
+    const r = await hubPost('say', { v: 1, text, voice }, j.stop.signal); if (!r.ok) throw 0; const rd = r.body.getReader(), d = new TextDecoder(); let buf = '';
+    for (;;) { const { done, value } = await rd.read(); if (done) break; buf += d.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf('\n')) >= 0) { const w = JSON.parse(buf.slice(0, i)).wav; buf = buf.slice(i + 1); const b = await ac.decodeAudioData(Uint8Array.from(atob(w), c => c.charCodeAt(0)).buffer); if (spk.job !== j) return false;
+        const n = ac.createBufferSource(); n.buffer = b; n.connect(j.g); j.at = Math.max(ac.currentTime + .03, j.at); n.start(j.at); j.at += b.duration; j.src.add(n); n.onended = () => { j.src.delete(n); if (j.end) j.end(); }; ok = true; } }
+  } catch { ok = false; }
+  while (spk.job === j && j.src.size) await new Promise(f => { j.end = f; });
+  if (spk.job !== j) return false; spk.job = null; return ok;
+}
+function aiSet(on) { store.set('ws-ai', !!on); if (!on) { aiStop(); aiQuiet(); } hub.state = ''; if (on) aiPing(); render(); }
 function stAI() {
   const on = aiOn(), s = hub.state;
   return { can: MACOS, on, tone: !on ? 'off' : s === 'ok' || !s ? 'ok' : s === 'off' || s === 'wait' ? 'mid' : 'warn',
@@ -987,7 +1025,7 @@ const lookApi = {
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
   widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
-  aiOn, aiSet, aiAsk, aiStop, aiLook, aiPing, stAI
+  aiOn, aiSet, aiAsk, aiHear, aiReady, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI
 };
 
 /* expose a tiny API for debugging from the console */
