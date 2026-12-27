@@ -1108,7 +1108,7 @@ function drawSheet(D) {
     const t = sheet.querySelector('h2,.ttl'); sheet.setAttribute('aria-label', t ? t.textContent || t.value || 'Workout' : 'Details');
   }
   sheet.k = key; sheet.classList.toggle('on', !!h); sheet.classList.toggle('tall', ['wo', 'lp', 'ep'].includes(n)); sheet.inert = !h; if (PH) { Q('.veil').classList.toggle('on', !!h); app.inert = !!h; for (const q of ['.tabs', '.plus', '.ask', '.obt', '.tpa>.cog']) Q(q).inert = !!h; }
-  if (h && fresh) { const e = n === 'add' && sheet.querySelector('[data-i="new"]') || n === 'rt' && !rout0(x) && sheet.querySelector('.ttl'); if (e) e.focus({ preventScroll: true }); else if (was || typing()) act$() && act$().blur(); }
+  if (h && fresh) { const e = n === 'add' && !PH && sheet.querySelector('[data-i="new"]') || n === 'rt' && !rout0(x) && sheet.querySelector('.ttl'); if (e) e.focus({ preventScroll: true }); else if (was || typing()) act$() && act$().blur(); }
   if (want) { const e = sheet.querySelector(`[data-s="${want}"]`); want = ''; if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } }
 }
 const rout0 = id => { const r = A.get('routines', id); return r && (r.name || rItems(r).length); };
