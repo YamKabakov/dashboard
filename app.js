@@ -43,13 +43,17 @@ function sortKeys(v) {
   if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map(k => [k, sortKeys(v[k])]));
   return v;
 }
-function toFile(d) {
+function toFile(d, each = sortKeys) {
   const o = { version: 2 };
-  for (const c of COLLS) o[c] = Object.values(d[c]).sort((a, b) => a.id < b.id ? -1 : 1).map(sortKeys);
+  for (const c of COLLS) o[c] = Object.values(d[c]).sort((a, b) => a.id < b.id ? -1 : 1).map(each);
   for (const [k, v] of Object.entries(d.extra || {})) if (!(k in o)) o[k] = v;
   return o;
 }
-const stable = d => JSON.stringify(toFile(d));
+/* saving on this device happens on every change, so there the fields stay in the order they are in: sorting them takes far longer than the rest */
+const plain = d => toFile(d, x => x);
+/* the same data always gives the same text, on every device. The last answer is kept, because sync asks every 30 seconds and mostly nothing changed */
+let stable0 = ['', ''];
+const stable = d => { const k = JSON.stringify(plain(d)); if (k !== stable0[0]) stable0 = [k, JSON.stringify(toFile(d))]; return stable0[1]; };
 function merge(a, b) {
   const out = emptyData(), cut = now() - TOMB_DAYS * DAY;
   for (const c of COLLS) {
@@ -72,7 +76,7 @@ let D = fromFile(store.get('ws-data', null));
 const cfg = Object.assign({}, store.get('ws-cfg', {}));
 const ui = store.get('ws-ui', {});
 try { localStorage.removeItem('ws-repo'); } catch {}
-const saveData = () => store.set('ws-data', toFile(D));
+const saveData = () => store.set('ws-data', plain(D));
 const saveCfg = () => store.set('ws-cfg', cfg);
 const saveUi = () => store.set('ws-ui', ui);
 
@@ -400,8 +404,7 @@ async function togglePlay(id) {
   try {
     const a = new Audio(await audioUrl(it));
     if (playing !== id) return;
-    player = a; a.onended = () => { playing = ''; player = null; render(); }; a.ontimeupdate = render; a.onpause = render;
-    a.onplay = render;
+    player = a; a.onended = () => { playing = ''; player = null; render(); }; a.onpause = a.onplay = render;
     await a.play(); render();
   } catch (e) { playing = ''; player = null; render(); toast(e.message || 'Could not play that recording'); }
 }
