@@ -131,8 +131,8 @@ function setSync(state, msg = '') {
   if (state === 'ok') store.set('ws-last', sync$.at);
   if (state !== was) render();
 }
-const syncAll = () => { sync(); driveSync(); };
-function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, ms); }
+const syncAll = () => { sync(); driveSync().then(remSync); };
+function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, ms); remSoon(); }
 /* the first copy an empty device gets wins over what is on it. If Google Drive or the Mac already gave it one, the usual rule applies */
 function takeFirst(remote) {
   if (!store.get('ws-fresh', 0)) D = merge(D, remote);
@@ -291,7 +291,7 @@ async function driveSync() {
     drv.busy = false;
     if (drv.again) { drv.again = false; clearTimeout(drv.t); drv.t = setTimeout(driveSync, went ? 500 : 5000); }
   }
-  if (went) { await driveCopy(); driveAudio(); }
+  if (went) driveCopy().then(driveAudio);
 }
 /* a copy of everything, once a day, by whichever device syncs first that day. The newest COPIES of them stay, however far apart they are */
 const COPIES = 14, COPY_RE = /^backup-(\d{4}-\d\d-\d\d)\.json$/;
@@ -625,6 +625,7 @@ function gAuthCode() {
 function gDisconnect() {
   /* no revoke: that would cut every other device off too */
   G.tok = null; G.rt = ''; store.set('ws-grt', ''); G.cache = { cals: [], events: [], from: '', to: '', at: 0 }; store.set('ws-gtok', null); store.set('ws-gcal', G.cache); store.set('ws-gon', false); store.set('ws-gscope', ''); setDrv('');
+  rem.key = ''; rem.id = null; rem.err = ''; store.set('ws-remcal', null); store.set('ws-remset', []);
   render(); toast('Google disconnected on this device');
 }
 async function gapi(path, opt = {}, again) {
@@ -655,6 +656,7 @@ function gBody(f, patching) {
   const b = { summary: f.title, location: f.place || '', description: f.notes || '' };
   if (f.allDay) { b.start = { date: f.date }; b.end = { date: addDays(f.endDate && f.endDate >= f.date ? f.endDate : f.date, 1) }; if (patching) { b.start.dateTime = null; b.end.dateTime = null; } }
   else { const s = atMs(f.date, f.start), e = evEnd(f); b.start = { dateTime: isoLocal(s), timeZone: TZ }; b.end = { dateTime: isoLocal(e), timeZone: TZ }; if (patching) { b.start.date = null; b.end.date = null; } }
+  if (f.allDay && !patching) b.reminders = { useDefault: false, overrides: [] }; /* only things with a time remind you */
   if (f.repeat && !patching) {
     b.recurrence = ['RRULE:FREQ=' + { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY' }[f.repeat]];
     if (f.skip && f.skip.length) b.recurrence.push(f.allDay ? 'EXDATE;VALUE=DATE:' + f.skip.map(d => d.replace(/-/g, '')).join(',') : `EXDATE;TZID=${TZ}:` + f.skip.map(d => d.replace(/-/g, '') + 'T' + f.start.replace(':', '') + '00').join(','));
@@ -674,6 +676,109 @@ async function gPushPending() {
     patch('events', e.id, { deleted: true, toGoogle: '' });
   }
 }
+/* ---------- reminders: Google Calendar sends them, REM_MIN minutes before anything with a time ---------- */
+/* Events get theirs from their calendar's own standard alert, which the app sets once per calendar on each device.
+   To-dos with a time are copied to a calendar of their own, which the app never shows: they are already on screen as to-dos.
+   A copy carries its to-do's id (s), its updatedAt (u), what it was made from (h) and the time zone (tz). A device only
+   touches a copy when its own to-do is at least as new, so one that has been away can't undo what another one did. */
+const REM_MIN = 10, REM_TAG = 'dashboard:todo-reminders', REM_LEN = 15 * 60e3, REM_FULL = 10 * 60e3;
+const rem = { id: store.get('ws-remcal', null), key: '', at: 0, wait: 0, busy: false, again: false, t: 0, err: '' };
+const isRem = c => String(c.description || '').includes(REM_TAG) && c.accessRole === 'owner';
+const remEid = sid => 'dt' + gid(sid).slice(2);
+const liveTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return TZ; } };
+const calPath = id => '/calendars/' + encodeURIComponent(id);
+function remSoon(ms = 1000) { clearTimeout(rem.t); rem.t = setTimeout(remSync, ms); }
+function remErr(m) { if (rem.err !== m) { rem.err = m; render(); } }
+/* two devices can each make the calendar at the same moment: the lowest id is the one everywhere */
+function remPick(cl) {
+  const mine = cl.filter(isRem).map(c => c.id).sort();
+  /* one made a moment ago may not be listed yet */
+  if (mine.length || !rem.id || now() - rem.id.at > 5 * 60e3) rem.id = mine.length ? { id: mine[0], at: rem.id && rem.id.id === mine[0] ? rem.id.at : 0 } : null;
+  store.set('ws-remcal', rem.id);
+  return mine.slice(1);
+}
+async function remList(id, from) {
+  const out = []; let pt = '';
+  do {
+    const j = await gapi(`${calPath(id)}/events?maxResults=2500${from ? '&timeMin=' + encodeURIComponent(new Date(from).toISOString()) : ''}${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+    out.push(...(j.items || []).filter(e => e.status !== 'cancelled')); pt = j.nextPageToken || '';
+  } while (pt);
+  return out;
+}
+const gone = e => { if (e.status !== 404 && e.status !== 410) throw e; };
+function remWant() {
+  const m = new Map();
+  for (const s of live('steps')) if (!s.done && s.due && s.time && inList(s)) m.set(s.id, { s, at: atMs(s.due, s.time), h: fnv([s.text, s.due, s.time].join('|')) });
+  return m;
+}
+function remBody(w) {
+  const tz = liveTz();
+  return {
+    summary: w.s.text || 'To-do', start: { dateTime: isoLocal(w.at), timeZone: tz }, end: { dateTime: isoLocal(w.at + REM_LEN), timeZone: tz }, transparency: 'transparent',
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: REM_MIN }] },
+    extendedProperties: { private: { s: w.s.id, u: String(w.s.updatedAt || 0), h: w.h, tz } }
+  };
+}
+async function remSync() {
+  if (!gOn() || !navigator.onLine || (!gValid() && !gAuto()) || now() < rem.wait) return;
+  if (dOn() && !drv.state) return; /* hear from the other devices first */
+  if (rem.busy) { rem.again = true; return; }
+  const want = remWant(), tz = liveTz(), key = tz + [...want.values()].map(w => w.s.id + w.h).sort().join();
+  if (key === rem.key && now() - rem.at < REM_FULL) return;
+  rem.busy = true;
+  try {
+    const extra = remPick((await gapi('/users/me/calendarList?maxResults=250')).items || []);
+    if (!rem.id && [...want.values()].some(w => w.at > now())) {
+      const c = await gapi('/calendars', { method: 'POST', body: JSON.stringify({ summary: 'To-dos', description: `Reminders for the to-dos in your Dashboard app. The app looks after this calendar by itself. ${REM_TAG}`, timeZone: tz }) });
+      rem.id = { id: c.id, at: now() }; store.set('ws-remcal', rem.id);
+    }
+    if (rem.id) {
+      const cal = calPath(rem.id.id), send = (p, method, b) => gapi(cal + '/events' + p, { method, body: JSON.stringify(b) });
+      const have = new Set(), phone = /iPhone/.test(devName());
+      for (const e of await remList(rem.id.id, now() - 7 * DAY)) {
+        const p = e.extendedProperties?.private || {}, s = D.steps[p.s]; have.add(p.s);
+        if (!s || Number(p.u) > (s.updatedAt || 0)) continue;
+        const w = want.get(p.s);
+        if (!w) { await send('/' + e.id, 'PATCH', { extendedProperties: { private: { u: String(s.updatedAt || 0) } } }).catch(gone); await gapi(`${cal}/events/${e.id}`, { method: 'DELETE' }).catch(gone); }
+        /* a time zone alone only counts on the phone: it travels with you and it is the one that rings */
+        else if (p.h !== w.h || (phone && p.tz !== tz && w.at > now())) await send('/' + e.id, 'PATCH', remBody(w));
+      }
+      for (const w of want.values()) {
+        if (have.has(w.s.id) || w.at <= now()) continue;
+        const id = remEid(w.s.id);
+        try { await send('', 'POST', Object.assign(remBody(w), { id })); }
+        catch (e) {
+          if (e.status !== 409) throw e;
+          /* it was there before and was taken out: put it back, unless a newer change took it out */
+          const old = await gapi(`${cal}/events/${id}`);
+          if (Number(old.extendedProperties?.private?.u || 0) <= (w.s.updatedAt || 0)) await send('/' + id, 'PUT', Object.assign(remBody(w), { status: 'confirmed' }));
+        }
+      }
+      /* a second calendar goes, but only when nothing but the app's own copies is in it */
+      for (const x of extra) if ((await remList(x)).every(e => e.extendedProperties?.private?.s)) await gapi(calPath(x), { method: 'DELETE' }).catch(gone);
+    }
+    rem.key = key; rem.at = now(); remErr('');
+  } catch (e) {
+    rem.wait = now() + 60e3;
+    if (e.status === 404 || e.status === 410) { rem.id = null; store.set('ws-remcal', null); }
+    else if (e.status && e.status < 500 && e.status !== 429 && !/rate|quota/i.test(e.message)) remErr('To-do reminders could not be set: ' + e.message);
+  } finally {
+    rem.busy = false;
+    if (rem.again) { rem.again = false; remSoon(); }
+  }
+}
+/* each calendar you can add to gets the standard alert once per device, so a change you make in Google later stays */
+async function remDefaults(cl) {
+  const done = store.get('ws-remset', []), hide = ui.gHide || {};
+  for (const c of cl) {
+    if (isRem(c) || !['owner', 'writer'].includes(c.accessRole) || c.selected === false || hide[c.id] || done.includes(c.id)) continue;
+    const was = c.defaultReminders || [], pop = was.filter(r => r.method === 'popup');
+    if (pop.length !== 1 || pop[0].minutes !== REM_MIN) {
+      try { await gapi('/users/me/calendarList/' + encodeURIComponent(c.id), { method: 'PATCH', body: JSON.stringify({ defaultReminders: was.filter(r => r.method !== 'popup').concat({ method: 'popup', minutes: REM_MIN }) }) }); } catch { continue; }
+    }
+    done.push(c.id); store.set('ws-remset', done);
+  }
+}
 async function gRefresh(force) {
   if (!gOn() || G.loading) return;
   const [from, to] = gRange();
@@ -683,7 +788,7 @@ async function gRefresh(force) {
     if (!gValid() && !(await gEnsure())) return;
     if (!G.colors) { try { G.colors = (await gapi('/colors')).event || {}; store.set('ws-gcolors', G.colors); } catch { G.colors = {}; } }
     const cl = (await gapi('/users/me/calendarList?maxResults=250')).items || [];
-    const cals = cl.map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: okColor(c.backgroundColor), primary: !!c.primary, write: c.accessRole === 'owner' || c.accessRole === 'writer', selected: c.selected !== false }));
+    const cals = cl.filter(c => !isRem(c)).map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: okColor(c.backgroundColor), primary: !!c.primary, write: c.accessRole === 'owner' || c.accessRole === 'writer', selected: c.selected !== false }));
     G.cache.cals = cals;
     await gPushPending();
     const tmin = encodeURIComponent(new Date(dayMs(from)).toISOString()), tmax = encodeURIComponent(new Date(dayMs(addDays(to, 1))).toISOString());
@@ -701,8 +806,10 @@ async function gRefresh(force) {
       }
     }));
     G.cache = { cals, events: evs, from, to, at: now() }; store.set('ws-gcal', G.cache); G.err = '';
+    await remDefaults(cl);
   } catch (e) { G.err = e.expired ? '' : e.message; }
   finally { G.loading = false; render(); }
+  remSync();
 }
 
 /* every event, local and Google, that touches [from, to] */
@@ -755,7 +862,7 @@ function stSync() {
 }
 function stG() {
   const on = gOn(), cals = (G.cache.cals || []).filter(c => c.selected), n = cals.filter(c => !(ui.gHide || {})[c.id]).length;
-  return { on, cals, tone: !on ? 'off' : G.err ? 'err' : gValid() || gAuto() ? 'ok' : 'warn', line: !on ? (cfg.gClient ? 'Ready to connect' : 'Not set up') : G.err ? 'Needs a look' : `${n} calendar${n === 1 ? '' : 's'}` };
+  return { on, cals, tone: !on ? 'off' : G.err || rem.err ? 'err' : gValid() || gAuto() ? 'ok' : 'warn', line: !on ? (cfg.gClient ? 'Ready to connect' : 'Not set up') : G.err || rem.err ? 'Needs a look' : `${n} calendar${n === 1 ? '' : 's'}` };
 }
 /* the Drive row in Settings: how it is going, the space it takes, and every device that syncs through it */
 function stDrive() {
@@ -786,6 +893,12 @@ function gKeys(id, secret) {
   if (!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(c)) return 'That does not look like a Google Client ID';
   if (secret && !/^[\w-]{16,}$/.test(secret)) return 'That does not look like the Client secret';
   cfg.gClient = c; if (secret) cfg.gSecret = secret; saveCfg(); loadGis().catch(() => {}); return '';
+}
+/* the sign-in for the iPhone widget (widget.js, in the app Scriptable), copied by hand from Settings. The widget only reads. '' until Google keeps itself connected here and Drive is allowed */
+function widgetKey(o) {
+  if (!gAuto() || !dOn()) return '';
+  const t = JSON.stringify({ id: cfg.gClient, secret: cfg.gSecret, rt: G.rt, hide: Object.keys(ui.gHide || {}).filter(k => ui.gHide[k]), wk0: wk0(), ...o });
+  return 'LIFE1.' + btoa(String.fromCharCode(...new TextEncoder().encode(t)));
 }
 function gForget() { cfg.gClient = ''; cfg.gSecret = ''; saveCfg(); }
 
@@ -921,7 +1034,8 @@ async function importFile(file) {
 }
 /* saves a changed Google event: `same` leaves its times alone. The saved copy on this device changes at once */
 async function gSave(o, x, same) {
-  const b = gBody(x, true); if (same) { delete b.start; delete b.end; }
+  const b = gBody(x, true); if (!same && o.allDay !== !!x.allDay) b.reminders = x.allDay ? { useDefault: false, overrides: [] } : { useDefault: true };
+  if (same) { delete b.start; delete b.end; }
   Object.assign(o, { title: x.title, place: x.place, notes: x.notes });
   if (!same) Object.assign(o, x.allDay ? { allDay: true, d0: x.date, d1: x.endDate, s: dayMs(x.date), e: dayMs(addDays(x.endDate, 1)) } : { allDay: false, d0: x.date, d1: x.date, s: atMs(x.date, x.start), e: evEnd(x) });
   try { await gapi(`/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(o.gid)}`, { method: 'PATCH', body: JSON.stringify(b) }); }
@@ -935,7 +1049,7 @@ const lookApi = {
   MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stSync, stG, sync$: () => sync$, SYNC_CMD, macName, connect, macOff, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago, syncNow() { store.set('ws-sent', ''); sync(); },
-  gAuth, gAuto, gErr: () => G.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile
+  widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile
 };
 
 /* expose a tiny API for debugging from the console */
