@@ -1,0 +1,35 @@
+// A made-up hub for tests: follows README.md here, but answers from a few fixed cases instead of an AI.
+// node hub/stand-in.mjs [port] [allowed origin]     GET /mode?m=ok|starting|slow|junk|fail switches how it behaves
+import http from 'node:http';
+const PORT = +process.argv[2] || 8791, OK = process.argv[3] || 'https://yamkabakov.github.io';
+let mode = 'ok'; const seen = [];
+const day = (s, n) => { const d = new Date(s.slice(0, 10) + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+const next = (s, wd) => { let n = 1; while (new Date(day(s, n) + 'T12:00').getDay() !== wd) n++; return day(s, n); };
+function reply(b) {
+  const q = b.q.toLowerCase(), D = b.data, ev = t => D.events.find(e => e.title.toLowerCase().includes(t) && e.date >= b.now.slice(0, 10)), late = D.todos.filter(t => t.late), out = (say, refs = [], todo = []) => ({ v: 1, say, refs, do: todo });
+  if (/late.*monday/.test(q)) return out('', [], late.map(t => ({ op: 'move', id: t.id, date: next(b.now, 1) })));
+  if (/before the dentist/.test(q)) { const e = ev('dentist'); return out('That is two days before, since the dentist is at ' + e.start + '.', [], [{ op: 'add_todo', text: 'Find the insurance card', date: day(e.date, -2) }]); }
+  if (/swim .*every/.test(q)) return out('', [], [{ op: 'add_event', title: 'Swim', date: next(b.now, 2), start: '17:00', end: '18:00', repeats: 'weekly' }]);
+  if (/clear|cancel everything/.test(q)) return out('', [], D.events.filter(e => e.date === b.now.slice(0, 10) && !e.all_day).map(e => ({ op: 'delete', id: e.id })));
+  if (/postpone/.test(q)) return out('Nothing else is planned then.', [], [{ op: 'move', id: ev('dentist').id, time: '16:30' }]);
+  if (/bad ids/.test(q)) return out('', ['nope'], [{ op: 'delete', id: 'nope' }, { op: 'move', id: 's1', date: '2026-02-31' }, { op: 'run', cmd: 'x' }, null]);
+  if (/html/.test(q)) return out('<img src=x onerror="window.HACKED=1"><b>bold</b>');
+  if (/and on friday/.test(q)) return out(b.history.length ? 'Friday is open too.' : 'What about Friday?');
+  if (/busy/.test(q)) return out('Tomorrow is light. You have Call grandma at 11 and nothing after it, so the afternoon is yours.', [ev('grandma').id]);
+  return out('I don\u2019t have anything about that here.');
+}
+http.createServer((req, res) => {
+  const o = req.headers.origin, u = new URL(req.url, 'http://x'), app = /^\/api\/app\/(?:ping|ask)$/.test(u.pathname), send = (c, j, h = {}) => { res.writeHead(c, { 'content-type': 'application/json', vary: 'Origin', ...(app && o === OK ? { 'access-control-allow-origin': OK } : {}), ...h }); res.end(j === null ? '' : JSON.stringify(j)); };
+  if (!o && u.pathname === '/mode') { mode = u.searchParams.get('m'); return send(200, { mode }); } if (!o && u.pathname === '/seen') return send(200, seen);
+  if (req.headers.host !== '127.0.0.1:' + PORT) return send(403, { v: 1, error: 'host' });
+  if (!app) return send(404, { v: 1, error: 'not_found' });
+  if (o !== OK) return send(403, { v: 1, error: 'origin' });
+  if (req.method === 'OPTIONS') return send(204, null, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' });
+  if (u.pathname.endsWith('ping')) return send(200, { v: 1, ready: mode !== 'starting' });
+  if (req.method !== 'POST' || !/^application\/json\b/.test(req.headers['content-type'] || '')) return send(400, { v: 1, error: 'bad_request' });
+  let s = '', big = false; req.on('data', c => { s += c; if (s.length > 1e6 && !big) { big = true; send(400, { v: 1, error: 'bad_request' }); req.destroy(); } }).on('end', () => {
+    if (big) return; let b; try { b = JSON.parse(s); if (b.v !== 1 || typeof b.q !== 'string' || !b.data) throw 0; } catch { return send(400, { v: 1, error: 'bad_request' }); }
+    seen.push(b); if (mode === 'starting') return send(503, { v: 1, error: 'not_ready' }); if (mode === 'fail') return send(500, { v: 1, error: 'failed' }); if (mode === 'junk') { res.writeHead(200, { 'access-control-allow-origin': OK }); return res.end('not json'); }
+    const go = () => { try { send(200, reply(b)); } catch { send(500, { v: 1, error: 'failed' }); } }; mode === 'slow' ? setTimeout(go, 4000) : setTimeout(go, 250);
+  });
+}).listen(PORT, '127.0.0.1', () => console.log('stand-in on ' + PORT + ' for ' + OK));
