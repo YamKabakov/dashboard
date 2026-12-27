@@ -344,8 +344,8 @@ const lineEvent = (raw, day) => { const q = readQ(raw), d = q.day ?? day, s = q.
 /* what is open on a project, then its ideas */
 const one = (p, only) => { const S = openS(p), I = data().ideas.filter(q => q.p && q.p.id === p.id); return { m: only && !I.length ? 'No ideas for ' + p.n + ' yet' : S.length || I.length ? p.n : 'Nothing open on ' + p.n, L: [...(only ? [] : S.map(q => ['t', q.id])), ...(I.length && !only && S.length ? [['h', 'Ideas']] : []), ...I.map(q => ['i', q.id])] }; };
 /* a question, and not something to add */
-const plain = raw => raw.trim().replace(/[.!?]+$/, '').replace(/[\u2018\u2019]/g, "'").replace(/^\s*(?:(?:yo|hey|ok|okay|please|can you|could you)\b,?\s*)+/i, '').trim();
-const asks = raw => /\?\s*$/.test(raw) || /^(?:what|whats|how|hows|who|whos|when|whens|where|wheres|why|which|is|are|am|was|were|do|does|did i|have i|had i|should|will|would|can|any|show|list|tell)\b/i.test(plain(raw));
+const tidy = raw => raw.trim().replace(/[.!?]+$/, '').replace(/[\u2018\u2019]/g, "'").replace(/^\s*(?:(?:yo|hey|ok|okay|please|can you|could you)\b,?\s*)+/i, '').trim();
+const asks = raw => /\?\s*$/.test(raw) || /^(?:what|whats|how|hows|who|whos|when|whens|where|wheres|why|which|is|are|am|was|were|do|does|did i|have i|had i|should|will|would|can|any|show|list|tell)\b/i.test(tidy(raw));
 /* the event somebody means: every word they used is in its name. The soonest one that isn't over, or else one from earlier today */
 const wordsOf = q => q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !['the', 'and', 'with', 'move', 'finished', 'for', 'from', 'event'].includes(w));
 const evNamed = q => { const W = wordsOf(q); if (W.length) for (let d = 0; d < 60; d++) for (const e of on(d)) if ((d || e.e > NOW || e.ad) && W.every(w => wordsOf(e.t).includes(w))) return e; return W.length && on(0).find(e => W.every(w => wordsOf(e.t).includes(w))) || null; };
@@ -353,7 +353,7 @@ const evNamed = q => { const W = wordsOf(q); if (W.length) for (let d = 0; d < 6
 const daysAns = (m, a, z) => { const L = []; for (let d = a; d <= z; d++) { const E = on(d), S = data().todo().filter(q => !q.done && q.due !== null && (d === 0 ? q.due <= 0 : q.due === d)); if (E.length + S.length) L.push(['h', dayName(d)], ...E.map(e => ['e', evKey(e)]), ...S.map(q => ['t', q.id])); } return { m: L.length ? m : 'Nothing ' + m.toLowerCase(), L }; };
 /* turns a sentence into something done, or an answer: { m: the answer, L: the things it is about, pd: what it still needs, no: it couldn't } */
 function talk(raw, go) {
-  const D = data(), PJ = D.pj.filter(p => p.st !== 'done'); let t = plain(raw), m;
+  const D = data(), PJ = D.pj.filter(p => p.st !== 'done'); let t = tidy(raw), m;
   const isQ = asks(raw), tasks = L => L.map(q => ['t', q.id]);
   const find = q => { const W = wordsOf(q); let b = null, n = 0; D.todo().filter(x => !x.done).forEach(x => { const X = wordsOf(x.t), k = W.filter(w => X.includes(w)).length; if (k > n) { n = k; b = x; } }); return n && n >= Math.min(2, W.length) ? b : null; };
   /* a project by name, also when it is split: "polo metrics" */
@@ -439,7 +439,7 @@ const KNOWN = /\b(?:what|whats|is|are|do|does|i|have|has|got|my|me|on|for|the|a|
 /* a to-do or event whose own name has all these words, "and" included */
 const namesOne = q => data().todo().some(x => !x.done && q.toLowerCase().startsWith(x.t.toLowerCase())) || [...Array(30)].some((_, d) => on(d).some(e => q.toLowerCase().startsWith(e.t.toLowerCase())));
 function hard(raw) {
-  const t = plain(raw), D = data(), old = S.ans && S.ans.ai; if (/^(?:(?:add|save|note|write down|new)\s+)?(?:an?\s+|this\s+|my\s+)?(?:new\s+)?(?:idea|to-?\s?do|task|step)\b/i.test(t)) return false;
+  const t = tidy(raw), D = data(), old = S.ans && S.ans.ai; if (/^(?:(?:add|save|note|write down|new)\s+)?(?:an?\s+|this\s+|my\s+)?(?:new\s+)?(?:idea|to-?\s?do|task|step)\b/i.test(t)) return false;
   if (old && (/^(?:and|but|also|so|then|instead|no|yes|yeah|sure|it|that|those|them|make (?:it|that|them)|move (?:it|that|them)|what about|how about|why|do (?:it|that))\b/i.test(t))) return true;
   if (asks(raw)) {
     if (/^(?:when|what\s+time|where)\b/i.test(t)) return !(talk(raw, () => null) || {}).L;
