@@ -22,7 +22,8 @@ With it on, everything typed or said on the computer's Home goes to the AI. Only
 - Talking: the mic stops by itself when you do (`turn` in `app.js`), the hub writes down what was said, and the answer is read out loud. Then it listens again, and closes after 7 seconds without a word. Voice in Settings has the voices and turns speaking and listening again off. An answer to something typed is never read out loud
 - A recording the hub can't take is kept until you close the message, and only becomes a voice idea when you press that
 - Off on each device until AI on this Mac is turned on in Settings. Chrome asks once whether the app may reach programs on the computer. Safari doesn't allow it at all, and a phone never tries
-- The question and the app's data go to `127.0.0.1` only, so they never leave the computer
+- Local or Claude: a switch in the box on Home picks who answers. With Local, the question and the app's data go to `127.0.0.1` only, so they never leave the computer. With Claude, the hub passes them to Claude Code on the same Mac, signed in with your own Claude plan, and they go to Anthropic. The switch shows once the hub knows Claude (`hub/claude.mjs`)
+- Claude can also change projects, the gym and a few settings (`line2` in `glass.js`), never sign-ins, sync or backups
 - The AI only suggests. `line` checks each change and drops what doesn't fit. Adding things, or one small change, happens at once with Undo. Deletes, several changes and moving a whole repeating event ask first
 - When the hub isn't open the question waits up to 12 hours and is asked again by itself
 - `hub/stand-in.mjs` is a made-up hub for tests, `hub/check.mjs` checks a real one

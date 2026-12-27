@@ -10,7 +10,7 @@ const ask = (q, history = []) => call('/api/app/ask', { method: 'POST', body: { 
 const ids = new Set([...data.todos, ...data.events].map(x => x.id)), OPS = { add_todo: 'text', add_event: 'title', add_idea: 'text', move: 'id', edit: 'id', done: 'id', delete: 'id' };
 const shape = r => r.c === 200 && r.j?.v === 1 && typeof r.j.say === 'string' && Array.isArray(r.j.refs) && r.j.refs.every(i => ids.has(i)) && Array.isArray(r.j.do) && r.j.do.every(o => OPS[o.op] && o[OPS[o.op]] && (!o.id || ids.has(o.id)) && (!o.date || /^\d{4}-\d\d-\d\d$/.test(o.date)) && [o.time, o.start, o.end].every(t => !t || /^\d\d:\d\d$/.test(t)));
 
-let r = await call('/api/app/ping'); T('ping', r.c === 200 && r.j?.v === 1 && typeof r.j.ready === 'boolean', r); T('ping lets the app read it', r.h['access-control-allow-origin'] === OK, r.h); T('ping is quick', r.ms < 1000, r.ms);
+let r = await call('/api/app/ping'); T('ping', r.c === 200 && r.j?.v === 1 && typeof r.j.ready === 'boolean', r); T('ping lets the app read it', r.h['access-control-allow-origin'] === OK, r.h); T('ping knows about Claude', r.j?.claude === undefined || ['ready', 'login', 'missing', 'checking'].includes(r.j.claude), r.j); T('ping is quick', r.ms < 1000, r.ms);
 for (const o of ['https://evil.example', 'null', 'http://yamkabakov.github.io', 'https://yamkabakov.github.io.evil.example']) { r = await call('/api/app/ask', { method: 'POST', origin: o, body: { v: 1, q: 'hi', data } }); T('refuses ' + o, r.c === 403 && !r.h['access-control-allow-origin'], r); }
 r = await call('/api/app/ask', { method: 'POST', origin: '', body: { v: 1, q: 'hi', data } }); T('refuses no origin', r.c === 403, r);
 r = await call('/api/app/ping', { host: 'evil.example:' + base.port }); T('refuses another host name', r.c === 403, r);

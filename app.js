@@ -953,9 +953,9 @@ async function gSave(o, x, same) {
   try { await gapi(`/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(o.gid)}`, { method: 'PATCH', body: JSON.stringify(b) }); }
   finally { gRefresh(true); }
 }
-/* ---------- the AI on this Mac: harder questions go to the hub, a program on the same computer (hub/README.md says how).
-   It only ever talks to 127.0.0.1, so nothing leaves the computer. Off on each device until it is turned on ---------- */
-const hub = { state: '', stop: null };
+/* ---------- the AI on this Mac: questions go to the hub, a program on the same computer (hub/README.md says how). This page only ever talks to 127.0.0.1.
+   The hub's own AI keeps everything on the computer. Claude, once chosen, gets the question and the app's data through the hub. Off on each device until it is turned on ---------- */
+const hub = { state: '', claude: '', stop: null };
 const hubURL = p => `http://127.0.0.1:${+store.get('ws-ai-port', 0) || 8788}/api/app/${p}`;
 const MACOS = /Mac/.test(navigator.platform || '') && !(navigator.maxTouchPoints > 1), SAFARI = /^((?!chrome|chromium|crios|fxios|firefox|edg).)*safari/i.test(navigator.userAgent);
 const aiOn = () => MACOS && !!store.get('ws-ai', false);
@@ -969,6 +969,8 @@ async function hubCall(path, body, ms) {
   try {
     const r = await fetch(hubURL(path), { signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', ...(body ? { method: 'POST', headers: { 'Content-Type': body instanceof ArrayBuffer ? 'audio/wav' : 'application/json' }, body: body instanceof ArrayBuffer ? body : JSON.stringify(body) } : {}) });
     const j = await r.json().catch(() => null);
+    if (j && j.v === 1 && /^claude_/.test(j.error)) { if (/^claude_(?:login|missing)$/.test(j.error)) hub.claude = j.error.slice(7); hubSet('ok'); return { err: j.error, back: typeof j.back === 'string' ? j.back.slice(0, 40) : '' }; }
+    if (!body && j && j.v === 1) { const c = ['ready', 'login', 'missing', 'checking'].includes(j.claude) ? j.claude : ''; if (c !== hub.claude) { hub.claude = c; render(); } }
     if (r.status === 503 || j && j.ready === false) { hubSet('wait'); return { err: 'wait' }; }
     if (!r.ok || !j || j.v !== 1) { if (!body) hubSet('old'); return { err: 'failed' }; }
     hubSet('ok'); return j;
@@ -982,7 +984,7 @@ const aiPing = () => hubCall('ping', null, 4000);
 /* by itself only when that can't make Chrome ask; the question comes after a press */
 const aiLook = async () => { if (!aiOn() || await hubAllowed() === 'prompt') return false; return !(await aiPing()).err; };
 const aiStop = () => { if (hub.stop) hub.stop.abort(); };
-const aiAsk = body => { aiStop(); return hubCall('ask', { v: 1, ...body }, 90e3); };
+const aiAsk = body => { aiStop(); return hubCall('ask', { v: 1, ...body }, body.brain === 'claude' ? 180e3 : 90e3); };
 /* a recording, turned into text by the hub. It goes over as the plain sound file the hub takes: 16 kHz, one channel, 16 bit */
 async function aiHear(blob) {
   aiStop(); let wav;
@@ -1012,7 +1014,7 @@ async function aiSay(text, voice) {
 function aiSet(on) { store.set('ws-ai', !!on); if (!on) { aiStop(); aiQuiet(); } hub.state = ''; if (on) aiPing(); render(); }
 function stAI() {
   const on = aiOn(), s = hub.state;
-  return { can: MACOS, on, tone: !on ? 'off' : s === 'ok' || !s ? 'ok' : s === 'off' || s === 'wait' ? 'mid' : 'warn',
+  return { can: MACOS, on, claude: on ? hub.claude : '', tone: !on ? 'off' : s === 'ok' || !s ? 'ok' : s === 'off' || s === 'wait' ? 'mid' : 'warn',
     line: !on ? 'Off' : { ok: 'Ready', off: 'The hub is not open', wait: 'Starting', blocked: 'Chrome is blocking it', safari: 'Does not work in Safari', old: 'The hub needs an update' }[s] || 'On' };
 }
 

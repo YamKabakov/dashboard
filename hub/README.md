@@ -20,7 +20,8 @@ So the hub needs no Google sign-in for this, keeps no copy, and never writes to 
 - Chrome asks Yam once for permission to reach this Mac. Safari blocks it completely, so the app says to use Chrome there.
 
 ## GET /api/app/ping
-`{ "v": 1, "ready": true }`. `ready` is false when Ollama or the model isn't up. Must answer within a second and must not load the model.
+`{ "v": 1, "ready": true, "claude": "ready" }`. `ready` is false when Ollama or the model isn't up. Must answer within a second and must not load the model.
+`claude` is what `claudeState()` in `claude.mjs` gives: `ready`, `login`, `missing` or `checking`. The app shows its Local / Claude switch only when it is there.
 
 ## POST /api/app/ask
 ```json
@@ -67,10 +68,41 @@ When something is missing ("which Sam?"), put the question in `say` with an empt
 Errors: 503 `{ "v": 1, "error": "not_ready" }` when the model isn't up, 400 `bad_request`, 500 `failed`. The app gives up after 90 seconds and closes the connection; stop the model then.
 One question at a time: a new one from the app replaces the one before.
 
+## Claude
+With Claude chosen, `/ask` has `"brain": "claude"` and more data: finished to-dos of a year, all workouts, routines, the gym week, and the settings that can be changed.
+Hand it to `askClaude(body, signal)` in `claude.mjs`, which is the same file in the hub, and send back the `[status, answer]` it gives. Skip the check for Ollama then. Without `brain`, nothing changes.
+
+    import { claudeState, askClaude } from './claude.mjs';
+    if (body.brain === 'claude') { const c = new AbortController(); res.on('close', () => c.abort()); const [status, answer] = await askClaude(body, c.signal); return send(status, answer); }
+
+- It runs the official Claude Code program on this Mac, signed in with your own Claude plan. It takes no API key and refuses to run on one, so there is no separate bill. If extra usage is turned on for the plan itself, that still applies.
+- The question and the app's data go to Anthropic. The local AI never sends anything.
+- Claude gets no tools: no files, commands, web or connectors. It only writes an answer, and the app checks it like any other.
+- The answer also has `"by": "claude"`. Errors: 424 `claude_login` or `claude_missing`, 429 `claude_limit` (with `back`, when it resets), 500 `claude_slow` or `claude_failed`. The app waits 3 minutes.
+- `HUB_CLAUDE_MODEL` (`opus`) and `HUB_CLAUDE_EFFORT` (`low`) change the model and how long it thinks.
+
+It may use these as well as the changes above:
+
+| op | fields |
+|---|---|
+| `add_project` | `name`, optional `status` (`doing`, `next`, `someday`, `done`), `area`, `date`, `summary`, `notes` |
+| `add_log` | `project`, `text` |
+| `edit` | also a project (`name`, `status`, `area`, `priority`, `date`, `summary`, `notes`), a routine or a workout (`name`, `items`) |
+| `move` | also `end`, for an event |
+| `undone` | `id` of a to-do |
+| `add_routine` | `name`, `items` of `exercise`, `sets`, `reps`, `weight` |
+| `log_workout` | `name`, `date`, optional `start`, `minutes`, `routine`, `items` of `exercise` and `sets` (`weight` and `reps`, or `minutes` and `distance`) |
+| `start_workout` | `id` of a routine |
+| `plan_week` | `days`: `monday` and so on, each a routine's id or `""` for rest |
+| `setting` | `name`, `value` |
+| `delete` | also a project, routine or workout |
+
+Sign-ins, sync, backups and the AI's own settings can't be changed this way.
+
 ## Talking
 - POST `ready` `{ "v": 1, "voice": true }`: the microphone just opened, so load what is needed. Answers `{ "v": 1 }` at once. `voice` false means the answer won't be spoken.
 - POST `hear`, a WAV of 16 kHz, one channel, 16 bit, at most 124 seconds. Answers `{ "v": 1, "text": "what's next?" }`, with an empty `text` when nothing was said. The sound is never written to disk.
 - POST `say` `{ "v": 1, "text": "...", "voice": "heart" }` (or `british`), at most 1500 letters. Answers lines of `{ "wav": "<base64>" }`, one for each piece, as soon as it is ready. Closing the request stops it.
 
 ## Try it
-`stand-in.mjs` beside this file is a tiny made-up hub that follows this. `check.mjs http://127.0.0.1:8791 <allowed origin>` checks a real one.
+`stand-in.mjs` beside this file is a tiny made-up hub that follows this. Questions for Claude go to the real Claude, or to the program `HUB_CLAUDE_BIN` names. `check.mjs http://127.0.0.1:8791 <allowed origin>` checks a real one.

@@ -1,6 +1,7 @@
 // A made-up hub for tests: follows README.md here, but answers from a few fixed cases instead of an AI.
 // node hub/stand-in.mjs [port] [allowed origin]     GET /mode?m=ok|starting|slow|junk|fail|deaf switches how it behaves
 import http from 'node:http';
+import { claudeState, askClaude } from './claude.mjs'; /* questions for Claude go to the real one, or to the program HUB_CLAUDE_BIN names */
 const PORT = +process.argv[2] || 8791, OK = process.argv[3] || 'https://yamkabakov.github.io';
 let mode = 'ok'; const seen = [];
 const day = (s, n) => { const d = new Date(s.slice(0, 10) + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
@@ -25,14 +26,14 @@ http.createServer((req, res) => {
   if (!app) return send(404, { v: 1, error: 'not_found' });
   if (o !== OK) return send(403, { v: 1, error: 'origin' });
   if (req.method === 'OPTIONS') return send(204, null, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' });
-  if (u.pathname.endsWith('ping')) return send(200, { v: 1, ready: mode !== 'starting' });
-  if (u.pathname.endsWith('hear') && req.method === 'POST' && req.headers['content-type'] === 'audio/wav') { const P = []; req.on('data', c => P.push(c)).on('end', () => { const w = Buffer.concat(P); seen.push({ wav: w.length, rate: w.readUInt32LE(24) }); mode === 'fail' ? send(500, { v: 1, error: 'failed' }) : send(200, { v: 1, text: mode === 'deaf' ? '' : 'How busy am I tomorrow?' }); }); return; }
+  if (u.pathname.endsWith('ping')) return send(200, { v: 1, ready: mode !== 'starting', claude: claudeState() });
+  if (u.pathname.endsWith('hear') && req.method === 'POST' && req.headers['content-type'] === 'audio/wav') { const P = []; req.on('data', c => P.push(c)).on('end', () => { const w = Buffer.concat(P); if (w.length < 44) return send(400, { v: 1, error: 'bad_request' }); seen.push({ wav: w.length, rate: w.readUInt32LE(24) }); mode === 'fail' ? send(500, { v: 1, error: 'failed' }) : send(200, { v: 1, text: mode === 'deaf' ? '' : 'How busy am I tomorrow?' }); }); return; }
   if (req.method !== 'POST' || !/^application\/json\b/.test(req.headers['content-type'] || '')) return send(400, { v: 1, error: 'bad_request' });
   let s = '', big = false; req.on('data', c => { s += c; if (s.length > 1e6 && !big) { big = true; send(400, { v: 1, error: 'bad_request' }); req.destroy(); } }).on('end', () => {
     if (big) return; let b;
-    if (/(?:say|ready)$/.test(u.pathname)) { b = JSON.parse(s); seen.push({ [u.pathname.split('/').pop()]: b }); if (u.pathname.endsWith('ready')) return send(200, { v: 1 }); const w = Buffer.alloc(44 + 16000); w.write('RIFF'); w.writeUInt32LE(16036, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(16000, 24); w.writeUInt32LE(32000, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(16000, 40); res.writeHead(200, { 'content-type': 'application/x-ndjson', 'access-control-allow-origin': OK }); return res.end(JSON.stringify({ wav: w.toString('base64') }) + '\n'); }
+    if (/(?:say|ready)$/.test(u.pathname)) { b = JSON.parse(s); if (u.pathname.endsWith('say') && !['heart', 'british'].includes(b.voice)) return send(400, { v: 1, error: 'bad_request' }); seen.push({ [u.pathname.split('/').pop()]: b }); if (u.pathname.endsWith('ready')) return send(200, { v: 1 }); const w = Buffer.alloc(44 + 16000); w.write('RIFF'); w.writeUInt32LE(16036, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(16000, 24); w.writeUInt32LE(32000, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(16000, 40); res.writeHead(200, { 'content-type': 'application/x-ndjson', 'access-control-allow-origin': OK }); return res.end(JSON.stringify({ wav: w.toString('base64') }) + '\n'); }
     try { b = JSON.parse(s); if (b.v !== 1 || typeof b.q !== 'string' || !b.data) throw 0; } catch { return send(400, { v: 1, error: 'bad_request' }); }
-    seen.push(b); if (mode === 'starting') return send(503, { v: 1, error: 'not_ready' }); if (mode === 'fail') return send(500, { v: 1, error: 'failed' }); if (mode === 'junk') { res.writeHead(200, { 'access-control-allow-origin': OK }); return res.end('not json'); }
+    seen.push(b); if (b.brain === 'claude') { const c = new AbortController(); res.on('close', () => c.abort()); return askClaude(b, c.signal).then(([s, j]) => { if (!res.destroyed) send(s, j); }); } if (mode === 'starting') return send(503, { v: 1, error: 'not_ready' }); if (mode === 'fail') return send(500, { v: 1, error: 'failed' }); if (mode === 'junk') { res.writeHead(200, { 'access-control-allow-origin': OK }); return res.end('not json'); }
     const go = () => { try { send(200, reply(b)); } catch { send(500, { v: 1, error: 'failed' }); } }; mode === 'slow' ? setTimeout(go, 4000) : setTimeout(go, 250);
   });
 }).listen(PORT, '127.0.0.1', () => console.log('stand-in on ' + PORT + ' for ' + OK));
