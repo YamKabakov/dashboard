@@ -437,7 +437,7 @@ function plan(ops, say = '') {
 /* ---------- harder questions, on a computer: they go to the AI on this Mac with what it needs to know. The rules above always come first ---------- */
 /* an order about the days or the lists themselves: "plan my week", "clear tomorrow", "find an hour for a run". "Organize the closet tomorrow" is just something to do */
 const WHOLE = /^(?:plan|figure out|move|push|shift|reschedule|rearrange|reorgani[sz]e|organi[sz]e|sort(?: out)?|summari[sz]e|suggest|recommend|postpone|delay|clear|delete|remove|cancel|finish|change|swap|prioriti[sz]e|split)\s+(?:(?:all|my|the|of|this|next|whole|entire|rest|what's left|every|late|overdue|open|old|out|for)\s+)*(?:week|weekend|day|schedule|calendar|to-?\s?dos?|tasks?|events?|everything|things?|ideas|projects|workouts?|morning|afternoon|evening|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?:'s)?\b/i;
-const ROOM = /^(?:find|make|block|fit|squeeze)\s+(?:in\s+|me\s+|out\s+|off\s+)*(?:some\s+|an?\s+|half an\s+|one\s+|two\s+|\d+\s+)*(?:free\s+)?(?:time|hours?|minutes?|mins?|slot|room)\b/i;
+const MAKEROOM = /^(?:find|make|block|fit|squeeze)\s+(?:in\s+|me\s+|out\s+|off\s+)*(?:some\s+|an?\s+|half an\s+|one\s+|two\s+|\d+\s+)*(?:free\s+)?(?:time|hours?|minutes?|mins?|slot|room)\b/i;
 /* words the rules understand in a question. Anything left over means the question is about more than a list */
 const KNOWN = /\b(?:what|whats|is|are|do|does|i|have|has|got|my|me|on|for|the|a|an|any|show|list|tell|all|open|left|to|todo|due|in|at|of|and|there|need|happening|going|about|plans?|up|today|tonight|tomorrow|this|next|coming|week|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day|ideas?|projects?|dos?|tasks?|events?|calendar|schedule|agenda|late|overdue|s|re|how|looks?|like|anything|something|else)\b/gi;
 /* a to-do or event whose own name has all these words, "and" included */
@@ -453,7 +453,7 @@ function hard(raw) {
   /* "every Tuesday", "two days before the dentist", "if it rains" */
   if (/\b(?:every|each|daily|weekly|monthly|unless|until|whenever|every other)\b/i.test(t) || /\b(?:days?|hours?|minutes?|mins?|weeks?|night|morning)\s+(?:before|after)\b/i.test(t)) return true;
   const ba = /\b(?:before|after)\s+(?:my\s+|the\s+)?(\S.*)$/i.exec(t); if (ba && readQ(ba[1]).day === null && evNamed(ba[1].split(/\s+/).slice(0, 2).join(' '))) return true;
-  if (WHOLE.test(t) || ROOM.test(t)) return true;
+  if (WHOLE.test(t) || MAKEROOM.test(t)) return true;
   /* or about something that is already here: "change dinner to 8pm", "rename ..." */
   if (/^(?:move|push|reschedule|delete|remove|cancel)\b/i.test(t)) return /\b(?:all|both|and|those|these|if)\b/i.test(t) && !namesOne(t.replace(/^\S+\s+/, ''));
   if (/^(?:summari[sz]e|compare|rename)\b/i.test(t) && D.pj.some(p => t.toLowerCase().includes(p.n.toLowerCase()))) return true;
@@ -679,12 +679,33 @@ const ansRow = (D, [q, id], i) => {
 const ansSay = n => n.say ? `<p class="aia${n.m ? '' : ' big'}">${esc(n.say)}</p>` : '', ansYes = n => n.go ? `<div class="two">${btn('hush', '', 'Not now', 'go1 alt')}${btn('aiyes', '', n.yes, 'go1' + (n.red ? ' red' : ''))}</div>` : '';
 /* Home's quiet middle: what is next, and a workout that is still going */
 const nextUp = () => { const n = LS.next === 0 ? null : nextEv(), w = live(); return (n ? btn('go', 'td', `<b>${esc(n.t)}</b><span class="mu">${inT(n.s - NOW)}</span>`, 'nxt') : '') + (w ? btn('sh', 'wo', `<i></i><b>${esc(w.name || 'Workout')}</b><span class="clk">${clockT((Date.now() - w.start) / 1000)}</span>${ic('next', 16)}`, 'wgo glass', 'Back to your workout') : ''); };
+/* The greeting knows your name and your day: a flight or an exam still ahead, a workout just finished. Otherwise it follows the clock, worded a little differently from day to day */
+const NAME = 'Yam';
+const hello = () => {
+  const soon = timed(0).filter(e => e.s > NOW), has = (r, not) => soon.some(e => r.test(e.t) && !(not && not.test(e.t))), day = Math.round(T0 / 864e5), pick = L => L[day % L.length], wd = WD[T0.getDay()];
+  const t = has(/\bflight\b|\bfly(ing)? to\b/i, /\b(book|pick|check|drop|cancel|change)/i) ? 'Have a good flight' : has(/\b(exam|midterm|finals|quiz|interview)\b/i, /\b(study|review|prep|book|sign up)/i) ? 'Good luck today' : A.live('workouts').some(w => w.end && Date.now() - w.end < 72e5) ? 'Nice workout'
+    : NOW < 300 ? 'Up late' : NOW < 720 ? pick(['Good morning', 'Happy ' + wd, 'Morning']) : NOW < 1020 ? pick(['Good afternoon', 'Happy ' + wd]) : NOW < 1320 ? pick(['Good evening', 'Welcome back']) : 'Good night';
+  return `<p class="grt">${t}, ${NAME}</p>`;
+};
+/* The next event's name on the phone: one line, a little smaller if that is enough. Otherwise two lines, split where a person would pause:
+   brackets stay whole, and small words and numbers stay with what they belong to */
+const NXW = 350, SMALL = /(^|\s)(a|an|and|at|by|for|from|in|of|on|or|the|to|with|w\/|&|dr\.?|st\.?|mr\.?|mrs\.?|ms\.?)$/i;
+function fitNext(b) {
+  if (!b) return; const t = b.textContent.trim().replace(/\s+/g, ' '), wide = q => { b.textContent = q; return b.offsetWidth; }, all = wide(t), px = w => Math.min(23, Math.floor(23 * NXW / w * 10) / 10);
+  if (px(all) >= 20) { b.textContent = t; b.style.fontSize = px(all) + 'px'; return; }
+  const cuts = []; for (let i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) {
+    const l = t.slice(0, i), r = t.slice(i + 1), a = wide(l), w = Math.max(a, wide(r)), open = l.lastIndexOf('(') > l.lastIndexOf(')');
+    cuts.push({ l, r, a, w, s: w + (open ? 200 : 0) + (SMALL.test(l) ? 80 : 0) + (/^\d/.test(r) ? 60 : 0) - (r[0] === '(' ? 60 : 0) - (/([:,;|]|\s[-\u2013\u2014])$/.test(l) ? 60 : 0) + (/^[-\u2013\u2014|&]\s/.test(r) ? 80 : 0) });
+  }
+  const ok = cuts.filter(c => px(c.w) >= 18).sort((a, b) => a.s - b.s)[0], c = ok || cuts.filter(c => px(c.a) >= 18).pop() || { l: t, r: '', w: all };
+  b.textContent = ''; for (const q of [c.l.replace(/\s[-\u2013\u2014|]$/, ''), c.r]) if (q) b.append(el('span', '', esc(q)), ' '); b.style.fontSize = Math.min(21, Math.max(18, px(c.w))) + 'px';
+}
 const Phone = {
   home(D) {
     const n = S.ans, h = hd(WD[T0.getDay()], T0.getDate() + ' ' + MN[T0.getMonth()]);
     if (S.hear) return h + `<div class="say q" aria-live="polite">${esc(S.said || 'Listening')}</div>`;
     if (n) return h + `<section class="an" role="status"><div class="anh"><h2>${esc(n.m)}</h2></div>${ansSay(n)}${n.L && n.L.length ? card('', `<div class="scr">${n.L.map((q, i) => ansRow(D, q, i)).join('')}</div>`) : ''}${ansYes(n)}</section>`;
-    return h + nextUp();
+    return h + hello() + nextUp();
   },
   td(D) {
     const d = S.day, [op, dn0] = dueOn(d), dn = LS.done === 0 ? [] : dn0, nc = nextCard(d), done = dn.length ? btn('dn', '', S.dn ? 'Hide done' : 'Show done', 'lnk') + (S.dn ? dn.map(t => tdr(t)).join('') : '') : '';
@@ -699,8 +720,10 @@ const Phone = {
 
 /* ---------- the blob: one drop of colored glass: a soft shape made of round lobes, light bending through it, bright edges. Call: (time, light time, -, what Feel says, excitement) */
 let ORBN = 0; /* 0 day, 1 night */
+/* the canvas is this much wider than the blob's own square, so a hard pull never meets its edge */
+const ROOM = 1.35;
 function Orb(cv) {
-  const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false }); if (!g) return () => { cv.style.background = 'radial-gradient(circle at 36% 30%,#fff,#ffb59c 22%,#f4694a 52%,transparent 66%)'; };
+  const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false }); if (!g) return () => { cv.style.background = `radial-gradient(circle closest-side,#fff,#ffb59c 34%,#f4694a 78%,transparent) center/${100 / ROOM}% ${100 / ROOM}% no-repeat`; };
   const V = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', F = `precision highp float;uniform vec2 R;uniform float t,l,k,n;uniform vec3 m;uniform vec4 v,w4;uniform vec2 b;
 float sm(float a,float b,float h){float q=max(h-abs(a-b),0.)/h;return min(a,b)-q*q*h*.25;}
 vec3 c[5];float r[5];
@@ -711,11 +734,11 @@ vec3 nor(vec3 p){vec2 e=vec2(.012,0.);return normalize(vec3(map(p+e.xyy)-map(p-e
 float box(vec3 d,vec3 a,float w,float s){return smoothstep(w-s,w+s,dot(d,normalize(a)));}
 vec3 ink(vec3 q){float a=.5+.5*sin(q.x*1.9+q.y*1.3+l*.55+1.5*sin(q.z*1.4+l*.3)),b=.5+.5*sin(q.y*2.1-q.z*1.5-l*.42+1.4*sin(q.x*1.6-l*.27));
 vec3 A=mix(vec3(1.,.50,.38),vec3(1.,.76,.62),a);A=mix(A,vec3(.98,.55,.62),b*b*.6);A=mix(A,vec3(.66,.66,.98),smoothstep(.45,1.,a*b*1.35)*.75);return A;}
-void main(){vec2 u=(2.*gl_FragCoord.xy-R)/R.y*1.42;vec2 w=u-m.xy;u-=w*m.z*.04*exp(-dot(w,w)*2.2);c[4]=vec3(m.xy,.25);r[4]=.12+.24*min(m.z,1.);
+void main(){vec2 u=(2.*gl_FragCoord.xy-R)/R.y*${(1.42 * ROOM).toFixed(4)};vec2 w=u-m.xy;u-=w*m.z*.04*exp(-dot(w,w)*2.2);c[4]=vec3(m.xy,.25);r[4]=.12+.24*min(m.z,1.);
 c[0]=vec3(0.);r[0]=.80+.02*sin(t*.5);
 for(int i=1;i<4;i++){float f=float(i),a=f*2.094+t*.17+.38*sin(t*.23+f*1.9);c[i]=vec3(cos(a),sin(a),.35*sin(t*.31+f*2.))*(.52+.07*sin(t*.37+f*1.7)+.10*k);r[i]=.53+.05*sin(t*.43+f*2.4);}
 vec3 o=vec3(u*.80,3.2),d=normalize(vec3(u*.055,-1.));float s=0.,h=1.,q=9.;for(int i=0;i<52;i++){h=map(o+d*s);q=min(q,h);if(h<.002){q=0.;break;}if(s>5.)break;s+=h*.8;}
-float px=2.6/R.y;float cov=1.-smoothstep(.002,.002+px*2.,q);if(cov<=0.){gl_FragColor=vec4(0.);return;}
+float px=${(2.6 * ROOM).toFixed(4)}/R.y;float cov=1.-smoothstep(.002,.002+px*2.,q);if(cov<=0.){gl_FragColor=vec4(0.);return;}
 vec3 p=o+d*s,N=nor(p);float nv=clamp(-dot(N,d),0.,1.),fr=pow(1.-nv,3.);
 vec3 e=refract(d,N,.74);float th=1.75*pow(nv,.85);
 vec3 C=vec3(0.);for(int i=0;i<5;i++)C+=ink(p+e*th*(float(i)+.5)/5.);C/=5.;
@@ -810,7 +833,7 @@ const twirl = (x, by) => { const w = ez5(x / .8), go = (P, s) => P.map(([X, Y, ,
 function opening() {
   try { if (still.matches || LS.boot === 0 || sessionStorage.getItem('dash-boot')) return null; sessionStorage.setItem('dash-boot', '1'); } catch (_) { return null; }
   const cv = el('canvas', 'orb logo'), BIG = 1.4, END = 3.5, D = G0.w * BIG; cv.width = cv.height = Math.round(Math.min(1000, D * Z * Math.min(2, devicePixelRatio || 1))); const draw0 = Glass(cv); if (!draw0) return null; cv.style.width = cv.style.height = D + 'px'; orb.after(cv); root.classList.add('boot');
-  const cl = v => clamp(v, 0, 1), out = v => 1 - Math.pow(1 - cl(v), 4), spring = (x, a, w) => x <= 0 ? 0 : 1 - Math.exp(-a * x) * (Math.cos(w * x) + a / w * Math.sin(w * x)), at = (T, a, b) => (T - a) / (b - a), home = S.v === 'home', ui = PH ? home ? [['.hd1', -14], ['.tpa>.cog', -14], ['.nxt', 14], ['.wgo', 14], ['.ask', 22], ['.tabs', 30], ['.plus', 30]] : [['.pg', 18], ['.tabs', 30], ['.plus', 30]] : home ? [['.caps', -18], ['.when', -18], ['.nxt', 14], ['.wgo', 14], ['.app .ask', 26]] : [['.top', -18], ['.stage', 18]];
+  const cl = v => clamp(v, 0, 1), out = v => 1 - Math.pow(1 - cl(v), 4), spring = (x, a, w) => x <= 0 ? 0 : 1 - Math.exp(-a * x) * (Math.cos(w * x) + a / w * Math.sin(w * x)), at = (T, a, b) => (T - a) / (b - a), home = S.v === 'home', ui = PH ? home ? [['.hd1', -14], ['.tpa>.cog', -14], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.ask', 22], ['.tabs', 30], ['.plus', 30]] : [['.pg', 18], ['.tabs', 30], ['.plus', 30]] : home ? [['.caps', -18], ['.when', -18], ['.nxt', 14], ['.wgo', 14], ['.app .ask', 26]] : [['.top', -18], ['.stage', 18]];
   let T = 0, sl = 0, skipped = 0;
   const B = { skip() { if (T < END - .32) { T = END - .3; skipped = 1; } }, step(d) {
     T += Math.min(.04, d); sl = sl * .8 + (d > .027 ? .2 : 0); if (sl > .6 && T > .1 && T < 3 && cv.width > 380) { cv.width = cv.height = Math.round(cv.width * .7); sl = 0; }
@@ -818,7 +841,7 @@ function opening() {
     cv.style.transform = `translate(${cx - D / 2}px,${cy - D / 2}px) scale(${z})`; cv.style.opacity = over < 1 ? cl(T / .3) : 0; t = 16 + T * .6; lt = 1.1 + T * .3;
     const m = ez5(at(x, .9, 2.2)), by = lp(TULIP.bp, 0, ez5(x / 1.2)), br = .010 * Math.sin(cl(at(T, .45, 1)) * Math.PI);
     if (over < 1) draw0({ s: .361 / BIG, night: ORBN, t, l: lt * 2.4, by, g: TULIP.g + br + (1 - TULIP.g) * spring(x - 1.15, 4.6, 5.4), m: lp(TULIP.m, 1, m), mt: lp(TULIP.mt, 1, m), P: lp(.0125, .0564, m), ...twirl(x, by), jn: Math.max(.0001, .40 * ez5((x - .9) / .5)), rm: x > 1.95 ? 0 : 1 });
-    R0 = { x: cx - w / 2, y: cy - w / 2, w }; size(home || f < .5); orb.style.opacity = over; orb.style.transform = `translate(${R0.x}px,${R0.y}px) scale(${w / BW})`; if (over > 0 || T < .05) blob(t, lt, 0, FL.step(d || .001, 0, 0, 0, 0, 0), 0);
+    R0 = { x: cx - w / 2, y: cy - w / 2, w }; size(home || f < .5); orb.style.opacity = over; place(); if (over > 0 || T < .05) blob(t, lt, 0, FL.step(d || .001, 0, 0, 0, 0, 0), 0);
     ui.forEach(([q, l], i) => { const e = Q(q), u = skipped ? over : out(at(x, 1.65 + i * .06, 2.35 + i * .06)); if (e) { e.style.opacity = u; e.style.translate = `0 ${(1 - u) * l}px`; } });
     if (T >= END) { ui.forEach(([q]) => { const e = Q(q); if (e) e.style.opacity = e.style.translate = ''; }); cv.remove(); draw0.end(); orb.style.opacity = ''; root.classList.remove('boot'); BOOT = null; gx = null; if (later) soon(); }
   } }; return B;
@@ -1011,7 +1034,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .pln .big1{margin-bottom:12px}.lm .pln .li{min-height:52px;padding:6px 12px!important}.pln .zn{min-height:0}.pln b{font-weight:500}.lf1 .cd{display:flex;align-items:center;gap:14px}.lf1 .chw{margin-top:12px}.lm .lf1 .ib{width:36px;height:36px;border-radius:18px}.two{gap:28px}.kvs{flex:1}
 .top .on,.lm .when{font-weight:500}
 /* phone */
-.ph .hd1{margin-bottom:12px}.ph h1{font-size:36px}.ph .card{border-radius:30px;margin-bottom:14px;padding:20px 20px}.lm.ph h2{font-size:21px;margin-bottom:2px}.ph .big1{font-size:29px}.ph .cd b{font-size:27px}.ph .nxt{top:516px;width:280px;white-space:normal;text-align:center}.ph .nxt b{font-size:23px}
+.ph .hd1{margin-bottom:12px}.ph h1{font-size:36px}.ph .card{border-radius:30px;margin-bottom:14px;padding:20px 20px}.lm.ph h2{font-size:21px;margin-bottom:2px}.ph .big1{font-size:29px}.ph .cd b{font-size:27px}.ph .nxt{top:516px;width:358px;text-align:center}.ph .nxt b{font-size:23px;width:max-content;max-width:none}.ph .nxt b span{display:block;max-width:358px;overflow:hidden;text-overflow:ellipsis;line-height:1.22}.grt{position:absolute;left:16px;right:16px;top:var(--gt);text-align:center;font-size:27px;font-weight:500;line-height:34px;letter-spacing:-.026em;white-space:nowrap;transition:opacity .2s}
 .ph .days{padding:0;margin:0 0 16px}.lm .days button{height:64px;gap:4px;color:var(--mut);font-size:13px}.days b{width:42px;height:42px;border-radius:21px;display:grid;place-items:center;font-size:19px;color:var(--ink);font-weight:400}.lm .days .on{background:none;box-shadow:none;color:var(--ink)}.days .on b{background:var(--pri);color:var(--prt);font-weight:500}
 .ags{margin-top:10px;border-top:1px solid var(--line);padding-top:4px}.ph .ag{min-height:52px}.ph .ag>.mu{font-size:15.500px;width:74px}.ph .sub{font-size:15px}.lm .lnk{display:flex;align-items:center;height:44px;color:var(--mut);font-size:16px}.nil{padding:14px 4px}.sep{height:1px;background:var(--line);margin:6px 0}
 .ph .r+.r::before{left:0}.r .ck+.x{margin-left:0}.ph .r:has(.ck)+.r::before{left:38px}.ph .r .w{width:66px;text-align:right;font-weight:500;flex:none}
@@ -1092,7 +1115,7 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .lm.ph{width:auto;height:auto}.pga,.tpa{position:absolute;left:var(--x);top:0;width:390px;height:100%}.tpa{pointer-events:none;z-index:3}.tpa>*{pointer-events:auto}.tpa .fade{pointer-events:none;bottom:0;height:calc(120px + var(--b));left:calc(-1*var(--x));right:calc(-1*var(--x))}.ph .bgs{height:100%;left:-6%;width:122%}
 .ph .pg{inset:0;height:100%;padding:var(--t) 16px calc(var(--b) + 122px);overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}.ph.hm .pg{overflow:hidden}.ph .hd1{padding-right:76px}.ph .hd1.hc{padding-right:76px}.ph .orb{transition:none}
 .lm .obt{right:auto;left:314px;top:calc(var(--t) - 6px)}.hm .obt{left:0;top:0}.ph:not(.hm) .obt{transform:none!important}.ph:not(.hm) .tpa>.cog,.ph:not(.hm) .ask,.sug{visibility:hidden;opacity:0;pointer-events:none}.tpa>.cog{position:absolute!important;right:16px;top:calc(var(--t) - 2px);width:44px;height:44px;border-radius:22px!important;z-index:3}.lm .tpa>.cog{position:absolute}
-.ph .ask{bottom:var(--ab);transition:opacity .25s}.ph.kbd .tabs,.ph.kbd .plus{visibility:hidden}.ph.asking .sug{visibility:visible;opacity:1;pointer-events:auto}.sug{position:absolute;left:0;right:0;bottom:calc(var(--ab) + 68px);margin:0!important;padding:0 16px!important;z-index:4;transition:opacity .2s}.lm .sug button{background:var(--glass);box-shadow:inset 1px 1px .5px var(--g1),inset -1px -1px .5px var(--g2)}.ph.asking .nxt,.ph.asking .wgo{opacity:0;pointer-events:none}.ph .nxt,.ph .wgo{transition:opacity .2s}
+.ph .ask{bottom:var(--ab);transition:opacity .25s}.ph.kbd .tabs,.ph.kbd .plus{visibility:hidden}.ph.asking .sug{visibility:visible;opacity:1;pointer-events:auto}.sug{position:absolute;left:0;right:0;bottom:calc(var(--ab) + 68px);margin:0!important;padding:0 16px!important;z-index:4;transition:opacity .2s}.lm .sug button{background:var(--glass);box-shadow:inset 1px 1px .5px var(--g1),inset -1px -1px .5px var(--g2)}.ph.asking .nxt,.ph.asking .grt,.ph.asking .wgo{opacity:0;pointer-events:none}.ph .nxt,.ph .wgo{transition:opacity .2s}.ph.boot .nxt,.ph.boot .grt,.ph.boot .wgo{transition:none}
 .ph .nxt{top:var(--nt)}.ph .wgo{top:calc(var(--nt) + 84px)}.ph .say{top:var(--nt)}.an{position:absolute;left:16px;right:16px;top:calc(var(--nt) - 4px);bottom:calc(var(--ab) + 70px);display:flex;flex-direction:column;gap:10px}.ph .an h2{font-size:22px;text-align:center;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.ph .an .card{min-height:0;flex:0 1 auto;margin:0;padding:8px 18px}.ph .an .scr{margin:0;padding:0;scrollbar-width:none}.ph.asking .an{bottom:calc(var(--ab) + 124px)}
 .ph .row.li,.lm.ph .li{min-height:54px;margin:0;width:100%!important;padding:6px 0!important;border-radius:0;border-bottom:1px solid var(--line)}.ph .row.li:last-child{border-bottom:0}.ph .li:hover{background:none}.ph .gh{padding:14px 0 4px}
 .ph .r{cursor:pointer;outline-offset:-2px}.ph .evs>button{flex:1 0 auto;min-width:128px;max-width:230px;padding:0 18px 2px}.ph .evs>button:first-child{padding-left:0}.lm.ph .evs{margin:4px -20px 0;padding:0 20px;overscroll-behavior-x:contain}.ph .zn{min-height:0}.ph .rw:hover{background:none}
@@ -1176,8 +1199,8 @@ function measure() {
 let G0 = { x: 420, y: 84, w: 600 };
 function geo() {
   if (!PH) { const a = S.ans && S.v === 'home', w = Math.min(a ? 320 : 600, H - 300); G0 = { x: (W - w) / 2, y: a ? 92 : 84 + Math.max(0, (H - 300 - w) / 2), w }; return; }
-  const top0 = TT + 64, bot = KB ? KB + 126 : BB + 160, av = H - bot - top0, a = S.ans && S.v === 'home', w = a ? clamp(av * .3, 70, 170) : clamp(av - (KB ? 20 : 160), 110, 320), y = top0 + (a ? -8 : KB ? Math.max(0, (av - w) / 2) : Math.max(0, (av - w - 130) * .6));
-  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 8 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
+  const a = S.ans && S.v === 'home', top0 = TT + (a || KB ? 64 : 106), bot = KB ? KB + 126 : BB + 160, av = H - bot - top0, w = a ? clamp(av * .3, 70, 170) : clamp(av - (KB ? 20 : 160), 110, 320), y = top0 + (a ? -8 : KB ? Math.max(0, (av - w) / 2) : Math.max(0, (av - w - 130) * .6));
+  G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 36) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 8 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
   const o = Q('.obt'); o.style.transform = S.v === 'home' ? `translate(${Math.round(195 - w * .375)}px,${Math.round(y + w * .125)}px)` : ''; o.style.width = o.style.height = S.v === 'home' ? Math.round(w * .75) + 'px' : ''; root.classList.toggle('kbd', KB > 0);
 }
 /* the phone's keyboard covers the page instead of resizing it, and may push it up: put the page back and lift what you are typing in */
@@ -1222,7 +1245,7 @@ const render = () => {
 };
 function drawPhone(D) {
   const key = S.v + (S.v === 'home' ? '' : S.v === 'td' ? S.day : ''), p0 = app.querySelector('.pg'), same = p0 && key0 === key && !S.reset, y = same ? p0.scrollTop : 0, sc = same && p0.querySelector('.scr'), y2 = sc ? sc.scrollTop : 0, rl = same && p0.querySelector('.evs'), x2 = rl ? rl.scrollLeft : 0, was = key0 && key0.slice(0, 2) !== key.slice(0, 2), f = act$(), m = f && app.contains(f) ? mark(f) : null; S.reset = 0; CK = 'ph' + S.v + ':'; CN = 0;
-  app.innerHTML = `<main class="pg${was && !still.matches && LS.slide !== 0 && S.v !== 'home' ? ' in' : ''}" style="--dir:${S.dir}">${Phone[S.v](D)}</main>`; const pg = app.querySelector('.pg'); pg.scrollTop = y; if (y2) { const s = pg.querySelector('.scr'); if (s) s.scrollTop = y2; } if (x2) { const s = pg.querySelector('.evs'); if (s) s.scrollLeft = x2; } key0 = key; scr0 = y; refocus(app, m);
+  app.innerHTML = `<main class="pg${was && !still.matches && LS.slide !== 0 && S.v !== 'home' ? ' in' : ''}" style="--dir:${S.dir}">${Phone[S.v](D)}</main>`; const pg = app.querySelector('.pg'); pg.scrollTop = y; if (y2) { const s = pg.querySelector('.scr'); if (s) s.scrollTop = y2; } if (x2) { const s = pg.querySelector('.evs'); if (s) s.scrollLeft = x2; } key0 = key; scr0 = y; refocus(app, m); fitNext(pg.querySelector('.nxt b'));
   const i = IX(S.v); Q('.tabs>i').style.opacity = i > 3 ? 0 : 1; if (i < 4) Q('.tabs>i').style.transform = `translateX(${i * 69}px)`; top.querySelectorAll('.tabs button').forEach((b, j) => { b.classList.toggle('on', i === j); if (i === j) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const o = pg.querySelector('.rts'), b = o && o.querySelector('.on'); if (b) o.scrollLeft = b.offsetLeft - (o.offsetWidth - b.offsetWidth) / 2;
   Q('.ask .mic').classList.toggle('on', !!S.hear); Q('.tpa>.cog').classList.toggle('wn', !!warn()); const a = Q('.ask input'); if (a.value !== S.tq) a.value = S.tq; a.placeholder = S.ans && S.ans.pd ? 'Type it here' : 'Ask or add anything'; Q('.obt').setAttribute('aria-label', S.v === 'home' ? 'Talk' : 'Home');
@@ -1446,10 +1469,12 @@ const M = { x: -999, y: -999, on: 0, dn: 0, go: null, drag: 0 }, at = e => { con
 root.addEventListener('pointermove', e => { at(e); M.on = 1; if (M.dn && M.go && Math.hypot(e.clientX - M.go[0], e.clientY - M.go[1]) > 14) M.drag = 1; });
 root.addEventListener('pointerdown', e => { at(e); M.on = 1; M.drag = 0; const o = e.target.closest('.obt,.hot') || !PH && S.v === 'home' && !e.target.closest('button,input,.sheet,.ans'); if (o && inOrb(1)) { M.dn = 1; M.go = [e.clientX, e.clientY]; FL.tap(...inOrb()); k = Math.max(k, .5); if (PH) try { e.target.setPointerCapture(e.pointerId); } catch (_) {} } });
 const lift1 = e => { if (M.dn && M.drag && PH) { quietTap(); FL.tap(...inOrb(), .7); } M.dn = 0; if (e.pointerType !== 'mouse' || e.type === 'pointerleave') M.on = 0; }; for (const q of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(q, lift1);
-const FL = Feel(), BW = PH ? 320 : 600; orb.style.width = orb.style.height = BW + 'px'; let blob = Orb(orb), R0 = { x: 0, y: 0, w: BW }, l0 = 0, t = 16, lt = 1.1, p = S.v === 'home' ? 1 : 0, gx = null, fine = 1, slow = 0, pv = S.v, seen = 0, sec = '';
+const FL = Feel(), BW = PH ? 320 : 600; orb.style.width = orb.style.height = BW * ROOM + 'px'; let blob = Orb(orb), R0 = { x: 0, y: 0, w: BW }, l0 = 0, t = 16, lt = 1.1, p = S.v === 'home' ? 1 : 0, gx = null, fine = 1, slow = 0, pv = S.v, seen = 0, sec = '';
 orb.addEventListener('webglcontextlost', e => e.preventDefault()); orb.addEventListener('webglcontextrestored', () => { blob = Orb(orb); });
 const corner = () => PH ? { x: X0 + 309, y: TT - 11 - scr0, w: 75 } : { x: W - X0 - 76, y: 0, w: 88 }, ez5 = v => { v = clamp(v, 0, 1); return v * v * v * (v * (v * 6 - 15) + 10); };
-const size = big => { const q = Math.round((big ? Math.min(PH ? 720 : 1000, BW * Z * (devicePixelRatio || 1)) : Math.min(240, 88 * Z * (devicePixelRatio || 1))) * (big ? fine : 1)); if (orb.width !== q) orb.width = orb.height = q; };
+const size = big => { const q = Math.round((big ? Math.min(PH ? 720 : 1000, BW * Z * (devicePixelRatio || 1)) : Math.min(240, 88 * Z * (devicePixelRatio || 1))) * (big ? fine : 1) * ROOM); if (orb.width !== q) orb.width = orb.height = q; };
+/* R0 is the blob's own square; the canvas reaches past it on every side */
+const place = () => { const o = R0.w * (ROOM - 1) / 2; orb.style.transform = `translate(${(R0.x - o).toFixed(2)}px,${(R0.y - o).toFixed(2)}px) scale(${(R0.w / BW).toFixed(4)})`; };
 const loop = n => {
   requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = p !== goal, awake = !!BOOT || fly || k > .02 || S.hear || FL.busy() || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
   tock(); if (still.matches && seen > 2 && !awake) return; if (n - l0 < (under ? 90 : awake ? 11 : 30)) return; const real = Math.min(.4, (n - l0) / 1000), dt = Math.min(.05, real); l0 = n; seen++;
@@ -1459,7 +1484,7 @@ const loop = n => {
   if (pv !== S.v) { FL.kick((IX(S.v) > IX(pv) ? -1 : 1) * 2.4, .7); pv = S.v; }
   if (BOOT) { BOOT.step(dt); if (BOOT) return; }
   p = still.matches ? goal : goal ? Math.min(1, p + real / .72) : Math.max(0, p - real / .72); const e = ez5(p), c = corner(), q = still.matches || !gx ? 1 : 1 - Math.exp(-dt * 8); if (!gx) gx = { ...G0 }; for (const z of ['x', 'y', 'w']) gx[z] += (G0[z] - gx[z]) * q;
-  R0 = { x: c.x + (gx.x - c.x) * e, y: c.y + (gx.y - c.y) * e, w: c.w + (gx.w - c.w) * e }; size(p > 0); orb.style.transform = `translate(${R0.x.toFixed(2)}px,${R0.y.toFixed(2)}px) scale(${(R0.w / BW).toFixed(4)})`;
+  R0 = { x: c.x + (gx.x - c.x) * e, y: c.y + (gx.y - c.y) * e, w: c.w + (gx.w - c.w) * e }; size(p > 0); place();
   const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); blob(t, lt, 0, FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), k);
 };
 /* the workout's time, and how long you still rest, both in the same quiet spot */
