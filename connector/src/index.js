@@ -82,7 +82,7 @@ const door = {
       if (url.pathname === '/authorize' && req.method === 'POST') {
         const f = await req.formData(), handle = String(f.get('handle')); if (f.get('ok') !== '1') return new Response(null, { status: 302, headers: (await auth.denyConsent(req, handle)).headers });
         const ok = await auth.approveConsent(req, handle), verifier = b64(crypto.getRandomValues(new Uint8Array(32))), { state, headers } = await auth.beginUpstream(ok.request, { data: { verifier }, headers: ok.headers });
-        return go('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: url.origin + '/callback', response_type: 'code', scope: ['openid', 'email', ...SCOPES].join(' '), access_type: 'offline', prompt: 'consent', login_hint: env.OWNER_EMAIL.trim(), state, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))), code_challenge_method: 'S256' }), headers);
+        return go('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: url.origin + '/callback', response_type: 'code', scope: ['openid', 'email', ...SCOPES].join(' '), access_type: 'offline', prompt: 'select_account consent', state, code_challenge: b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))), code_challenge_method: 'S256' }), headers);
       }
       if (url.pathname === '/callback' && req.method === 'GET') {
         const { request, data, headers } = await auth.finishUpstream(req); if (url.searchParams.get('error')) return go(authorizationErrorRedirect(request, 'access_denied'), headers);
