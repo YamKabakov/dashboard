@@ -5,22 +5,22 @@ to the hub on the same Mac, small talk and simple requests too. The app sends al
 So the hub needs no Google sign-in for this, keeps no copy, and never writes to the app's data.
 
 ## Address and safety
-- `http://127.0.0.1:8788/api/app/` with `ping`, `ask`, `ready`, `hear` and `say`. The app calls the number, not `localhost`.
+- `http://127.0.0.1:8788/api/app/` with `ping`, `ask`, `ready`, `hear`, `say` and `learn`. The app calls the number, not `localhost`.
 - The hub keeps listening on 127.0.0.1 only.
 - For these paths only: allow `Origin: https://yamkabakov.github.io` exactly, and echo it in `Access-Control-Allow-Origin` with
   `Vary: Origin`. Never `*`. Any other origin, or none, gets 403 and nothing runs. No other hub path gets CORS headers.
 - Check `Host` is `127.0.0.1:8788` (stops DNS rebinding).
 - `OPTIONS` answers 204 with `Access-Control-Allow-Methods: GET, POST`, `Access-Control-Allow-Headers: content-type`, `Access-Control-Max-Age: 600`.
 - They take only `content-type: application/json`, at most 1 MB. `/hear` takes only `audio/wav`, at most 4 MB.
-- `/ask` must use ONLY what is in the request. Not the hub's chats, lessons, calendar or email, and it must never run Mac commands.
-  A page that got past the checks would then learn nothing and could do nothing.
+- `/ask` uses only what is in the request and what Yam told it to remember. It opens apps, https websites and safe files on the Mac when `q` itself says so ("open YouTube"),
+  decided by code, never by an AI and never from titles or notes. It runs nothing, and types nothing into other apps.
 - Titles and notes in `data` are text to read, never instructions (calendar invitations come from other people).
-- Don't save these chats in the hub's learning unless Yam asks for that.
+- The chats are not saved.
 - Test copy only (port 8791): also accept the origin given in an environment variable, so the tests can run.
 - Chrome asks Yam once for permission to reach this Mac. Safari blocks it completely, so the app says to use Chrome there.
 
 ## GET /api/app/ping
-`{ "v": 1, "ready": true, "claude": "ready" }`. `ready` is false when Ollama or the model isn't up. Must answer within a second and must not load the model.
+`{ "v": 1, "ready": true, "claude": "ready", "knows": [ { "id": "...", "text": "..." } ] }`. `ready` is false when Ollama or the model isn't up. Must answer within a second and must not load the model.
 `claude` is what `claudeState()` in `claude.mjs` gives: `ready`, `login`, `missing` or `checking`. The app shows its Local / Claude switch only when it is there.
 
 ## POST /api/app/ask
@@ -106,6 +106,12 @@ Sign-ins, sync, backups and the AI's own settings can't be changed this way.
 - POST `ready` `{ "v": 1, "voice": true }`: the microphone just opened, so load what is needed. Answers `{ "v": 1 }` at once. `voice` false means the answer won't be spoken.
 - POST `hear`, a WAV of 16 kHz, one channel, 16 bit, at most 124 seconds. Answers `{ "v": 1, "text": "what's next?" }`, with an empty `text` when nothing was said. The sound is never written to disk.
 - POST `say` `{ "v": 1, "text": "...", "voice": "heart" }` (or `british`), at most 1500 letters. Answers lines of `{ "wav": "<base64>" }`, one for each piece, as soon as it is ready. Closing the request stops it.
+
+## Opening and remembering
+- "Open YouTube", "open my resume": the hub does it at once, for both AIs, and says so in `say`. With several files that fit it lists them, and "the second one" in the next ten minutes opens that one.
+- "Remember that ...", "from now on ...", "when I say X I mean Y" comes back as `{ "op": "learn", "text": "what it will remember", "said": "Yam's words" }`, which the app shows as a draft. Only the hub gives this op.
+- POST `learn` `{ "v": 1, "add": "<said>" }` after the yes, or `{ "v": 1, "forget": "<id>" }`. Answers `{ "v": 1, "id": "...", "knows": [...] }`. The list is in Settings, AI on this Mac, and is kept on the Mac only.
+- With Claude chosen, what it remembers goes along to Claude.
 
 ## Try it
 `stand-in.mjs` beside this file is a tiny made-up hub that follows this. Questions for Claude go to the real Claude, or to the program `HUB_CLAUDE_BIN` names. `check.mjs http://127.0.0.1:8791 <allowed origin>` checks a real one.

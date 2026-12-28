@@ -973,7 +973,7 @@ async function hubCall(path, body, ms) {
     const r = await fetch(hubURL(path), { signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', ...(body ? { method: 'POST', headers: { 'Content-Type': body instanceof ArrayBuffer ? 'audio/wav' : 'application/json' }, body: body instanceof ArrayBuffer ? body : JSON.stringify(body) } : {}) });
     const j = await r.json().catch(() => null);
     if (j && j.v === 1 && /^claude_/.test(j.error)) { if (/^claude_(?:login|missing)$/.test(j.error)) hub.claude = j.error.slice(7); hubSet('ok'); return { err: j.error, back: typeof j.back === 'string' ? j.back.slice(0, 40) : '' }; }
-    if (!body && j && j.v === 1) { const c = ['ready', 'login', 'missing', 'checking'].includes(j.claude) ? j.claude : ''; if (c !== hub.claude) { hub.claude = c; render(); } }
+    if (!body && j && j.v === 1) { const c = ['ready', 'login', 'missing', 'checking'].includes(j.claude) ? j.claude : ''; const k = Array.isArray(j.knows) ? j.knows : null; if (c !== hub.claude || JSON.stringify(k) !== JSON.stringify(hub.knows ?? null)) { hub.claude = c; hub.knows = k; render(); } }
     if (r.status === 503 || j && j.ready === false) { hubSet('wait'); return { err: 'wait' }; }
     if (!r.ok || !j || j.v !== 1) { if (!body) hubSet('old'); return { err: 'failed' }; }
     hubSet('ok'); return j;
@@ -1002,6 +1002,8 @@ async function aiHear(blob) {
 const spk = { ac: null, job: null };
 const aiReady = voice => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); hubPost('ready', { v: 1, voice }).catch(() => {}); };
 const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+/* what the AI was told to remember. It is kept by the hub on this Mac: { add } or { forget }. Gives back the new one's id, or null when that didn't work */
+const aiLearn = b => hubPost('learn', { v: 1, ...b }).then(async r => { if (!r.ok) throw 0; const j = await r.json(); hub.knows = Array.isArray(j.knows) ? j.knows : []; render(); return String(j.id || ''); }).catch(() => { toast('The AI on this Mac couldn\u2019t save that'); return null; });
 function aiQuiet() { const j = spk.job; if (!j) return; spk.job = null; j.stop.abort(); j.g.gain.setTargetAtTime(0, spk.ac.currentTime, .015); j.src.forEach(n => n.stop(spk.ac.currentTime + .08)); if (j.end) j.end(); }
 async function aiSay(text, voice) {
   aiQuiet(); const ac = spk.ac ||= new AudioContext(), j = spk.job = { stop: new AbortController(), src: new Set(), at: 0, g: ac.createGain() }; j.g.connect(ac.destination); if (ac.state === 'suspended') ac.resume(); let ok = false;
@@ -1017,8 +1019,8 @@ async function aiSay(text, voice) {
 function aiSet(on) { store.set('ws-ai', !!on); if (!on) { aiStop(); aiQuiet(); } hub.state = ''; if (on) aiPing(); render(); }
 function stAI() {
   const on = aiOn(), s = hub.state;
-  return { can: MACOS, on, claude: on ? hub.claude : '', tone: !on ? 'off' : s === 'ok' || !s ? 'ok' : s === 'off' || s === 'wait' ? 'mid' : 'warn',
-    line: !on ? 'Off' : { ok: 'Ready', off: 'The hub is not open', wait: 'Starting', blocked: 'Chrome is blocking it', safari: 'Does not work in Safari', old: 'The hub needs an update' }[s] || 'On' };
+  return { can: MACOS, on, claude: on ? hub.claude : '', knows: on && hub.knows || [], tone: !on ? 'off' : s === 'ok' || !s ? 'ok' : s === 'off' || s === 'wait' ? 'mid' : 'warn',
+    line: !on ? 'Off' : { ok: 'Ready', off: 'Not running', wait: 'Starting', blocked: 'Chrome is blocking it', safari: 'Does not work in Safari', old: 'The hub needs an update' }[s] || 'On' };
 }
 
 /* everything glass.js may use */
@@ -1030,7 +1032,7 @@ const lookApi = {
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
   widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
-  aiOn, aiSet, aiAsk, aiHear, aiReady, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI
+  aiOn, aiSet, aiAsk, aiLearn, aiHear, aiReady, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI
 };
 
 /* expose a tiny API for debugging from the console */

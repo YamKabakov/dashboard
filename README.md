@@ -27,7 +27,8 @@ With it on, everything typed or said on the computer's Home goes to the AI. Only
 - Local or Claude: the pill beside the box on Home picks who answers, and with Claude the blob grows into Claude's star (`Star` in `glass.js`). What was said floats at the left of the blob, drafts and the things an answer is about at its right (`work` and `floats`), each time in a slightly different place. With Local, the question and the app's data go to `127.0.0.1` only, so they never leave the computer. With Claude, the hub passes them to Claude Code on the same Mac, signed in with your own Claude plan, and they go to Anthropic. The switch shows once the hub knows Claude (`hub/claude.mjs`)
 - Claude can also change projects, the gym and a few settings (`line2` in `glass.js`), never sign-ins, sync or backups
 - The AI only suggests. `line` checks each change and drops what doesn't fit. Adding things, or one small change, happens at once with Undo. Deletes, several changes and moving a whole repeating event ask first
-- When the hub isn't open the question waits up to 12 hours and is asked again by itself
+- When the hub isn't running the question waits up to 12 hours and is asked again by itself
+- "Open YouTube" or "open my resume" opens it on the Mac right away. "Remember that ..." or "when I say X I mean Y" is a draft like any other change, and what it remembers is listed in Settings, AI on this Mac, with a button to forget it
 - `hub/stand-in.mjs` is a made-up hub for tests, `hub/check.mjs` checks a real one
 
 ## The files
