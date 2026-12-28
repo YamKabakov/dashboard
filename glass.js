@@ -398,7 +398,7 @@ function talk(raw, go) {
 }
 
 /* ---------- a list of changes, from a sentence above or from the AI on this Mac. Each line is checked here first, and what doesn't fit is dropped.
-   Adding things, or one small change, happens right away with Undo. A delete, several changes or a whole repeating event ask first ---------- */
+   Adding a to-do or an event, or one small change, happens right away with Undo. An idea, a delete, several changes or a whole repeating event ask first ---------- */
 const okDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && A.ymd(A.parseDay(s)) === s && Math.abs(dN(s)) < 1100, okTime = s => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s), txt = (s, n = 300) => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '', many = (n, w) => n === 1 ? 'one ' + w : n + ' ' + w + 's';
 /* where something is found again by its id when its line is carried out */
 const thing = id => { id = String(id || ''); const D = data(), t = D.todo().find(x => x.id === id); if (t) return ['t', t]; const i = D.ideas.find(x => x.id === id); if (i) return ['i', i]; const e = /@-?\d+$/.test(id) && evFind(id); return e ? ['e', e] : null; };
@@ -408,7 +408,7 @@ function line(o) {
   const mine = (id, f) => () => { const q = thing(id); if (!q) return null; const r = f(q[1]) || [q[0], id], b = commit(); return b && { un: () => goBack(b), ref: r }; }, prj = d => o.project ? d.pj.find(p => p.id === o.project) || d.pj.find(p => p.n.toLowerCase() === String(o.project).toLowerCase()) || null : null;
   const day = okDay(o.date) ? dN(o.date) : null, time = okTime(o.time) ? A.hm2m(o.time) : null, when = (d, s) => [d === null ? '' : dayName(d), s === null || s === undefined ? '' : T12(s)].filter(Boolean).join(', ');
   if (o.op === 'add_todo' || o.op === 'add_idea') { const t = cap(txt(o.text)), td = o.op === 'add_todo', due = day ?? (time !== null ? 0 : null); if (!t) return null;
-    return { k: 'add', n: t, w: td ? when(due, time) || 'To-do' : 'Idea', m: td ? 'Added' + (due === null ? '' : ' for ' + low(due)) : 'Saved to ideas', run: () => { const d = data(), x = td ? addTask(d, t, prj(d), { due, time: time ?? undefined }) : addIdea(d, t, prj(d)); if (o.notes) x.no = String(o.notes).slice(0, 2000); const b = commit(); return b && { un: () => goBack(b), ref: [td ? 't' : 'i', x.id] }; } }; }
+    return { k: 'add', big: !td, n: t, w: td ? when(due, time) || 'To-do' : 'Idea', m: td ? 'Added' + (due === null ? '' : ' for ' + low(due)) : 'Saved to ideas', run: () => { const d = data(), x = td ? addTask(d, t, prj(d), { due, time: time ?? undefined }) : addIdea(d, t, prj(d)); if (o.notes) x.no = String(o.notes).slice(0, 2000); const b = commit(); return b && { un: () => goBack(b), ref: [td ? 't' : 'i', x.id] }; } }; }
   if (o.op === 'add_event') { const t = cap(txt(o.title)); if (!t || day === null) return null; const s = okTime(o.start) ? A.hm2m(o.start) : null, z = okTime(o.end) ? A.hm2m(o.end) : null, rep = ['daily', 'weekly', 'monthly'].includes(o.repeats) ? o.repeats : '';
     return { k: 'add', n: t, w: when(day, s), m: 'Added for ' + low(day), run: () => { const at = addEvent({ t, d0: day, d1: day, w: txt(o.place), rep, ...(s === null ? { ad: true } : { s0: s, len: Math.max(1, z !== null && z > s ? z - s : Math.min(60, 1439 - s)) }) }); D = null; return { un: () => { const e = evFind(at); if (e) dropEvent(e); }, ref: ['e', at] }; } }; }
   const q = thing(o.id); if (!q) return null; const [k, x] = q, id = k === 'e' ? evKey(x) : x.id, n = x.t; if (k === 'e' && x.ro) return null;
@@ -434,6 +434,7 @@ function carry(L, say) {
 function plan(ops, say = '') {
   const seen = new Set(), L = (Array.isArray(ops) ? ops : []).slice(0, 20).map(line).filter(l => l && !seen.has(l.k + l.n + l.w) && seen.add(l.k + l.n + l.w)); if (!L.length) return null;
   const chg = L.filter(l => l.k !== 'add'), del = L.filter(l => l.k === 'del'); if (!del.length && chg.length < 2 && !L.some(l => l.big)) return carry(L, say);
+  if (L.every(l => l.k === 'add')) return { m: L.length > 1 ? 'Add these?' : 'Save this idea?', say, L: L.map(l => ['k', l]), go: () => carry(L), yes: L.length > 1 ? 'Add' : 'Save' };
   return { m: del.length === L.length ? 'Delete ' + (L.length === 1 ? 'this?' : 'these?') : L.length === 1 ? 'Change this?' : 'Make these changes?', say, L: L.map(l => ['k', l]), go: () => carry(L), yes: del.length === L.length ? 'Delete' : del.length ? 'Change and delete' : 'Change', red: del.length };
 }
 
@@ -1307,7 +1308,7 @@ let shown = ''; const askFirst = () => {
 /* Home's box: does what the sentence says, or answers */
 const answer = r => { if (!r) { S.ans = null; return; } if (r.ask) { S.ans = null; S.ask = r.ask; return; } S.ans = r; if (r.did) { S.ans = { ...r, un: 1 }; say(r.m); return; } if (r.un) { undoable(); sent.m = r.m; S.ans = { ...r }; } if (r.ev) { const e = evFind(r.ev); UN = e && dropLater(e); if (UN) say(r.m); } }, told = (v, said) => {
   S.tq = ''; A.aiQuiet(); const go = S.ans && S.ans.go, w = v.trim().replace(/[\s,.!]+/g, ' ').trim();
-  if (go && /^(?:yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|yes please|please do|yes do it)$/i.test(w)) { const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; } if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don't)$/i.test(w)) return answer(null);
+  if (go && /^(?:yes|yeah|yep|yup|sure|ok|okay|correct|do it|go ahead|add it|save it|please do)(?: (?:please|sure|do it|do that|go ahead|add it|save it|thanks))*$/i.test(w)) { const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; } if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don't)$/i.test(w)) return answer(null);
   const p = S.ans && S.ans.pd; if (p) return answer(p(v)); TH = null; A.aiStop(); WAIT.set('');
   if (!PH && A.aiOn() && !PAGE.test(tidy(v))) return answer(think(v, said)); const r = talk(v, goTo); if (!r || !r.no || PH || !A.stAI().can) return answer(r);
   answer({ ...r, L: [['c', 'Ask the AI on this Mac', () => { A.aiSet(true); return think(v); }]] });
