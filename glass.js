@@ -1396,8 +1396,8 @@ let shown = ''; const askFirst = () => {
 };
 /* Home's box: does what the sentence says, or answers */
 const answer = r => { if (!r) { S.ans = null; return; } if (r.ask) { S.ans = null; S.ask = r.ask; return; } S.ans = r; if (r.did) { S.ans = { ...r, un: 1 }; say(r.m); return; } if (r.un) { undoable(); sent.m = r.m; S.ans = { ...r }; } if (r.ev) { const e = evFind(r.ev); UN = e && dropLater(e); if (UN) say(r.m); } }, told = (v, said) => {
-  S.tq = ''; A.aiQuiet(); const go = S.ans && S.ans.go, w = v.trim().replace(/[\s,.!]+/g, ' ').trim();
-  if (go && /^(?:yes|yeah|yep|yup|sure|ok|okay|correct|do it|go ahead|add it|save it|please do)(?: (?:please|sure|do it|do that|go ahead|add it|save it|thanks))*$/i.test(w)) { const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; } if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don't)$/i.test(w)) return answer(null);
+  S.tq = ''; A.aiQuiet(); const go = S.ans && S.ans.go, w = v.replace(/[\s,.!?-]+/g, ' ').trim(); /* a short "yeah" is sometimes heard as "yahoo" */
+  if (go && /^(?:yes|yeah|yea|yah?|yahoo|yeah hoo|yep|yup|sure|ok|okay|correct|do it|go ahead|add it|save it|please do)(?: (?:please|sure|do it|do that|go ahead|add it|save it|thanks))*$/i.test(w)) { const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; } if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don't)$/i.test(w)) return answer(null);
   const p = S.ans && S.ans.pd; if (p) return answer(p(v)); TH = null; A.aiStop(); WAIT.set('');
   if (!PH && A.aiOn() && !PAGE.test(tidy(v))) return answer(think(v, said)); const r = talk(v, goTo); if (!r || !r.no || PH || !A.stAI().can) return answer(r);
   answer({ ...r, L: [['c', 'Ask the AI on this Mac', () => { A.aiSet(true); return think(v); }]] });
