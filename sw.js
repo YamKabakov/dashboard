@@ -5,7 +5,7 @@
 // and the page switches to it the next time it is safe to reload.
 // The two big icons are left out: only installing the app needs them, and they would be downloaded again with every version.
 // Bump VERSION with every change to any file in CORE.
-const VERSION = 'v85';
+const VERSION = 'v86';
 const CACHE = 'dashboard-' + VERSION;
 const CORE = ['./', 'index.html', 'glass.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png', 'favicon.png'];
 
