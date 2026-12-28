@@ -496,11 +496,11 @@ function snapshotAll() {
 /* who answers on this computer: the AI on this Mac, or Claude through the hub. Offered once the hub says it knows Claude */
 const brain = () => LS.brain === 'claude' ? 'claude' : 'local', hasCl = () => !PH && A.aiOn() && !!A.stAI().claude;
 /* the question on its way (TH), and the last few said, so "and on Friday?" makes sense. One that can't reach the AI waits here and is asked again once it is there */
-let TH = null, TALKS = []; const WAIT = { get: () => { const w = A.store.get('ws-ai-wait', null); return w && Date.now() - w.at < 12 * 36e5 ? w.q : ''; }, set: q => q ? A.store.set('ws-ai-wait', { q, at: Date.now() }) : A.store.set('ws-ai-wait', null) };
+let TH = null, TALKS = []; /* the turns shown above the answer you are looking at */ const turns = n => TALKS.filter(h => h !== n.tk), /* what became of a suggestion, so the next answer knows */ fate = m => { const h = S.ans && S.ans.tk; if (h && S.ans.go) { h.a += ' (' + m + ')'; h.s = [h.s, m].filter(Boolean).join('\n'); } }; const WAIT = { get: () => { const w = A.store.get('ws-ai-wait', null); return w && Date.now() - w.at < 12 * 36e5 ? w.q : ''; }, set: q => q ? A.store.set('ws-ai-wait', { q, at: Date.now() }) : A.store.set('ws-ai-wait', null) };
 function think(v, said, who = brain()) {
   const cl = who === 'claude'; TALKS = TALKS.filter(h => Date.now() - h.at < 36e5).slice(-10); const job = TH = { v }, d = new Date(), H = cl ? TALKS : TALKS.filter(h => Date.now() - h.at < 6e5).slice(-3);
   settleAll(); A.aiAsk({ q: v.slice(0, 2000), now: A.ymd(d) + 'T' + A.m2hm(d.getHours() * 60 + d.getMinutes()), weekday: WD[d.getDay()], tz: Intl.DateTimeFormat().resolvedOptions().timeZone, history: H.map(h => ({ q: h.q, a: cl ? h.a : h.a.slice(0, 600) })), ...(cl ? { brain: 'claude', data: snapshotAll() } : { data: snapshot() }) }).then(r => { if (TH !== job) return; TH = null; if (cl && !r.err && r.by !== 'claude') r = { err: 'claude_old' }; if (r.err !== 'stopped') landed(v, r, said, who); }).catch(() => { if (TH === job) { TH = null; landed(v, { err: cl ? 'claude_failed' : 'failed' }, said, who); } });
-  return { ai: 1, m: cl ? 'Claude is thinking' : 'Thinking', say: said ? '\u201c' + v + '\u201d' : '', th: 1 };
+  return { ai: 1, m: cl ? 'Claude is thinking' : 'Thinking', say: '', q: v, th: 1 };
 }
 const cant = (e, m) => ({ m: { blocked: 'Chrome is blocking the AI', safari: 'The AI doesn\u2019t work in Safari', slow: 'That took too long' }[e] || m, say: { blocked: 'Press the icon left of the web address, allow access to apps on this device, and try again.', safari: 'Open the app in Chrome on this Mac to use it.' }[e] || '' });
 /* what went wrong with Claude, and what to do about it */
@@ -514,10 +514,10 @@ function read(v, r, who = 'local') {
     return { ai: 1, ...cant(r.err, 'The AI couldn\u2019t answer that'), L: [...(r.err === 'safari' ? [] : [again]), ...add] };
   }
   WAIT.set(''); const text = typeof r.say === 'string' ? r.say.trim().slice(0, cl ? 6000 : 1200) : '', refs = (Array.isArray(r.refs) ? r.refs : []).slice(0, 12).map(id => { const q = thing(id); return q ? [q[0], q[0] === 'e' ? evKey(q[1]) : q[1].id] : data().pj.some(p => p.id === id) ? ['p', id] : null; }).filter(Boolean), p = plan(r.do, text);
-  TALKS.push({ at: Date.now(), q: v, a: [text, p ? (p.go ? 'Suggested: ' + p.L.map(q => q[1].n + ', ' + q[1].w).join('; ') : p.m) : ''].filter(Boolean).join(' ').slice(0, 3000) });
-  if (p) return { ...p, ai: 1 }; return text ? { ai: 1, m: '', say: text, L: refs } : { ai: 1, m: 'I couldn\u2019t work that out', L: add };
+  const tk = { at: Date.now(), q: v, s: text || (p ? p.go ? p.L.map(q => q[1].n + ', ' + q[1].w).join('\n') : p.m : 'I couldn\u2019t work that out'), a: [text, p ? (p.go ? 'Suggested: ' + p.L.map(q => q[1].n + ', ' + q[1].w).join('; ') : p.m) : ''].filter(Boolean).join(' ').slice(0, 3000) }; TALKS.push(tk);
+  if (p) return { ...p, ai: 1, tk }; return text ? { ai: 1, m: '', say: text, L: refs, tk } : { ai: 1, m: 'I couldn\u2019t work that out', L: add, tk };
 }
-const landed = (v, r, said, who) => { const x = read(v, r, who); show(x); if (said && !r.err) speak(x); };
+const landed = (v, r, said, who) => { const x = { ...read(v, r, who), q: v }; show(x); if (said && !r.err) speak(x); };
 function show(x) { answer(x); k = 1; if (S.v !== 'home' && S.ans) S.ans.nu = true; /* kept until Home is opened */ if (S.v !== 'home' && !x.did && !x.hold) say('Your answer is on Home', false); if (held || app.querySelector('.ghost')) later = true; else render(); }
 /* a recording from the computer's Home: the hub writes down what was said, and that goes the same way as typing. It only becomes an idea when the AI can't be reached and you press that */
 function heard(blob, save) {
@@ -727,7 +727,7 @@ const ansRow = (D, [q, id], i) => {
   const x = D.ideas.find(y => y.id === id); return x ? btn('op', 'i:' + id, `${ic(x.v ? 'mic' : 'idea', 17)}<span class="gr nm">${esc(x.t)}</span>${x.p ? `<span class="mu">${esc(x.p.n)}</span>` : ''}`, 'row li') : '';
 };
 /* what an answer says below its first line, and the two buttons of one that asks first */
-const ansSay = n => n.say ? `<p class="aia${n.m ? '' : ' big'}">${esc(n.say)}</p>` : '', ansYes = n => n.go ? `<div class="two">${btn('hush', '', 'Not now', 'go1 alt')}${btn('aiyes', '', n.yes, 'go1' + (n.red ? ' red' : ''))}</div>` : '';
+const ansSay = n => n.say ? `<p class="aia${n.m ? '' : ' big'}">${esc(n.say)}</p>` : '', ansYes = n => n.go ? `<div class="two">${btn('aino', '', 'Not now', 'go1 alt')}${btn('aiyes', '', n.yes, 'go1' + (n.red ? ' red' : ''))}</div>` : '';
 /* Home's quiet middle: what is next, and a workout that is still going */
 /* a running workout, one press away from every page but the gym, which has its own button */
 const goBackW = () => { const w = live(); return w ? btn('sh', 'wo', `<i></i><b>${esc(w.name || 'Workout')}</b><span class="clk">${clockT((Date.now() - w.start) / 1000)}</span>${ic('next', 16)}`, 'wgo glass', 'Back to your workout') : ''; };
@@ -771,40 +771,55 @@ const Phone = {
   gy: phoneGym, set: phoneSet
 };
 
-/* ---------- the blob: one drop of colored glass: a soft shape made of round lobes, light bending through it, bright edges. Call: (time, light time, -, what Feel says, excitement) */
+/* ---------- the blob: one drop of colored glass: a soft shape made of round lobes, light bending through it, bright edges. Call: (time, light time, what Star says, what Feel says, excitement) */
 let ORBN = 0; /* 0 day, 1 night */
 /* the canvas is this much wider than the blob's own square, so a hard pull never meets its edge */
 const ROOM = 1.35;
 function Orb(cv) {
   const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false }); if (!g) return () => { cv.style.background = `radial-gradient(circle closest-side,#fff,#ffb59c 34%,#f4694a 78%,transparent) center/${100 / ROOM}% ${100 / ROOM}% no-repeat`; };
-  const V = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', F = `precision highp float;uniform vec2 R;uniform float t,l,k,n;uniform vec3 m;uniform vec4 v,w4;uniform vec2 b;
+  const V = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', F = `precision highp float;uniform vec2 R;uniform float t,l,k,n;uniform vec3 m;uniform vec4 v,w4;uniform vec2 b,tl;uniform vec4 sg[12];uniform float sr[12];uniform float G;
 float sm(float a,float b,float h){float q=max(h-abs(a-b),0.)/h;return min(a,b)-q*q*h*.25;}
 vec3 c[5];float r[5];
 float map(vec3 p){p.xy-=b;float vl=length(v.xy);if(vl>.001){vec2 q=v.xy/vl;float a=dot(p.xy,q);p.xy+=q*a*(1./(1.+vl)-1.)+(p.xy-q*a)*vl*.55;}float pz=1.+max(v.z,0.)*.28;p.xy*=1.-v.z*.07;p.z*=pz;
 float d=length(p-c[0])-r[0];for(int i=1;i<4;i++)d=sm(d,length(p-c[i])-r[i],.62);if(m.z>.01)d=sm(d,length(p-c[4])-r[4],.6);
+if(G>.004){vec3 q=p;float cy=cos(tl.y),sy=sin(tl.y),cx=cos(tl.x),sx=sin(tl.x);q.xz=mat2(cy,sy,-sy,cy)*q.xz;q.yz=mat2(cx,sx,-sx,cx)*q.yz;float e=9.;for(int i=0;i<12;i++){vec2 A=sg[i].xy,D=sg[i].zw-A;float h=clamp(dot(q.xy-A,D)/max(dot(D,D),1e-5),0.,1.);e=sm(e,length(q-vec3(A+D*h,0.))-sr[i]*mix(1.28,1.,min(1.,h*1.6)),.10);}d=sm(d,e,.16+G*(1.-G));}
 if(w4.x>.002){float h=length(p-vec3(w4.zw,.7));d+=w4.x*.045*sin(h*9.-w4.y)*exp(-h*.9);}return d/pz;}
 vec3 nor(vec3 p){vec2 e=vec2(.012,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
 float box(vec3 d,vec3 a,float w,float s){return smoothstep(w-s,w+s,dot(d,normalize(a)));}
 vec3 ink(vec3 q){float a=.5+.5*sin(q.x*1.9+q.y*1.3+l*.55+1.5*sin(q.z*1.4+l*.3)),b=.5+.5*sin(q.y*2.1-q.z*1.5-l*.42+1.4*sin(q.x*1.6-l*.27));
 vec3 A=mix(vec3(1.,.50,.38),vec3(1.,.76,.62),a);A=mix(A,vec3(.98,.55,.62),b*b*.6);A=mix(A,vec3(.66,.66,.98),smoothstep(.45,1.,a*b*1.35)*.75);return A;}
 void main(){vec2 u=(2.*gl_FragCoord.xy-R)/R.y*${(1.42 * ROOM).toFixed(4)};vec2 w=u-m.xy;u-=w*m.z*.04*exp(-dot(w,w)*2.2);c[4]=vec3(m.xy,.25);r[4]=.12+.24*min(m.z,1.);
-c[0]=vec3(0.);r[0]=.80+.02*sin(t*.5);
-for(int i=1;i<4;i++){float f=float(i),a=f*2.094+t*.17+.38*sin(t*.23+f*1.9);c[i]=vec3(cos(a),sin(a),.35*sin(t*.31+f*2.))*(.52+.07*sin(t*.37+f*1.7)+.10*k);r[i]=.53+.05*sin(t*.43+f*2.4);}
+float Z=mix(1.,.13,G);c[0]=vec3(0.);r[0]=(.80+.02*sin(t*.5))*Z;
+for(int i=1;i<4;i++){float f=float(i),a=f*2.094+t*.17+.38*sin(t*.23+f*1.9);c[i]=vec3(cos(a),sin(a),.35*sin(t*.31+f*2.))*(.52+.07*sin(t*.37+f*1.7)+.10*k);c[i]*=Z;r[i]=(.53+.05*sin(t*.43+f*2.4))*Z;}
 vec3 o=vec3(u*.80,3.2),d=normalize(vec3(u*.055,-1.));float s=0.,h=1.,q=9.;for(int i=0;i<52;i++){h=map(o+d*s);q=min(q,h);if(h<.002){q=0.;break;}if(s>5.)break;s+=h*.8;}
 float px=${(2.6 * ROOM).toFixed(4)}/R.y;float cov=1.-smoothstep(.002,.002+px*2.,q);if(cov<=0.){gl_FragColor=vec4(0.);return;}
 vec3 p=o+d*s,N=nor(p);float nv=clamp(-dot(N,d),0.,1.),fr=pow(1.-nv,3.);
-vec3 e=refract(d,N,.74);float th=1.75*pow(nv,.85);
-vec3 C=vec3(0.);for(int i=0;i<5;i++)C+=ink(p+e*th*(float(i)+.5)/5.);C/=5.;
+vec3 e=refract(d,N,.74);float th=1.75*pow(nv,.85)*mix(1.,.5,G);
+vec3 C=vec3(0.);for(int i=0;i<5;i++)C+=ink(p+e*th*(float(i)+.5)/5.);C/=5.;C=mix(C,mix(vec3(.93,.47,.33),vec3(1.,.70,.55),.5+.5*sin(p.x*2.2-p.y*1.7+l*.5)),G*.55);
 float ed=1.-nv;
-vec3 T1=C;C=mix(mix(vec3(1.),T1,mix(.62,1.,n)),T1*vec3(1.02,.94,.93),smoothstep(.1,.95,ed));
+vec3 T1=C;C=mix(mix(vec3(1.),T1,mix(mix(.62,.95,G),1.,n)),T1*vec3(1.02,.94,.93),smoothstep(.1,.95,ed));
 vec2 g1=p.xy-vec2(.10*sin(l*.5),-.16+.08*cos(l*.4));float core=exp(-dot(g1-m.xy*.55*m.z,g1-m.xy*.55*m.z)*2.6);C=mix(C,vec3(1.,.55,.40),core*.62);C+=vec3(1.,.78,.6)*core*.10;
 vec3 M=normalize(p+e*th*.8);C+=vec3(1.,.86,.74)*pow(clamp(dot(normalize(vec3(M.xy,.2)),normalize(vec3(.45,-.85,.1))),0.,1.),5.)*smoothstep(.25,.8,ed)*.38;
 vec3 L=reflect(d,N);float hi=box(L,vec3(-.42+b.x*2.6,.86+b.y*1.6,.42),.90,.085)*.62*smoothstep(-.1,.9,N.y)+box(L,vec3(.72,-.66,.28),.95,.05)*.22;
 C=mix(C,mix(vec3(1.),vec3(.98,.84,.82),n),fr*.62);C+=hi+k*.08;
-float al=mix(mix(.62,.80,n),.97,smoothstep(.05,.9,ed));al=clamp(max(al,core*.86)+hi*.5,0.,1.)*cov;gl_FragColor=vec4(clamp(C,0.,1.)*al,al);}`;
+float al=mix(mix(mix(.62,.86,G),mix(.80,.9,G),n),.97,smoothstep(.05,.9,ed));al=clamp(max(al,core*.86)+hi*.5,0.,1.)*cov;gl_FragColor=vec4(clamp(C,0.,1.)*al,al);}`;
   const sh = (T, s) => { const x = g.createShader(T); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(x)); return x; }, pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, V)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, F)); g.linkProgram(pr); g.useProgram(pr);
-  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(pr, 0, 'p'); const loc = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0); const U = {}; ['R','t','l','k','n','m','v','w4','b'].forEach(q => { U[q] = g.getUniformLocation(pr, q); });
-  return (t, lt, px, f, k) => { const W = cv.width; g.viewport(0, 0, W, W); g.uniform2f(U.R, W, W); g.uniform1f(U.t, t); g.uniform1f(U.l, lt * 2.4); g.uniform1f(U.k, k); g.uniform1f(U.n, ORBN); g.uniform3f(U.m, f.x, f.y, f.lobe); g.uniform4f(U.v, f.sx, f.sy, f.press, 0); g.uniform4f(U.w4, f.amp, f.ph, f.hx, f.hy); g.uniform2f(U.b, f.bx, f.by); g.drawArrays(g.TRIANGLES, 0, 3); };
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(pr, 0, 'p'); const loc = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0); const U = {}; ['R','t','l','k','n','m','v','w4','b','tl','sg','sr','G'].forEach(q => { U[q] = g.getUniformLocation(pr, q); });
+  return (t, lt, x, f, k) => { const W = cv.width; g.viewport(0, 0, W, W); g.uniform2f(U.R, W, W); g.uniform1f(U.t, t); g.uniform1f(U.l, lt * 2.4); g.uniform1f(U.k, k); g.uniform1f(U.n, ORBN); g.uniform3f(U.m, f.x, f.y, f.lobe * (1 - .85 * x.G)); g.uniform1f(U.G, x.G); g.uniform2f(U.tl, x.rx - f.by * 3 * x.G, x.ry + f.bx * 4 * x.G); g.uniform4fv(U.sg, x.seg); g.uniform1fv(U.sr, x.r); g.uniform4f(U.v, f.sx, f.sy, f.press, 0); g.uniform4f(U.w4, f.amp, f.ph, f.hx, f.hy); g.uniform2f(U.b, f.bx, f.by); g.drawArrays(g.TRIANGLES, 0, 3); };
+}
+
+/* Claude's star: twelve arms that grow out of the blob one after the other while the ball in the middle shrinks, and melt back into it. Angle, length and thickness are measured from Claude's own logo.
+   on: is Claude answering, k: excitement (a ripple runs around the arms) */
+const RAYS = [[10, 1.07, .092], [50, 1.11, .12], [80, 1.07, .1], [114, 1.17, .12], [144.5, 1.09, .11], [176, 1.05, .081], [212, 1, .094], [235, 1.02, .087], [267, 1.025, .09], [301, 1.02, .1], [324, 1.07, .078], [349, 1.08, .096]].map(([a, l, w]) => [a * Math.PI / 180, l, w]);
+function Star() {
+  const a = Array(12).fill(0), v = Array(12).fill(0), s = { G: 0, rx: 0, ry: 0, seg: new Float32Array(48), r: new Float32Array(12).fill(.02) }; let g = 0, vg = 0, y = 0, vy = 0, was = 0, age = 9, spin = 0;
+  return { s, busy: on => on !== was || age < 2.2, step(dt, on, t, k, calm) {
+    if (on !== was) { was = on; age = 0; y = on ? -1.25 : .5; vy = 0; } age += dt; if (calm) { g = on; a.fill(on); y = vg = vy = 0; }
+    else for (let n = Math.max(1, Math.ceil(dt / .012)), d = dt / n; n--;) { vg += ((on - g) * (on ? 46 : 60) - vg * (on ? 12 : 14)) * d; g += vg * d; vy += (-y * 22 - vy * 6.5) * d; y += vy * d; for (let i = 0; i < 12; i++) { const to = on && age > .06 + i * 5 % 12 * .016 ? 1 : 0; v[i] += ((to - a[i]) * 95 - v[i] * (on ? 10.5 : 17)) * d; a[i] += v[i] * d; } }
+    s.G = Math.max(0, Math.min(1, g)); if (!on && s.G < .004 && age > 1) return s; const u = Math.min(1, k), m = calm ? 0 : 1, PI2 = 2 * Math.PI; if (on && u > .3 && m) spin += dt * u * .9; else spin += (Math.round(spin / PI2) * PI2 - spin) * (1 - Math.exp(-dt * 2.6));
+    s.rx = m * .16 * Math.sin(t * .74); s.ry = m * .26 * Math.sin(t * .58 + 1) + y;
+    RAYS.forEach(([q, l, w], i) => { const h = Math.max(0, a[i]), L = l * h * (1 + m * (.03 * Math.sin(t * 2.2 + i * 2.4) + u * .13 * Math.sin(t * 3 - i * 1.05))), A = q + spin + m * .05 * Math.sin(t * .8); s.seg[i * 4 + 2] = Math.cos(A) * L; s.seg[i * 4 + 3] = Math.sin(A) * L; s.r[i] = w * Math.min(1.1, .35 + .65 * h); });
+    return s; } };
 }
 
 /* how the blob feels things: springs, so it reaches for the finger, stretches when it is pulled or flung, dents when pressed, sends a wave through itself when tapped, and settles with a small wobble.
@@ -886,7 +901,7 @@ const twirl = (x, by) => { const w = ez5(x / .8), go = (P, s) => P.map(([X, Y, ,
 function opening() {
   try { if (still.matches || LS.boot === 0 || sessionStorage.getItem('dash-boot')) return null; sessionStorage.setItem('dash-boot', '1'); } catch (_) { return null; }
   const cv = el('canvas', 'orb logo'), BIG = 1.4, END = 3.5, D = G0.w * BIG; cv.width = cv.height = Math.round(Math.min(1000, D * Z * Math.min(2, devicePixelRatio || 1))); const draw0 = Glass(cv); if (!draw0) return null; cv.style.width = cv.style.height = D + 'px'; orb.after(cv); root.classList.add('boot');
-  const cl = v => clamp(v, 0, 1), out = v => 1 - Math.pow(1 - cl(v), 4), spring = (x, a, w) => x <= 0 ? 0 : 1 - Math.exp(-a * x) * (Math.cos(w * x) + a / w * Math.sin(w * x)), at = (T, a, b) => (T - a) / (b - a), home = S.v === 'home', ui = PH ? home ? [['.hd1', -14], ['.tpa>.cog', -14], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.ask', 22], ['.tabs', 30], ['.plus', 30]] : [['.pg', 18], ['.tabs', 30], ['.plus', 30]] : home ? [['.caps', -18], ['.when', -18], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.app .ask', 26]] : [['.top', -18], ['.stage', 18]];
+  const cl = v => clamp(v, 0, 1), out = v => 1 - Math.pow(1 - cl(v), 4), spring = (x, a, w) => x <= 0 ? 0 : 1 - Math.exp(-a * x) * (Math.cos(w * x) + a / w * Math.sin(w * x)), at = (T, a, b) => (T - a) / (b - a), home = S.v === 'home', ui = PH ? home ? [['.hd1', -14], ['.tpa>.cog', -14], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.ask', 22], ['.tabs', 30], ['.plus', 30]] : [['.pg', 18], ['.tabs', 30], ['.plus', 30]] : home ? [['.caps', -18], ['.when', -18], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.app .ask', 26], ['.app .who', 26]] : [['.top', -18], ['.stage', 18]];
   /* index.html already shows the logo as a picture of its first moment (T .62), growing in: wait for that to end, then go on from it */
   const pic = document.getElementById('logo'), T0 = pic ? .62 : 0; let T = T0, sl = 0, skipped = 0, first = 1, wait = !!pic;
   const B = { skip() { if (T < END - .32) { T = END - .3; skipped = 1; } }, step(d) {
@@ -895,7 +910,7 @@ function opening() {
     cv.style.transform = `translate(${cx - D / 2}px,${cy - D / 2}px) scale(${z})`; cv.style.opacity = wait ? 0 : over < 1 ? cl(T / .3) : 0; t = 16 + T * .6; lt = 1.1 + T * .3;
     const m = ez5(at(x, .9, 2.2)), by = lp(TULIP.bp, 0, ez5(x / 1.2)), br = .010 * Math.sin(cl(at(T, .45, 1)) * Math.PI);
     if (over < 1) draw0({ s: .361 / BIG, night: ORBN, t, l: lt * 2.4, by, g: TULIP.g + br + (1 - TULIP.g) * spring(x - 1.15, 4.6, 5.4), m: lp(TULIP.m, 1, m), mt: lp(TULIP.mt, 1, m), P: lp(.0125, .0564, m), ...twirl(x, by), jn: Math.max(.0001, .40 * ez5((x - .9) / .5)), rm: x > 1.95 ? 0 : 1 });
-    R0 = { x: cx - w / 2, y: cy - w / 2, w }; size(home || f < .5); orb.style.opacity = over; place(); if (over > 0 || first) blob(t, lt, 0, FL.step(d || .001, 0, 0, 0, 0, 0), 0);
+    R0 = { x: cx - w / 2, y: cy - w / 2, w }; size(home || f < .5); orb.style.opacity = over; place(); if (over > 0 || first) blob(t, lt, ST.s, FL.step(d || .001, 0, 0, 0, 0, 0), 0);
     ui.forEach(([q, l], i) => { const e = Q(q), u = skipped ? over : out(at(x, 1.65 + i * .06, 2.35 + i * .06)); if (e) { e.style.transition = 'none'; e.style.opacity = u; e.style.translate = `0 ${(1 - u) * l}px`; } });
     first = 0; if (T >= END) { if (pic) pic.remove(); keepOpen(); ui.forEach(([q]) => { const e = Q(q); if (e) e.style.transition = e.style.opacity = e.style.translate = ''; }); cv.remove(); draw0.end(); orb.style.opacity = ''; root.classList.remove('boot'); BOOT = null; gx = null; if (later) soon(); }
   } }; return B;
@@ -1138,7 +1153,8 @@ const CSS = String.raw`.lm{--food:#ee6a4d;--out:#9478ea;--gas:#2aa596;--apps:#4f
 .lm .cog{position:relative;width:42px;height:42px;border-radius:21px!important;display:grid!important;place-items:center;padding:0!important;color:var(--ink);opacity:1}.cog.wn::after,.caps button>i{content:'';position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--late)}
 .lm:not(.ph) .grt{font-size:36px;line-height:44px}.lm:not(.ph) .nxt{top:auto;bottom:140px}.lm:not(.ph) .wgo{top:auto;bottom:212px;pointer-events:auto}.lm:not(.ph) .ghost .nxt{top:auto;bottom:112px}.lm:not(.ph) .ghost .wgo{bottom:184px}.lm:not(.ph) .ask{bottom:46px}.lm:not(.ph) .ghost .ask{bottom:18px}
 .aia{margin:0;font-size:16px;line-height:1.5;color:var(--mut);white-space:pre-line;overflow-wrap:anywhere;padding:0 50px 8px 0;flex:0 1 auto;min-height:0;overflow-y:auto}.aia.big{color:var(--ink);font-size:18px;padding-top:4px}.ph .aia{padding:0 8px;text-align:center}.ans .two,.an .two{display:flex;gap:10px;padding:10px 0 4px;flex:none}.ans .two{justify-content:flex-end}.lm.gl .ans .two .go1{flex:none;width:auto!important;min-width:112px;margin:0;height:40px!important;border-radius:20px;padding:0 20px;font-size:15px;font-weight:400;box-shadow:none}.lm .an .two .go1{flex:1;margin:0;height:46px;font-size:16px;font-weight:400}.lm .go1.red{background:rgba(214,64,52,.14);color:#a82318}.lm:not(.light) .go1.red{background:rgba(255,120,104,.2);color:#ffc0b6}.lm .kl{cursor:default}.lm .kl>.mu{max-width:60%;white-space:normal;text-align:right}.ans.th h2{animation:thk 2.4s ease-in-out infinite}@keyframes thk{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.ans.th h2{animation:none}}
-.lm.gl .ans{padding:18px 24px 14px;max-height:calc(100% - 128px - 430px)}.lm.gl .ask .seg{margin:0;padding:3px;border-radius:18px;background:var(--in);box-shadow:none}.lm.gl .ask .seg button{height:30px;line-height:30px;padding:0 13px;border-radius:15px;font-size:14px;font-weight:400;color:var(--mut)}.lm.gl .ask .seg button.on{color:var(--ink)}.lm .mic{color:var(--ink)}.lm .ask.rec .ib{background:none;box-shadow:none}
+.lm.gl .ans{padding:18px 24px 14px;max-height:calc(100% - 128px - 430px)}.lm.gl .who{position:absolute;left:calc(50% + 352px);bottom:46px;width:122px;height:62px;border-radius:31px;display:flex;align-items:center;gap:8px;padding:0 0 0 14px;color:var(--ink);font-size:16px;pointer-events:auto}.lm.gl .ghost .who{bottom:18px}.who i{width:38px;height:38px;flex:none}.who b{font-weight:400}.mini{display:block;width:38px;height:38px}
+.lm.gl .ans.lg{max-height:calc(100% - 128px - 270px)}.ans .cv{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-right:-10px;padding-right:10px}.cv .aia{overflow:visible}.cv .you{width:fit-content;max-width:82%;margin:4px 44px 12px auto;padding:9px 16px;border-radius:20px;background:var(--in);color:var(--ink);font-size:16px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}.cv .it{margin:0 50px 18px 0;color:var(--mut);font-size:16px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}.lm .mic{color:var(--ink)}.lm .ask.rec .ib{background:none;box-shadow:none}
 .lm .pan{top:80px}.lm.hm .pan{right:var(--px);bottom:28px}.lm .pan .pb.yes{background:var(--pri);color:var(--prt)}.lm:not(.ph) .find input,.lm:not(.ph) .add input{height:100%}
 .lm .evs{margin:0;padding:0}.lm .evs>button{flex:1 1 0;min-width:186px;padding:2px 22px 4px;border-left:1px solid var(--line);cursor:pointer}.lm .evs>button:first-child{padding-left:0;border:0}.evs>button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .lm .rw{width:100%;text-align:left;cursor:pointer;border-radius:14px;transition:background .2s}.lm:not(.ph) .rw{margin:0 -8px;padding:5px 8px;width:calc(100% + 16px)}.lm:not(.ph) .rw:hover{background:var(--in)}.lm:not(.ph) .rw.on{background:var(--on)}
@@ -1261,7 +1277,7 @@ let G0 = { x: 420, y: 84, w: 600 };
 /* where the opening's logo stands, kept so that index.html can show it there next time before anything has loaded */
 let openT = 0; const keepOpen = () => { clearTimeout(openT); openT = setTimeout(() => { if (KB || S.ans || BOOT || document.hidden) return keepOpen(); const o = { w: innerWidth, h: PH ? screen.height : innerHeight, x: (G0.x + G0.w / 2) * Z, y: (G0.y + G0.w / 2) * Z, d: G0.w * 1.4 * Z, H: host.clientHeight, s: SAT * Z, on: LS.boot !== 0 }; if (JSON.stringify(o) !== JSON.stringify(A.store.get('ws-open', null))) A.store.set('ws-open', o); }, 1500); };
 function geo() {
-  if (!PH) { const a = S.ans && S.v === 'home', w = a ? Math.min(320, H - 300) : Math.min(560, H - 340); G0 = { x: (W - w) / 2, y: a ? 92 : 128 + Math.max(0, (H - 340 - w) / 2), w }; root.style.setProperty('--gt', Math.round(G0.y - 40) + 'px'); return; }
+  if (!PH) { const a = S.ans && S.v === 'home', lg = a && S.ans.ai && turns(S.ans).length, w = lg ? 190 : a ? Math.min(320, H - 300) : Math.min(560, H - 340); G0 = { x: (W - w) / 2, y: lg ? 84 : a ? 92 : 128 + Math.max(0, (H - 340 - w) / 2), w }; root.style.setProperty('--gt', Math.round(G0.y - 40) + 'px'); return; }
   const a = S.ans && S.v === 'home', top0 = TT + (a || KB ? 64 : 106), bot = KB ? KB + 126 : BB + 160, av = H - bot - top0, w = a ? clamp(av * .3, 70, 170) : clamp(av - (KB ? 20 : 160), 110, 320), y = top0 + (a ? -8 : KB ? Math.max(0, (av - w) / 2) : Math.max(0, (av - w - 130) * .6));
   G0 = { x: X0 + (390 - w) / 2, y, w }; const s = root.style; s.setProperty('--gt', Math.round(y - 36) + 'px'); s.setProperty('--nt', Math.round(y + w + 10) + 'px'); s.setProperty('--kb', KB + 'px'); s.setProperty('--sb', (KB ? KB + 2 : BB + 8) + 'px'); s.setProperty('--ab', (KB ? KB + 10 : BB + 102) + 'px');
   const o = Q('.obt'); o.style.transform = S.v === 'home' ? `translate(${Math.round(195 - w * .375)}px,${Math.round(y + w * .125)}px)` : ''; o.style.width = o.style.height = S.v === 'home' ? Math.round(w * .75) + 'px' : ''; root.classList.toggle('kbd', KB > 0);
@@ -1305,8 +1321,8 @@ const deep = () => S.v === 'gy' && S.path.length;
 /* ---------- drawing ---------- */
 /* the computer's Home: what is next, the last answer, and the box to type in */
 function home(D) {
-  const n = S.ans, rec = A.recording(), ai = A.aiOn();
-  return `${n ? `<section class="ans card${n.th ? ' th' : ''}" role="status">${btn('hush', '', ic('x', 16), 'ib', n.th ? 'Stop' : 'Close')}${n.m ? `<h2>${esc(n.m)}</h2>` : ''}${ansSay(n)}${n.L && n.L.length ? `<div class="scr">${n.L.map((q, i) => ansRow(D, q, i)).join('')}</div>` : ''}${ansYes(n)}</section>` : hello() + nextUp()}${rec ? `<div class="ask rec"><span class="gr">${ai ? 'Listening' : 'Recording an idea'}</span>${btn('nomic', '', ic('trash', 18), 'ib', 'Throw it away')}${btn('mic', '', ic('stop', 18), 'ib', ai ? 'Stop and send' : 'Stop and save')}</div>` : `<div class="ask"><input data-i="ask" value="${esc(S.tq)}" placeholder="Ask or add anything" aria-label="Ask or add anything" autocomplete="off">${hasCl() ? seg('seto', [['brain.local', 'Local'], ['brain.claude', 'Claude']], 'brain.' + brain()) : ''}${btn('mic', '', ic('mic', 22), 'mic', ai ? 'Talk to the AI' : 'Record an idea')}</div>`}`;
+  const n = S.ans, rec = A.recording(), ai = A.aiOn(), cl = hasCl() && brain() === 'claude';
+  return `${n ? `<section class="ans card${n.th ? ' th' : ''}${n.ai && turns(n).length ? ' lg' : ''}" role="status">${btn('hush', '', ic('x', 16), 'ib', n.th ? 'Stop' : 'Close')}${n.ai ? `<div class="cv">${turns(n).map(h => `<p class="you">${esc(h.q)}</p><p class="it">${esc(h.s)}</p>`).join('')}${n.q ? `<p class="you now">${esc(n.q)}</p>` : ''}` : ''}${n.m ? `<h2>${esc(n.m)}</h2>` : ''}${ansSay(n)}${n.L && n.L.length ? `<div class="scr">${n.L.map((q, i) => ansRow(D, q, i)).join('')}</div>` : ''}${n.ai ? '</div>' : ''}${ansYes(n)}</section>` : hello() + nextUp()}${rec ? `<div class="ask rec"><span class="gr">${ai ? 'Listening' : 'Recording an idea'}</span>${btn('nomic', '', ic('trash', 18), 'ib', 'Throw it away')}${btn('mic', '', ic('stop', 18), 'ib', ai ? 'Stop and send' : 'Stop and save')}</div>` : `<div class="ask"><input data-i="ask" value="${esc(S.tq)}" placeholder="${cl ? 'Ask Claude anything' : 'Ask or add anything'}" aria-label="Ask or add anything" autocomplete="off">${btn('mic', '', ic('mic', 22), 'mic', ai ? 'Talk to the AI' : 'Record an idea')}</div>`}${hasCl() ? btn('who', '', `<i></i><b>${cl ? 'Claude' : 'Local'}</b>`, 'who glass', cl ? 'Claude answers. Switch to the local AI' : 'The local AI answers. Switch to Claude') : ''}`;
 }
 const draw = D => {
   CK = [S.v, S.path.length ? 'l' : ''].join('') + ':'; CN = 0; const [t, l, r, b] = S.v === 'home' ? ['', '', '', home(D)] : Page[S.v](S, D);
@@ -1383,9 +1399,15 @@ const render = () => {
   const seen0 = still.matches ? null : look1(state0);
   flushEvent(); const back0 = commit(); if (sent) { if (back0) { const b = back0; UN = () => goBack(b); if (sent.m) say(sent.m); } sent = null; } later = false;
   if (S.op && !(S.op[0] === 'e' ? evFind(S.op.slice(2)) : item())) S.op = S.ex = ''; let D = data(); if (S.pj && !proj()) S.pj = ''; if (S.v === 'li' && !S.pj && D.pj[0]) S.pj = D.pj[0].id; curve.n = OLN = 0;
-  if (PH) drawPhone(D); else drawDesk(D);
+  if (PH) drawPhone(D); else { drawDesk(D); beside(); }
   drawSheet(D); cleared = false; S.fresh = 0; askFirst(); tp.style.opacity = 0; geo(); bgs.style.transform = `translateX(${-1.6 * IX(S.v)}%)`; root.classList.toggle('hm', S.v === 'home'); const hash = '#' + { home: 'home', td: 'today', cal: 'calendar', gy: 'gym', set: 'settings', li: { pj: 'projects', to: 'todos', id: 'ideas' }[S.tab] }[S.v]; if (location.hash !== hash) history.replaceState(null, '', hash);
   if (seen0) touches(seen0); if (dd) { ddDraw(); ddPlace(); } why = null; state0 = now1();
+};
+/* what the pill and the conversation on the computer's Home need after a redraw: the small blob back in its place, a new name gliding in, and the newest question in view */
+let who0 = '', talk0 = null; const beside = () => {
+  const h = S.v === 'home' && app.querySelector(LV), w = h && h.querySelector('.who'), c = h && h.querySelector('.cv'), n = S.ans;
+  if (w) { w.querySelector('i').append(wob); const b = brain(); if (who0 && who0 !== b && !still.matches) move(w.querySelector('b'), [{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], 420); who0 = b; }
+  if (!c) { talk0 = null; return; } const q = c.querySelector('.now'); c.scrollTop = talk0 && talk0.n === n ? talk0.y : q ? q.offsetTop - 6 : c.scrollHeight; talk0 = { n, y: c.scrollTop }; c.onscroll = () => { if (talk0) talk0.y = c.scrollTop; };
 };
 let pgH = '', bkH = '';
 function drawPhone(D) {
@@ -1454,9 +1476,11 @@ let shown = ''; const askFirst = () => {
   dlg.innerHTML = `<div class="scrim" ${A1('no')}></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dq" aria-describedby="dw"><h2 id="dq">Are you sure?</h2><p id="dw">${m}</p><div class="bs${many ? ' three' : ''}">${btn('no', '', 'Cancel', 'pb')}${many ? btn('yes', 'one', 'This day', 'pb red') + btn('yes', '', 'Every day', 'pb red') : btn('yes', '', q === 'd' ? 'Discard' : 'mg'.includes(q) ? 'Disconnect' : q === 'b' ? 'Go back' : 'Delete', 'pb red')}</div></div>`; dlg.querySelector('.bs button').focus({ preventScroll: true });
 };
 /* Home's box: does what the sentence says, or answers */
+/* you turned a suggestion down: only that goes, the conversation stays */
+const notNow = () => { fate('Not done'); return !PH && S.ans && S.ans.ai && TALKS.length ? { ai: 1, m: '', say: 'Okay, I left everything as it was.' } : null; };
 const answer = r => { if (!r) { S.ans = null; return; } if (r.ask) { S.ans = null; S.ask = r.ask; return; } S.ans = r; if (r.did) { S.ans = { ...r, un: 1 }; say(r.m); return; } if (r.un) { undoable(); sent.m = r.m; S.ans = { ...r }; } if (r.ev) { const e = evFind(r.ev); UN = e && dropLater(e); if (UN) say(r.m); } }, told = (v, said) => {
   S.tq = ''; A.aiQuiet(); const go = S.ans && S.ans.go, w = v.replace(/[\s,.!?-]+/g, ' ').trim(); /* a short "yeah" is sometimes heard as "yahoo" */
-  if (go && /^(?:yes|yeah|yea|yah?|yahoo|yeah hoo|yep|yup|sure|ok|okay|correct|do it|go ahead|add it|save it|please do)(?: (?:please|sure|do it|do that|go ahead|add it|save it|thanks))*$/i.test(w)) { const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; } if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don't)$/i.test(w)) return answer(null);
+  if (go && /^(?:yes|yeah|yea|yah?|yahoo|yeah hoo|yep|yup|sure|ok|okay|correct|do it|go ahead|add it|save it|please do)(?: (?:please|sure|do it|do that|go ahead|add it|save it|thanks))*$/i.test(w)) { fate('Done'); const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; } if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don't)$/i.test(w)) return answer(notNow());
   const p = S.ans && S.ans.pd; if (p) return answer(p(v)); TH = null; A.aiStop(); WAIT.set('');
   if (!PH && A.aiOn() && !PAGE.test(tidy(v))) return answer(think(v, said)); const r = talk(v, goTo); if (!r || !r.no || PH || !A.stAI().can) return answer(r);
   answer({ ...r, L: [['c', 'Ask the AI on this Mac', () => { A.aiSet(true); return think(v); }]] });
@@ -1509,7 +1533,7 @@ const act = {
     undoable('Deleted'); if (T === 'l') { proj().links.splice(+id, 1); return; } if (T === 't') { const t = d.todo().find(y => y.id === id), L = t.p ? t.p.steps : d.life; L.splice(L.indexOf(t), 1); } else if (T === 'i') d.ideas = d.ideas.filter(y => y.id !== id); else { d.pj = d.pj.filter(y => y.id !== id); d.ideas.forEach(i => { if (i.p && i.p.id === id) i.p = null; }); S.pj = ''; } S.op = S.ex = '';
   },
   undo: () => { if (UN) { const f = UN; UN = null; settleAll(); f(); D = null; EV = new Map(); toast.classList.remove('on'); if (S.ans && S.ans.un) S.ans = null; } }, tick: x => { undoable(); const t = data().todo().find(q => q.id === x); if (t) { t.done = !t.done; t.jt = t.done; } }, play: x => { A.togglePlay(x); setTimeout(soon, 400); },
-  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else if (A.aiOn()) listen(); else A.recStart(); }, nomic: () => A.recCancel(), hush: () => { S.ans = null; TH = null; A.aiStop(); A.aiQuiet(); WAIT.set(''); }, aiyes: () => { const f = S.ans && S.ans.go; if (f) answer({ ...f(), ai: 1 }); }, aion: () => A.aiSet(true), aioff: () => { TH = null; WAIT.set(''); if (S.ans && S.ans.ai) S.ans = null; A.aiSet(false); }, ailook: () => { A.aiPing(); }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
+  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else if (A.aiOn()) listen(); else A.recStart(); }, nomic: () => A.recCancel(), who: () => { LS.brain = brain() === 'claude' ? 'local' : 'claude'; saveLS(); if (S.ans && S.ans.hold) S.ans = null; }, hush: () => { if (!(S.ans && S.ans.th)) TALKS = []; S.ans = null; TH = null; A.aiStop(); A.aiQuiet(); WAIT.set(''); }, aiyes: () => { const f = S.ans && S.ans.go; if (f) { fate('Done'); answer({ ...f(), ai: 1 }); } }, aino: () => answer(notNow()), aion: () => A.aiSet(true), aioff: () => { TH = null; WAIT.set(''); if (S.ans && S.ans.ai) S.ans = null; A.aiSet(false); }, ailook: () => { A.aiPing(); }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
   /* sheets. One that adds things starts empty, and a routine you left without a name or an exercise was never made */
   sh: x => {
     if (!PH && x && x === S.sh) x = ''; if (PH && S.sh === 'add' && x !== 'add' && A.recording()) A.recStop(); if (S.sh.startsWith('rt.') && !x) { const id = S.sh.slice(3); if (!rout0(id) && A.get('routines', id)) { quiet(() => A.patch('routines', id, { deleted: true })); if (S.rt === id) S.rt = ''; } }
@@ -1683,7 +1707,7 @@ const M = { x: -999, y: -999, on: 0, dn: 0, go: null, drag: 0 }, at = e => { con
 root.addEventListener('pointermove', e => { at(e); M.on = 1; if (M.dn && M.go && Math.hypot(e.clientX - M.go[0], e.clientY - M.go[1]) > 14) M.drag = 1; });
 root.addEventListener('pointerdown', e => { at(e); M.on = 1; M.drag = 0; const o = e.target.closest('.obt,.hot') || !PH && S.v === 'home' && !e.target.closest('button,input,.sheet,.ans'); if (o && inOrb(1)) { M.dn = 1; M.go = [e.clientX, e.clientY]; FL.tap(...inOrb()); k = Math.max(k, .5); if (PH) try { e.target.setPointerCapture(e.pointerId); } catch (_) {} } });
 const lift1 = e => { if (M.dn && M.drag && PH) { quietTap(); FL.tap(...inOrb(), .7); } M.dn = 0; if (e.pointerType !== 'mouse' || e.type === 'pointerleave') M.on = 0; }; for (const q of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(q, lift1);
-const FL = Feel(), BW = PH ? 320 : 600; orb.style.width = orb.style.height = BW * ROOM + 'px'; let blob = Orb(orb), R0 = { x: 0, y: 0, w: BW }, l0 = 0, t = 16, lt = 1.1, E = S.v === 'home' ? 1 : 0, FLY = null, gx = null, fine = 1, slow = 0, pv = S.v, seen = 0, sec = '';
+const FL = Feel(), ST = Star(), claudeOn = () => hasCl() && brain() === 'claude' ? 1 : 0, BW = PH ? 320 : 600; orb.style.width = orb.style.height = BW * ROOM + 'px'; let blob = Orb(orb), R0 = { x: 0, y: 0, w: BW }, l0 = 0, t = 16, lt = 1.1, E = S.v === 'home' ? 1 : 0, FLY = null, gx = null, fine = 1, slow = 0, pv = S.v, seen = 0, sec = '';
 orb.addEventListener('webglcontextlost', e => e.preventDefault()); orb.addEventListener('webglcontextrestored', () => { blob = Orb(orb); });
 const corner = () => PH ? { x: X0 + 309, y: TT - 11 - scr0, w: 75 } : { x: W - X0 - 76, y: 0, w: 88 }, ez5 = v => { v = clamp(v, 0, 1); return v * v * v * (v * (v * 6 - 15) + 10); };
 const size = big => { const q = Math.round((big ? Math.min(PH ? 720 : 1000, BW * Z * (devicePixelRatio || 1)) : Math.min(240, 88 * Z * (devicePixelRatio || 1))) * (big ? fine : 1) * ROOM); if (orb.width !== q) orb.width = orb.height = q; };
@@ -1699,7 +1723,7 @@ const flight = goal => {
   if (FLY.a.playState !== 'finished') return FLY.at(); return goal;
 };
 const loop = n => {
-  requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = E !== goal, awake = !!BOOT || fly || PULL !== null || k > .02 || S.hear || FL.busy() || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
+  requestAnimationFrame(loop); const home = S.v === 'home', goal = home ? 1 : 0, fly = E !== goal, awake = !!BOOT || fly || PULL !== null || k > .02 || S.hear || FL.busy() || ST.busy(claudeOn()) || M.on && (home || Math.hypot(M.x - R0.x - 44, M.y - R0.y - 44) < 200), under = PH && sheet.classList.contains('on') && !fly;
   tock(); if (still.matches && seen > 2 && !awake) return; /* while the keyboard, a menu or a sheet moves, the blob holds its shape: the phone draws only what moves */
   const rest = !BOOT && !fly && !S.hear && n < calm; if (rest && !home || under && KB) return; if (n - l0 < (under ? 90 : awake && (home || fly || M.dn || PULL !== null || BOOT) ? 11 : 30)) return; const real = Math.min(.4, (n - l0) / 1000), dt = Math.min(.05, real); l0 = n; seen++;
   /* a slow device gets a slightly softer picture, never a slow one */
@@ -1711,8 +1735,10 @@ const loop = n => {
   R0 = between(c, gx, E); place(); if (E === goal) flown();
   /* on the way it is drawn at half the pace, and leaving Home it keeps its shape until it is small: the big picture is the costly one, just when the new page appears */
   if (rest || (FLY || PULL !== null) && n - drew < 24 || FLY && (FLY.a.currentTime < 60 || goal < E && R0.w > 150)) return; drew = n; size(E > 0 && (E === 1 || R0.w > 150));
-  const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); blob(t, lt, 0, FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), k);
+  const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); blob(t, lt, ST.step(real, claudeOn(), t, k, still.matches), FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), k); if (home && wob.isConnected) small();
 };
+/* the pill beside the ask box shows the same blob, small. One picture that moves along when the page is drawn again, so it never blinks */
+const wob = el('canvas', 'mini'), small = () => { const q = Math.round(38 * Z * (devicePixelRatio || 1)), c = wob.getContext('2d'); if (!c) return; if (wob.width !== q) wob.width = wob.height = q; else c.clearRect(0, 0, q, q); c.imageSmoothingQuality = 'high'; c.drawImage(orb, 0, 0, q, q); };
 /* the workout's time, and how long you still rest, both in the same quiet spot */
 const tock = () => { const w = live0(); if (!w) return; const r = LS.rest - (Date.now() - RST) / 1000, x = RST && LS.rest && r > 0 ? 'Rest ' + clockT(Math.ceil(r)) : clockT((Date.now() - w.start) / 1000); if (x === sec) return; sec = x; root.querySelectorAll('.clk').forEach(c => { c.textContent = x; }); };
 let lw = null, lwT = 0; const live0 = () => { const n = Date.now(); if (n - lwT > 900) { lwT = n; lw = live(); } return lw && !lw.end && !lw.deleted ? lw : null; };
