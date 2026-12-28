@@ -19,7 +19,7 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 
 ## The AI on a Mac
 
-With it on, everything typed or said on the computer's Home goes to the AI. Only the name of a page ("gym") opens that page. Nothing becomes an idea unless you ask for one, and then it shows the idea and saves it only after your yes, pressed, typed or said. It goes to the hub, a separate program on the same Mac that runs a local model. `hub/README.md` says exactly how. The plain rules (`talk` in `glass.js`) are for the phone, for a computer without the AI, and for simple questions while the hub is closed.
+With it on, everything typed or said on the computer's Home goes to the AI. Only the name of a page ("gym") opens that page. Nothing becomes an idea unless you ask for one. Anything you do add is shown as a draft first ("Sounds good?"): say, type or press yes or no, or say what to change ("make it 6"). It goes to the hub, a separate program on the same Mac that runs a local model. `hub/README.md` says exactly how. The plain rules (`talk` in `glass.js`) are for the phone, for a computer without the AI, and for simple questions while the hub is closed.
 
 - Talking: the mic stops by itself when you do (`turn` in `app.js`), the hub writes down what was said, and the answer is read out loud. Then it listens again, and closes after 7 seconds without a word. Voice in Settings has the voices and turns speaking and listening again off. An answer to something typed is never read out loud
 - A recording the hub can't take is kept until you close the message, and only becomes a voice idea when you press that

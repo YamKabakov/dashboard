@@ -398,7 +398,7 @@ function talk(raw, go) {
 }
 
 /* ---------- a list of changes, from a sentence above or from the AI on this Mac. Each line is checked here first, and what doesn't fit is dropped.
-   Adding a to-do or an event, or one small change, happens right away with Undo. An idea, a delete, several changes or a whole repeating event ask first ---------- */
+   One small change happens right away with Undo. Anything new is shown as a draft first, to say yes, no or what to change to. A delete, several changes or a whole repeating event ask first too ---------- */
 const okDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && A.ymd(A.parseDay(s)) === s && Math.abs(dN(s)) < 1100, okTime = s => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s), txt = (s, n = 300) => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '', many = (n, w) => n === 1 ? 'one ' + w : n + ' ' + w + 's';
 /* where something is found again by its id when its line is carried out */
 const thing = id => { id = String(id || ''); const D = data(), t = D.todo().find(x => x.id === id); if (t) return ['t', t]; const i = D.ideas.find(x => x.id === id); if (i) return ['i', i]; const e = /@-?\d+$/.test(id) && evFind(id); return e ? ['e', e] : null; };
@@ -408,9 +408,9 @@ function line(o) {
   const mine = (id, f) => () => { const q = thing(id); if (!q) return null; const r = f(q[1]) || [q[0], id], b = commit(); return b && { un: () => goBack(b), ref: r }; }, prj = d => o.project ? d.pj.find(p => p.id === o.project) || d.pj.find(p => p.n.toLowerCase() === String(o.project).toLowerCase()) || null : null;
   const day = okDay(o.date) ? dN(o.date) : null, time = okTime(o.time) ? A.hm2m(o.time) : null, when = (d, s) => [d === null ? '' : dayName(d), s === null || s === undefined ? '' : T12(s)].filter(Boolean).join(', ');
   if (o.op === 'add_todo' || o.op === 'add_idea') { const t = cap(txt(o.text)), td = o.op === 'add_todo', due = day ?? (time !== null ? 0 : null); if (!t) return null;
-    return { k: 'add', big: !td, n: t, w: td ? when(due, time) || 'To-do' : 'Idea', m: td ? 'Added' + (due === null ? '' : ' for ' + low(due)) : 'Saved to ideas', run: () => { const d = data(), x = td ? addTask(d, t, prj(d), { due, time: time ?? undefined }) : addIdea(d, t, prj(d)); if (o.notes) x.no = String(o.notes).slice(0, 2000); const b = commit(); return b && { un: () => goBack(b), ref: [td ? 't' : 'i', x.id] }; } }; }
+    return { k: 'add', n: t, w: td ? when(due, time) || 'To-do' : 'Idea', m: td ? 'Added' + (due === null ? '' : ' for ' + low(due)) : 'Saved to ideas', run: () => { const d = data(), x = td ? addTask(d, t, prj(d), { due, time: time ?? undefined }) : addIdea(d, t, prj(d)); if (o.notes) x.no = String(o.notes).slice(0, 2000); const b = commit(); return b && { un: () => goBack(b), ref: [td ? 't' : 'i', x.id] }; } }; }
   if (o.op === 'add_event') { const t = cap(txt(o.title)); if (!t || day === null) return null; const s = okTime(o.start) ? A.hm2m(o.start) : null, z = okTime(o.end) ? A.hm2m(o.end) : null, rep = ['daily', 'weekly', 'monthly'].includes(o.repeats) ? o.repeats : '';
-    return { k: 'add', n: t, w: when(day, s), m: 'Added for ' + low(day), run: () => { const at = addEvent({ t, d0: day, d1: day, w: txt(o.place), rep, ...(s === null ? { ad: true } : { s0: s, len: Math.max(1, z !== null && z > s ? z - s : Math.min(60, 1439 - s)) }) }); D = null; return { un: () => { const e = evFind(at); if (e) dropEvent(e); }, ref: ['e', at] }; } }; }
+    return { k: 'add', n: t, w: when(day, s) + (s !== null && z > s ? ' to ' + T12(z) : '') + (rep ? ', ' + rep : '') + (o.place ? ', ' + txt(o.place) : ''), m: 'Added for ' + low(day), run: () => { const at = addEvent({ t, d0: day, d1: day, w: txt(o.place), rep, ...(s === null ? { ad: true } : { s0: s, len: Math.max(1, z !== null && z > s ? z - s : Math.min(60, 1439 - s)) }) }); D = null; return { un: () => { const e = evFind(at); if (e) dropEvent(e); }, ref: ['e', at] }; } }; }
   const q = thing(o.id); if (!q) return null; const [k, x] = q, id = k === 'e' ? evKey(x) : x.id, n = x.t; if (k === 'e' && x.ro) return null;
   if (o.op === 'move') {
     if (k === 'i' || day === null && time === null && !(k === 't' && o.date === '')) return null;
@@ -432,10 +432,10 @@ function carry(L, say) {
   return { m: n === 1 && L.length === 1 ? L[0].m : (K('add') ? 'Added ' : K('del') ? 'Deleted ' : 'Changed ') + many(n, 'thing'), say, L: R.map(r => r.ref).filter(Boolean), did: 1 };
 }
 function plan(ops, say = '') {
-  const seen = new Set(), L = (Array.isArray(ops) ? ops : []).slice(0, 20).map(line).filter(l => l && !seen.has(l.k + l.n + l.w) && seen.add(l.k + l.n + l.w)); if (!L.length) return null;
-  const chg = L.filter(l => l.k !== 'add'), del = L.filter(l => l.k === 'del'); if (!del.length && chg.length < 2 && !L.some(l => l.big)) return carry(L, say);
-  if (L.every(l => l.k === 'add')) return { m: L.length > 1 ? 'Add these?' : 'Save this idea?', say, L: L.map(l => ['k', l]), go: () => carry(L), yes: L.length > 1 ? 'Add' : 'Save' };
-  return { m: del.length === L.length ? 'Delete ' + (L.length === 1 ? 'this?' : 'these?') : L.length === 1 ? 'Change this?' : 'Make these changes?', say, L: L.map(l => ['k', l]), go: () => carry(L), yes: del.length === L.length ? 'Delete' : del.length ? 'Change and delete' : 'Change', red: del.length };
+  const seen = new Set(), L = (Array.isArray(ops) ? ops : []).slice(0, 20).map(o => { const l = line(o); return l && { ...l, o }; }).filter(l => l && !seen.has(l.k + l.n + l.w) && seen.add(l.k + l.n + l.w)); if (!L.length) return null;
+  const chg = L.filter(l => l.k !== 'add'), del = L.filter(l => l.k === 'del'); if (!del.length && chg.length === 1 && L.length === 1 && !L[0].big) return carry(L, say);
+  if (!chg.length) return { m: 'Sounds good?', say, L: L.map(l => ['k', l]), go: () => carry(L), yes: 'Yes', ops: L.map(l => l.o), nw: 1 };
+  return { m: del.length === L.length ? 'Delete ' + (L.length === 1 ? 'this?' : 'these?') : L.length === 1 ? 'Change this?' : 'Make these changes?', say, L: L.map(l => ['k', l]), ops: L.map(l => l.o), go: () => carry(L), yes: del.length === L.length ? 'Delete' : del.length ? 'Change and delete' : 'Change', red: del.length };
 }
 
 /* ---------- on a computer with the AI on this Mac turned on, everything typed or said on Home goes to it, with what it needs to know. Only a page's name opens that page.
@@ -453,14 +453,14 @@ function snapshot() {
 }
 /* the question on its way (TH), and the last few said, so "and on Friday?" makes sense. One that can't reach the AI waits here and is asked again once it is there */
 let TH = null, TALKS = []; const WAIT = { get: () => { const w = A.store.get('ws-ai-wait', null); return w && Date.now() - w.at < 12 * 36e5 ? w.q : ''; }, set: q => q ? A.store.set('ws-ai-wait', { q, at: Date.now() }) : A.store.set('ws-ai-wait', null) };
-function think(v, said) {
+function think(v, said, draft) {
   TALKS = TALKS.filter(h => Date.now() - h.at < 6e5).slice(-3); const job = TH = { v }, d = new Date();
-  settleAll(); A.aiAsk({ q: v.slice(0, 2000), now: A.ymd(d) + 'T' + A.m2hm(d.getHours() * 60 + d.getMinutes()), weekday: WD[d.getDay()], tz: Intl.DateTimeFormat().resolvedOptions().timeZone, history: TALKS.map(h => ({ q: h.q, a: h.a })), data: snapshot() }).then(r => { if (TH !== job) return; TH = null; if (r.err !== 'stopped') landed(v, r, said); }).catch(() => { if (TH === job) { TH = null; landed(v, { err: 'failed' }, said); } });
+  settleAll(); A.aiAsk({ q: v.slice(0, 2000), now: A.ymd(d) + 'T' + A.m2hm(d.getHours() * 60 + d.getMinutes()), weekday: WD[d.getDay()], tz: Intl.DateTimeFormat().resolvedOptions().timeZone, history: TALKS.map(h => ({ q: h.q, a: h.a })), data: snapshot(), ...(draft && { draft }) }).then(r => { if (TH !== job) return; TH = null; if (r.err !== 'stopped') landed(v, r, said, draft); }).catch(() => { if (TH === job) { TH = null; landed(v, { err: 'failed' }, said, draft); } });
   return { ai: 1, m: 'Thinking', say: said ? '\u201c' + v + '\u201d' : '', th: 1 };
 }
 const cant = (e, m) => ({ m: { blocked: 'Chrome is blocking the AI', safari: 'The AI doesn\u2019t work in Safari', slow: 'That took too long' }[e] || m, say: { blocked: 'Press the icon left of the web address, allow access to apps on this device, and try again.', safari: 'Open the app in Chrome on this Mac to use it.' }[e] || '' });
-function read(v, r) {
-  const c = (n, f) => ['c', n, f], again = c('Try again', () => think(v)), add = asks(v) ? [] : [c('Add it as a to-do', () => { WAIT.set(''); return talk('add to-do ' + v); })];
+function read(v, r, draft) {
+  const c = (n, f) => ['c', n, f], again = c('Try again', () => think(v, 0, draft)), add = asks(v) ? [] : [c('Add it as a to-do', () => { WAIT.set(''); return talk('add to-do ' + v); })];
   if (r.err) {
     if (r.err !== 'slow' && r.err !== 'failed') { const o = asks(v) ? talk(v, () => null) : null; if (o && o.L && o.L.length && !o.did) return o; }
     if (r.err === 'off' || r.err === 'wait') { WAIT.set(v); return { ai: 1, m: r.err === 'wait' ? 'The AI is still starting' : 'The AI on this Mac is off', say: 'I\u2019ll ask again once the hub is open.', L: [again, ...add], hold: 1 }; }
@@ -468,9 +468,10 @@ function read(v, r) {
   }
   WAIT.set(''); const text = typeof r.say === 'string' ? r.say.trim().slice(0, 1200) : '', refs = (Array.isArray(r.refs) ? r.refs : []).slice(0, 12).map(id => { const q = thing(id); return q ? [q[0], q[0] === 'e' ? evKey(q[1]) : q[1].id] : data().pj.some(p => p.id === id) ? ['p', id] : null; }).filter(Boolean), p = plan(r.do, text);
   TALKS.push({ at: Date.now(), q: v, a: [text, p ? (p.go ? 'Suggested: ' + p.L.map(q => q[1].n + ', ' + q[1].w).join('; ') : p.m) : ''].filter(Boolean).join(' ').slice(0, 600) });
+  const names = L => L.map(line).map(l => l && l.n + l.w).join(); if (p && p.nw && draft && names(draft) === names(p.ops)) p.m = 'What should I change?';
   if (p) return { ...p, ai: 1 }; return text ? { ai: 1, m: '', say: text, L: refs } : { ai: 1, m: 'I couldn\u2019t work that out', L: add };
 }
-const landed = (v, r, said) => { const x = read(v, r); show(x); if (said && !r.err) speak(x); };
+const landed = (v, r, said, draft) => { const x = read(v, r, draft); show(x); if (said && !r.err) speak(x); };
 function show(x) { answer(x); k = 1; if (S.v !== 'home' && S.ans) S.ans.nu = true; /* kept until Home is opened */ if (S.v !== 'home' && !x.did && !x.hold) say('Your answer is on Home', false); if (held || app.querySelector('.ghost')) later = true; else render(); }
 /* a recording from the computer's Home: the hub writes down what was said, and that goes the same way as typing. It only becomes an idea when the AI can't be reached and you press that */
 function heard(blob, save) {
@@ -483,7 +484,7 @@ function heard(blob, save) {
   });
 }
 /* what is read out loud: the headline, the names of the first few things it is about, then the answer itself */
-const aloud = x => { const N = x.m && x.L ? x.L.map(q => q[0] === 'k' ? q[1].n : (thing(q[1]) || [, {}])[1].t).filter(Boolean) : [], n = N.length; return [[x.m.replace(/\?$/, ''), N.slice(0, 3).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '')].filter(Boolean).join(': ') + (x.m ? /\?$/.test(x.m) ? '?' : '.' : ''), x.say || ''].filter(Boolean).join(' '); };
+const aloud = x => { if (x.nw) return (/^S/.test(x.m) ? x.L.slice(0, 4).map(q => q[1].n + (/^(?:To-do|Idea)$/.test(q[1].w) ? '' : ', ' + q[1].w)).join('. ') + (x.L.length > 4 ? '. And ' + (x.L.length - 4) + ' more' : '') + '. ' : '') + x.m; const N = x.m && x.L ? x.L.map(q => q[0] === 'k' ? q[1].n : (thing(q[1]) || [, {}])[1].t).filter(Boolean) : [], n = N.length; return [[x.m.replace(/\?$/, ''), N.slice(0, 3).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '')].filter(Boolean).join(': ') + (x.m ? /\?$/.test(x.m) ? '?' : '.' : ''), x.say || ''].filter(Boolean).join(' '); };
 /* you talked, so it talks back, and listens for what you say next */
 const listen = auto => { A.aiQuiet(); A.aiReady(LS.aloud !== 0); A.recStart(heard, auto); };
 const speak = x => { if (LS.aloud === 0) return; A.aiSay(aloud(x), LS.voice || 'heart').then(ok => { if (ok && LS.again !== 0 && S.v === 'home' && !document.hidden && !TH && !S.tq && !S.ask && !A.recording()) listen(true); render(); }); };
@@ -680,7 +681,7 @@ const ansRow = (D, [q, id], i) => {
   const x = D.ideas.find(y => y.id === id); return x ? btn('op', 'i:' + id, `${ic(x.v ? 'mic' : 'idea', 17)}<span class="gr nm">${esc(x.t)}</span>${x.p ? `<span class="mu">${esc(x.p.n)}</span>` : ''}`, 'row li') : '';
 };
 /* what an answer says below its first line, and the two buttons of one that asks first */
-const ansSay = n => n.say ? `<p class="aia${n.m ? '' : ' big'}">${esc(n.say)}</p>` : '', ansYes = n => n.go ? `<div class="two">${btn('hush', '', 'Not now', 'go1 alt')}${btn('aiyes', '', n.yes, 'go1' + (n.red ? ' red' : ''))}</div>` : '';
+const ansSay = n => n.say ? `<p class="aia${n.m ? '' : ' big'}">${esc(n.say)}</p>` : '', ansYes = n => n.go ? `<div class="two">${btn('hush', '', n.nw ? 'No' : 'Not now', 'go1 alt')}${n.nw ? btn('aiedit', '', 'Change', 'go1 alt') : ''}${btn('aiyes', '', n.yes, 'go1' + (n.red ? ' red' : ''))}</div>` : '';
 /* Home's quiet middle: what is next, and a workout that is still going */
 /* a running workout, one press away from every page but the gym, which has its own button */
 const goBackW = () => { const w = live(); return w ? btn('sh', 'wo', `<i></i><b>${esc(w.name || 'Workout')}</b><span class="clk">${clockT((Date.now() - w.start) / 1000)}</span>${ic('next', 16)}`, 'wgo glass', 'Back to your workout') : ''; };
@@ -1407,11 +1408,13 @@ let shown = ''; const askFirst = () => {
   dlg.innerHTML = `<div class="scrim" ${A1('no')}></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dq" aria-describedby="dw"><h2 id="dq">Are you sure?</h2><p id="dw">${m}</p><div class="bs${many ? ' three' : ''}">${btn('no', '', 'Cancel', 'pb')}${many ? btn('yes', 'one', 'This day', 'pb red') + btn('yes', '', 'Every day', 'pb red') : btn('yes', '', q === 'd' ? 'Discard' : 'mg'.includes(q) ? 'Disconnect' : q === 'b' ? 'Go back' : 'Delete', 'pb red')}</div></div>`; dlg.querySelector('.bs button').focus({ preventScroll: true });
 };
 /* Home's box: does what the sentence says, or answers */
-const answer = r => { if (!r) { S.ans = null; return; } if (r.ask) { S.ans = null; S.ask = r.ask; return; } S.ans = r; if (r.did) { S.ans = { ...r, un: 1 }; say(r.m); return; } if (r.un) { undoable(); sent.m = r.m; S.ans = { ...r }; } if (r.ev) { const e = evFind(r.ev); UN = e && dropLater(e); if (UN) say(r.m); } }, told = (v, said) => {
+const answer = r => { if (!r) { S.ans = null; return; } if (r.ask) { S.ans = null; S.ask = r.ask; return; } S.ans = r; if (r.did) { S.ans = { ...r, un: 1 }; say(r.m); return; } if (r.un) { undoable(); sent.m = r.m; S.ans = { ...r }; } if (r.ev) { const e = evFind(r.ev); UN = e && dropLater(e); if (UN) say(r.m); } }, ASKED = () => ({ ...S.ans, m: 'What should I change?' }), told = (v, said) => {
   S.tq = ''; A.aiQuiet(); const go = S.ans && S.ans.go, w = v.replace(/[\s,.!?-]+/g, ' ').trim(); /* a short "yeah" is sometimes heard as "yahoo" */
-  if (go && /^(?:yes|yeah|yea|yah?|yahoo|yeah hoo|yep|yup|sure|ok|okay|correct|do it|go ahead|add it|save it|please do)(?: (?:please|sure|do it|do that|go ahead|add it|save it|thanks))*$/i.test(w)) { const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; } if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don't)$/i.test(w)) return answer(null);
-  const p = S.ans && S.ans.pd; if (p) return answer(p(v)); TH = null; A.aiStop(); WAIT.set('');
-  if (!PH && A.aiOn() && !PAGE.test(tidy(v))) return answer(think(v, said)); const r = talk(v, goTo); if (!r || !r.no || PH || !A.stAI().can) return answer(r);
+  if (go && /^(?:(?:yes|yeah|yea|yah?|yahoo|yeah hoo|yep|yup|sure|ok|okay|correct|perfect|great|good|sounds good|looks good|that['\u2019]s (?:good|right|it)|do it|do that|go ahead|add it|save it|please|please do|thanks)(?: |$))+$/i.test(w)) { const x = { ...go(), ai: 1 }; answer(x); if (said) speak(x); return; }
+  if (go && S.ans.nw && /^(?:no )?(?:edit|change|fix)(?: it| that| this)?$/i.test(w)) { answer(ASKED()); if (said) speak(S.ans); return; }
+  if (go && /^(?:no|nope|nah|not now|no thanks|cancel|never mind|don['\u2019]t)$/i.test(w)) return answer(null);
+  const p = S.ans && S.ans.pd, draft = S.ans && S.ans.ops; if (p) return answer(p(v)); TH = null; A.aiStop(); WAIT.set('');
+  if (!PH && A.aiOn() && !PAGE.test(tidy(v))) return answer(think(v, said, draft)); const r = talk(v, goTo); if (!r || !r.no || PH || !A.stAI().can) return answer(r);
   answer({ ...r, L: [['c', 'Ask the AI on this Mac', () => { A.aiSet(true); return think(v); }]] });
 };
 const dropLater = e => () => { dropEvent(e); }, goTo = v => PH && v === 'li' ? talk('my to-dos?') : (act.go(v), null);
@@ -1462,7 +1465,7 @@ const act = {
     undoable('Deleted'); if (T === 'l') { proj().links.splice(+id, 1); return; } if (T === 't') { const t = d.todo().find(y => y.id === id), L = t.p ? t.p.steps : d.life; L.splice(L.indexOf(t), 1); } else if (T === 'i') d.ideas = d.ideas.filter(y => y.id !== id); else { d.pj = d.pj.filter(y => y.id !== id); d.ideas.forEach(i => { if (i.p && i.p.id === id) i.p = null; }); S.pj = ''; } S.op = S.ex = '';
   },
   undo: () => { if (UN) { const f = UN; UN = null; settleAll(); f(); D = null; EV = new Map(); toast.classList.remove('on'); if (S.ans && S.ans.un) S.ans = null; } }, tick: x => { undoable(); const t = data().todo().find(q => q.id === x); if (t) { t.done = !t.done; t.jt = t.done; } }, play: x => { A.togglePlay(x); setTimeout(soon, 400); },
-  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else if (A.aiOn()) listen(); else A.recStart(); }, nomic: () => A.recCancel(), hush: () => { S.ans = null; TH = null; A.aiStop(); A.aiQuiet(); WAIT.set(''); }, aiyes: () => { const f = S.ans && S.ans.go; if (f) answer({ ...f(), ai: 1 }); }, aion: () => A.aiSet(true), aioff: () => { TH = null; WAIT.set(''); if (S.ans && S.ans.ai) S.ans = null; A.aiSet(false); }, ailook: () => { A.aiPing(); }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
+  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else if (A.aiOn()) listen(); else A.recStart(); }, nomic: () => A.recCancel(), hush: () => { S.ans = null; TH = null; A.aiStop(); A.aiQuiet(); WAIT.set(''); }, aiedit: () => { answer(ASKED()); setTimeout(() => { const e = Q('.ask input'); if (e) e.focus({ preventScroll: true }); }, 60); }, aiyes: () => { const f = S.ans && S.ans.go; if (f) answer({ ...f(), ai: 1 }); }, aion: () => A.aiSet(true), aioff: () => { TH = null; WAIT.set(''); if (S.ans && S.ans.ai) S.ans = null; A.aiSet(false); }, ailook: () => { A.aiPing(); }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
   /* sheets. One that adds things starts empty, and a routine you left without a name or an exercise was never made */
   sh: x => {
     if (!PH && x && x === S.sh) x = ''; if (PH && S.sh === 'add' && x !== 'add' && A.recording()) A.recStop(); if (S.sh.startsWith('rt.') && !x) { const id = S.sh.slice(3); if (!rout0(id) && A.get('routines', id)) { quiet(() => A.patch('routines', id, { deleted: true })); if (S.rt === id) S.rt = ''; } }
