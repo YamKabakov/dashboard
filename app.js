@@ -356,7 +356,7 @@ function recTick() {
   if (!rec || !rec.mr) return;
   if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
   const s = (now() - rec.t0) / 1000;
-  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), ms = Math.min(400, m - (rec.at || m - 100)); rec.at = m; const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); }
+  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) rec.said = Math.max(rec.said, 1200); /* the page stood still: something may have been said, the recording has it */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); }
   if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); return; }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
