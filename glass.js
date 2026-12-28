@@ -370,7 +370,7 @@ function talk(raw, go) {
   if (/^what(?:'?s| is) next$/i.test(t)) { const e = timed(0).find(q => q.s > NOW); return e ? { m: e.t + ', ' + T12(e.s), L: [['e', evKey(e)]] } : { m: 'Nothing else today' }; }
   if (!isQ && (m = /^(?:i\s+|i'm\s+)?(?:finished|done with|did|completed)\s+(.+)/i.exec(t))) { const x = find(m[1]); if (!x) return { m: 'I can\u2019t find that one', no: 1 }; x.done = x.jt = true; return { m: 'Finished', L: [['t', x.id]], un: 1 }; }
   /* a day, a time or both. A to-do is looked for first, then an event */
-  if (!isQ && (m = /^(?:move|push|reschedule)\s+(.+)\s+to\s+(.+)/i.exec(t))) { const w = readQ('x at ' + m[2]), d = w.day, x = find(m[1]), e = x ? null : evNamed(m[1]); if (d !== null || w.time !== null) return x || e ? plan([{ op: 'move', id: x ? x.id : evKey(e), ...(d === null ? {} : { date: dS(d) }), ...(w.time === null ? {} : { time: A.m2hm(w.time) }) }]) : { m: 'I can\u2019t find that one', no: 1 }; }
+  if (!isQ && (m = /^(?:move|push|reschedule)\s+(.+)\s+to\s+(.+)/i.exec(t))) { const w = readQ('x at ' + m[2]), d = w.day, x = find(m[1]), e = x ? null : evNamed(m[1]); if (d !== null || w.time !== null) return x || e ? plan([{ op: 'move', id: x ? x.id : evKey(e), ...(d === null ? {} : { date: dS(d) }), ...(w.time === null ? {} : { time: A.m2hm(w.time) }) }], '', 1) : { m: 'I can\u2019t find that one', no: 1 }; }
   /* deleting asks first, in the same box as every other delete. Without a match it may be something to do: "cancel the gym membership" */
   if (!isQ && (m = /^(delete|remove|cancel)\s+(.+)/i.exec(t))) { const q = m[2].replace(/^(?:my|the)\s+/i, ''), W = wordsOf(q), all = x => W.length && W.every(w => wordsOf(x.t).includes(w)), x = D.todo().find(y => !y.done && all(y)), i = x ? null : D.ideas.find(all), e = x || i ? null : evNamed(q); if (x || i || e) return { ask: x ? 't:' + x.id : i ? 'i:' + i.id : 'e:' + evKey(e) }; if (!/^cancel/i.test(m[1])) return { m: 'I can\u2019t find that one', no: 1 }; }
   if (P && !strip(t)) return one(P);
@@ -398,7 +398,8 @@ function talk(raw, go) {
 }
 
 /* ---------- a list of changes, from a sentence above or from the AI on this Mac. Each line is checked here first, and what doesn't fit is dropped.
-   One small change happens right away with Undo. Anything new is shown as a draft first, to say yes, no or what to change to. A delete, several changes or a whole repeating event ask first too ---------- */
+   From the AI nothing happens before a yes: it is shown as a draft first, to say yes, no or what to change to. After that there is Undo.
+   The rules above do one move right away, also with Undo, and only ask about a repeating event ---------- */
 const okDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && A.ymd(A.parseDay(s)) === s && Math.abs(dN(s)) < 1100, okTime = s => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s), txt = (s, n = 300) => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '', many = (n, w) => n === 1 ? 'one ' + w : n + ' ' + w + 's';
 /* where something is found again by its id when its line is carried out */
 const thing = id => { id = String(id || ''); const D = data(), t = D.todo().find(x => x.id === id); if (t) return ['t', t]; const i = D.ideas.find(x => x.id === id); if (i) return ['i', i]; const e = /@-?\d+$/.test(id) && evFind(id); return e ? ['e', e] : null; };
@@ -419,7 +420,7 @@ function line(o) {
     return { k: 'chg', big: !!x.rep, n, w: when(by ? x.d + by : null, x.ad && time === null ? null : s) + (x.rep ? ', every time' : ''), m: 'Moved to ' + (by ? low(x.d + by) : T12(s)), run: () => { const e = evFind(id); if (!e) return null; const [at, un] = saveEvent(e, f); D = null; return un && { un, ref: ['e', at] }; } };
   }
   if (o.op === 'edit') { const t = txt(o.text), no = typeof o.notes === 'string' ? o.notes.slice(0, 2000) : null, w = typeof o.place === 'string' ? txt(o.place) : null, p = k !== 'e' && prj(data()), W = [t && t !== n ? '\u201c' + t + '\u201d' : '', p && p !== x.p ? p.n : '', k === 'e' && w !== null && w !== x.w ? w || 'No place' : '', no !== null && no !== x.no ? 'New note' : ''].filter(Boolean).join(', '); if (!W) return null;
-    if (k === 'e') return { k: 'chg', big: !!x.rep, n, w: W, m: 'Changed', run: () => { const e = evFind(id); if (!e) return null; const [at, un] = saveEvent(e, { ...(t ? { t } : {}), ...(no === null ? {} : { no }), ...(w === null ? {} : { w }) }); D = null; return un && { un, ref: ['e', at] }; } };
+    if (k === 'e') return { k: 'chg', n, w: W, m: 'Changed', run: () => { const e = evFind(id); if (!e) return null; const [at, un] = saveEvent(e, { ...(t ? { t } : {}), ...(no === null ? {} : { no }), ...(w === null ? {} : { w }) }); D = null; return un && { un, ref: ['e', at] }; } };
     return { k: 'chg', n, w: W, m: 'Changed', run: mine(id, y => { if (t) y.t = t; if (no !== null) y.no = no; const z = prj(data()); if (z && z !== y.p) { if (k === 't') { const L = y.p ? y.p.steps : data().life; L.splice(L.indexOf(y), 1); z.steps.push(y); y.o = maxO(z.steps); } y.p = z; } }) }; }
   if (o.op === 'done') return k !== 't' || x.done ? null : { k: 'chg', n, w: 'Done', m: 'Finished', run: mine(id, y => { y.done = y.jt = true; }) };
   if (o.op === 'delete') { const all = !!x.rep && o.all === true; return { k: 'del', n, w: k === 'e' ? all ? 'Every day' : when(x.d, x.ad ? null : x.s) : k === 'i' ? 'Idea' : when(x.due, x.time) || 'To-do', m: 'Deleted', run: k === 'e' ? () => { const e = evFind(id); if (!e) return null; const un = dropEvent(e, !!e.rep && !all); D = null; return { un }; } : mine(id, y => { const d = data(); if (k === 't') { const L = y.p ? y.p.steps : d.life; L.splice(L.indexOf(y), 1); } else d.ideas = d.ideas.filter(z => z !== y); }) }; }
@@ -431,11 +432,11 @@ function carry(L, say) {
   UN = () => R.slice().reverse().forEach(r => r.un()); const K = k => L.every(l => l.k === k);
   return { m: n === 1 && L.length === 1 ? L[0].m : (K('add') ? 'Added ' : K('del') ? 'Deleted ' : 'Changed ') + many(n, 'thing'), say, L: R.map(r => r.ref).filter(Boolean), did: 1 };
 }
-function plan(ops, say = '') {
+function plan(ops, say = '', rule = 0) {
   const seen = new Set(), L = (Array.isArray(ops) ? ops : []).slice(0, 20).map(o => { const l = line(o); return l && { ...l, o }; }).filter(l => l && !seen.has(l.k + l.n + l.w) && seen.add(l.k + l.n + l.w)); if (!L.length) return null;
-  const chg = L.filter(l => l.k !== 'add'), del = L.filter(l => l.k === 'del'); if (!del.length && chg.length === 1 && L.length === 1 && !L[0].big) return carry(L, say);
-  if (!chg.length) return { m: 'Sounds good?', say, L: L.map(l => ['k', l]), go: () => carry(L), yes: 'Yes', ops: L.map(l => l.o), nw: 1 };
-  return { m: del.length === L.length ? 'Delete ' + (L.length === 1 ? 'this?' : 'these?') : L.length === 1 ? 'Change this?' : 'Make these changes?', say, L: L.map(l => ['k', l]), ops: L.map(l => l.o), go: () => carry(L), yes: del.length === L.length ? 'Delete' : del.length ? 'Change and delete' : 'Change', red: del.length };
+  const del = L.filter(l => l.k === 'del'), all = del.length === L.length, one = L.length === 1;
+  if (rule) return L[0].big ? { m: 'Change this?', L: [['k', L[0]]], go: () => carry(L), yes: 'Change' } : carry(L);
+  return { m: all ? 'Delete ' + (one ? 'this?' : 'these?') : del.length ? 'Make these changes?' : 'Sounds good?', say, L: L.map(l => ['k', l]), ops: L.map(l => l.o), nw: !del.length, go: () => carry(L), yes: all ? 'Delete' : del.length ? 'Change and delete' : 'Yes', red: del.length };
 }
 
 /* ---------- on a computer with the AI on this Mac turned on, everything typed or said on Home goes to it, with what it needs to know. Only a page's name opens that page.
@@ -483,8 +484,10 @@ function heard(blob, save) {
     const c = cant(r.err, r.err === 'off' ? 'The AI on this Mac is off' : 'I couldn\u2019t turn that into text'); show({ ai: 1, ...c, say: c.say || 'Your recording is kept until you close this.', L: [...(r.err === 'safari' ? [] : [['c', 'Try again', again]]), ['c', 'Save it as a voice idea', () => { save(); return null; }]], hold: 1 });
   });
 }
+/* a draft says what is going to happen: "Move Dentist, Friday, 3 PM" */
+const DOES = o => ({ move: 'Move ', edit: 'Change ', done: 'Finish ', undone: 'Reopen ', delete: 'Delete ' }[o.op] || (/^add_/.test(o.op) ? 'Add ' : ''));
 /* what is read out loud: the headline, the names of the first few things it is about, then the answer itself */
-const aloud = x => { if (x.nw) return (/^S/.test(x.m) ? x.L.slice(0, 4).map(q => q[1].n + (/^(?:To-do|Idea)$/.test(q[1].w) ? '' : ', ' + q[1].w)).join('. ') + (x.L.length > 4 ? '. And ' + (x.L.length - 4) + ' more' : '') + '. ' : '') + x.m; const N = x.m && x.L ? x.L.map(q => q[0] === 'k' ? q[1].n : (thing(q[1]) || [, {}])[1].t).filter(Boolean) : [], n = N.length; return [[x.m.replace(/\?$/, ''), N.slice(0, 3).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '')].filter(Boolean).join(': ') + (x.m ? /\?$/.test(x.m) ? '?' : '.' : ''), x.say || ''].filter(Boolean).join(' '); };
+const aloud = x => { if (x.nw) return (/^S/.test(x.m) ? x.L.slice(0, 4).map(q => DOES(q[1].o) + q[1].n + (/^(?:To-do|Idea|Done)$/.test(q[1].w) ? q[1].w === 'Idea' ? ' as an idea' : '' : (q[1].o.op === 'move' ? ' to ' : ', ') + q[1].w)).join('. ') + (x.L.length > 4 ? '. And ' + (x.L.length - 4) + ' more' : '') + '. ' : '') + x.m; const N = x.m && x.L ? x.L.map(q => q[0] === 'k' ? q[1].n : (thing(q[1]) || [, {}])[1].t).filter(Boolean) : [], n = N.length; return [[x.m.replace(/\?$/, ''), N.slice(0, 3).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '')].filter(Boolean).join(': ') + (x.m ? /\?$/.test(x.m) ? '?' : '.' : ''), x.say || ''].filter(Boolean).join(' '); };
 /* you talked, so it talks back, and listens for what you say next */
 const listen = auto => { A.aiQuiet(); A.aiReady(LS.aloud !== 0); A.recStart(heard, auto); };
 const speak = x => { if (LS.aloud === 0) return; A.aiSay(aloud(x), LS.voice || 'heart').then(ok => { if (ok && LS.again !== 0 && S.v === 'home' && !document.hidden && !TH && !S.tq && !S.ask && !A.recording()) listen(true); render(); }); };
@@ -675,7 +678,7 @@ const hd = (t, s) => `<header class="hd1"><h1>${t}</h1><p>${s}</p></header>`, ni
 const tdr = (t, o = {}) => { const late = !t.done && t.due !== null && t.due < 0; return `<div class="r${t.done ? ' done' : ''}" role="button" tabindex="0" ${A1('op', 't:' + t.id)} ${o.d ? drg('t', t.id) : ''}><button type="button" class="ck${t.done ? ' on' : ''}" ${A1('tick', t.id)} aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.t)}"><i>${ic('ok', 16)}</i></button><span class="x"><b data-n="${t.id}">${esc(t.t)}</b>${t.p && o.p !== 0 ? `<span>${dot(t.p.c)}${esc(t.p.n)}</span>` : ''}</span>${late ? `<span class="e late">${dueW(t)}</span>` : !t.done && o.w ? (t.due === null ? '' : `<span class="e">${dayName(t.due)}</span>`) : !t.done && t.time !== undefined ? `<span class="e">${T12(t.time)}</span>` : ''}</div>`; };
 /* one thing an answer on Home is about. On the phone nothing leads to a page of its own: it opens right there */
 const ansRow = (D, [q, id], i) => {
-  if (q === 'h') return `<div class="gh">${esc(id)}</div>`; if (q === 'k') return `<div class="row li kl">${ic({ add: 'plus', del: 'trash' }[id.k] || 'next', 16)}<span class="gr nm">${esc(id.n)}</span><span class="mu">${esc(id.w)}</span></div>`; if (q === 'c') return btn('choose', i, `<span class="gr nm">${esc(id)}</span>${ic('next', 14)}`, 'row li');
+  if (q === 'h') return `<div class="gh">${esc(id)}</div>`; if (q === 'k') return `<div class="row li kl">${ic({ add: 'plus', del: 'trash' }[id.k] || 'next', 16)}<span class="gr nm">${esc((id.o ? DOES(id.o) : '') + id.n)}</span><span class="mu">${esc(id.w)}</span></div>`; if (q === 'c') return btn('choose', i, `<span class="gr nm">${esc(id)}</span>${ic('next', 14)}`, 'row li');
   if (q === 't') { const t = D.todo().find(x => x.id === id); return t ? PH ? tdr(t, { w: 1 }) : task(t, { d: 0 }) : ''; } if (q === 'e') { const e = evFind(id); return e ? evRow(e, S) : ''; }
   if (q === 'p') { const p = D.pj.find(x => x.id === id); return p ? btn('pj', id, `${ringP(share(p), p.c)}<span class="gr nm">${esc(p.n)}</span><span class="mu">${openS(p).length || 'Nothing'} open</span>`, 'row li') : ''; }
   const x = D.ideas.find(y => y.id === id); return x ? btn('op', 'i:' + id, `${ic(x.v ? 'mic' : 'idea', 17)}<span class="gr nm">${esc(x.t)}</span>${x.p ? `<span class="mu">${esc(x.p.n)}</span>` : ''}`, 'row li') : '';

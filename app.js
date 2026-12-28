@@ -338,7 +338,7 @@ async function recStart(to, auto) {
   rec = { mr, stream, to, auto, low: .004, said: 0, quiet: 0, chunks: [], t0: now(), lv: [], peak: 0 };
   try {
     const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser();
-    an.fftSize = 512; ac.createMediaStreamSource(stream).connect(an);
+    an.fftSize = 512; rec.src = ac.createMediaStreamSource(stream); rec.src.connect(an); if (ac.state === 'suspended') ac.resume(); /* kept in rec: Chrome throws away a source nothing holds on to, and then it never gets quiet */
     rec.ac = ac; rec.an = an; rec.buf = new Uint8Array(an.fftSize);
   } catch {}
   mr.ondataavailable = e => { if (e.data && e.data.size) rec && rec.chunks.push(e.data); };
@@ -356,7 +356,7 @@ function recTick() {
   if (!rec || !rec.mr) return;
   if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
   const s = (now() - rec.t0) / 1000;
-  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), 100); if (e) return e === 'none' ? recCancel() : recStop(true); }
+  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), ms = Math.min(400, m - (rec.at || m - 100)); rec.at = m; const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); }
   if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); return; }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
