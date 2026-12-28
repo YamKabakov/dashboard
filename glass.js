@@ -783,12 +783,12 @@ let ORBN = 0; /* 0 day, 1 night */
 const ROOM = 1.35;
 function Orb(cv) {
   const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false }); if (!g) return () => { cv.style.background = `radial-gradient(circle closest-side,#fff,#ffb59c 34%,#f4694a 78%,transparent) center/${100 / ROOM}% ${100 / ROOM}% no-repeat`; };
-  const V = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', F = `precision highp float;uniform vec2 R;uniform float t,l,k,n;uniform vec3 m;uniform vec4 v,w4;uniform vec2 b,tl;uniform vec4 sg[12];uniform float sr[12];uniform vec2 sb[12];uniform float G;
+  const V = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', F = `precision highp float;uniform vec2 R;uniform float t,l,k,n;uniform vec3 m;uniform vec4 v,w4;uniform vec2 b,tl;uniform vec4 sg[12];uniform float sr[12];uniform float G;
 float sm(float a,float b,float h){float q=max(h-abs(a-b),0.)/h;return min(a,b)-q*q*h*.25;}
 vec3 c[5];float r[5];
 float map(vec3 p){p.xy-=b;float vl=length(v.xy);if(vl>.001){vec2 q=v.xy/vl;float a=dot(p.xy,q);p.xy+=q*a*(1./(1.+vl)-1.)+(p.xy-q*a)*vl*.55;}float pz=1.+max(v.z,0.)*.28;p.xy*=1.-v.z*.07;p.z*=pz;
 float d=length(p-c[0])-r[0];for(int i=1;i<4;i++)d=sm(d,length(p-c[i])-r[i],.62);if(m.z>.01)d=sm(d,length(p-c[4])-r[4],.6);
-if(G>.004){vec3 q=p;float cy=cos(tl.y),sy=sin(tl.y),cx=cos(tl.x),sx=sin(tl.x);q.xz=mat2(cy,sy,-sy,cy)*q.xz;q.yz=mat2(cx,sx,-sx,cx)*q.yz;float e=9.;for(int i=0;i<12;i++){vec2 A=sg[i].xy,D=sg[i].zw-A;float dd=max(dot(D,D),1e-5),h=clamp(dot(q.xy-A,D)/dd,0.,1.);h=clamp(dot(q.xy-A-sb[i]*4.*h*(1.-h),D)/dd,0.,1.);e=sm(e,length(q-vec3(A+D*h+sb[i]*4.*h*(1.-h),0.))-sr[i]*mix(1.28,1.,min(1.,h*1.6)),.10);}d=sm(d,e,.16+G*(1.-G));}
+if(G>.004){vec3 q=p;float cy=cos(tl.y),sy=sin(tl.y),cx=cos(tl.x),sx=sin(tl.x);q.xz=mat2(cy,sy,-sy,cy)*q.xz;q.yz=mat2(cx,sx,-sx,cx)*q.yz;float e=9.;for(int i=0;i<12;i++){vec2 A=sg[i].xy,D=sg[i].zw-A;float h=clamp(dot(q.xy-A,D)/max(dot(D,D),1e-5),0.,1.);e=sm(e,length(q-vec3(A+D*h,0.))-sr[i]*mix(1.28,1.,min(1.,h*1.6)),.10);}d=sm(d,e,.16+G*(1.-G));}
 if(w4.x>.002){float h=length(p-vec3(w4.zw,.7));d+=w4.x*.045*sin(h*9.-w4.y)*exp(-h*.9);}return d/pz;}
 vec3 nor(vec3 p){vec2 e=vec2(.012,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
 float box(vec3 d,vec3 a,float w,float s){return smoothstep(w-s,w+s,dot(d,normalize(a)));}
@@ -810,29 +810,23 @@ vec3 L=reflect(d,N);float hi=box(L,vec3(-.42+b.x*2.6,.86+b.y*1.6,.42),.90,.085)*
 C=mix(C,mix(vec3(1.),vec3(.98,.84,.82),n),fr*.62);C+=hi+k*.08;
 float al=mix(mix(mix(.62,.86,G),mix(.80,.9,G),n),.97,smoothstep(.05,.9,ed));al=clamp(max(al,core*.86)+hi*.5,0.,1.)*cov;gl_FragColor=vec4(clamp(C,0.,1.)*al,al);}`;
   const sh = (T, s) => { const x = g.createShader(T); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(x)); return x; }, pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, V)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, F)); g.linkProgram(pr); g.useProgram(pr);
-  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(pr, 0, 'p'); const loc = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0); const U = {}; ['R','t','l','k','n','m','v','w4','b','tl','sg','sr','sb','G'].forEach(q => { U[q] = g.getUniformLocation(pr, q); });
-  /* the drop reaches for the pointer with a lobe of its own. On the star that would look like one more arm, so there the arms do it (see Star) */
-  return (t, lt, x, f, k) => { const W = cv.width, dr = Math.max(0, 1 - 1.6 * x.G); g.viewport(0, 0, W, W); g.uniform2f(U.R, W, W); g.uniform1f(U.t, t); g.uniform1f(U.l, lt * 2.4); g.uniform1f(U.k, k); g.uniform1f(U.n, ORBN); g.uniform3f(U.m, f.x * dr, f.y * dr, f.lobe * dr); g.uniform1f(U.G, x.G); g.uniform2f(U.tl, x.rx - f.by * 3 * x.G, x.ry + f.bx * 4 * x.G); g.uniform4fv(U.sg, x.seg); g.uniform1fv(U.sr, x.r); g.uniform2fv(U.sb, x.bend); g.uniform4f(U.v, f.sx, f.sy, f.press, 0); g.uniform4f(U.w4, f.amp, f.ph, f.hx, f.hy); g.uniform2f(U.b, f.bx, f.by); g.drawArrays(g.TRIANGLES, 0, 3); };
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(pr, 0, 'p'); const loc = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0); const U = {}; ['R','t','l','k','n','m','v','w4','b','tl','sg','sr','G'].forEach(q => { U[q] = g.getUniformLocation(pr, q); });
+  /* the drop reaches for the pointer with a lobe of its own. The star has no such lobe, which would look like one more arm: all of it leans over instead, long on the pointer's side and short on the other */
+  const arms = new Float32Array(48), lean = (x, f) => { const o = Math.min(.85, f.lobe) * x.G * .27, X = f.x * o, Y = f.y * o, l = Math.hypot(X, Y) || 1; for (let i = 0; i < 48; i += 4) { const a = x.seg[i + 2], b = x.seg[i + 3], s = (a * X + b * Y) / l * .55; arms[i] = X * .3; arms[i + 1] = Y * .3; arms[i + 2] = a + X * (1 + s); arms[i + 3] = b + Y * (1 + s); } return arms; };
+  return (t, lt, x, f, k) => { const W = cv.width, dr = Math.max(0, 1 - 1.6 * x.G); g.viewport(0, 0, W, W); g.uniform2f(U.R, W, W); g.uniform1f(U.t, t); g.uniform1f(U.l, lt * 2.4); g.uniform1f(U.k, k); g.uniform1f(U.n, ORBN); g.uniform3f(U.m, f.x * dr, f.y * dr, f.lobe * dr); g.uniform1f(U.G, x.G); g.uniform2f(U.tl, x.rx - f.by * 3 * x.G, x.ry + f.bx * 4 * x.G); g.uniform4fv(U.sg, lean(x, f)); g.uniform1fv(U.sr, x.r); g.uniform4f(U.v, f.sx, f.sy, f.press, 0); g.uniform4f(U.w4, f.amp, f.ph, f.hx, f.hy); g.uniform2f(U.b, f.bx, f.by); g.drawArrays(g.TRIANGLES, 0, 3); };
 }
 
 /* Claude's star: twelve arms that grow out of the blob one after the other while the ball in the middle shrinks, and melt back into it. Angle, length and thickness are measured from Claude's own logo.
-   on: is Claude answering, k: excitement (a ripple runs around the arms), f: what Feel says.
-   The whole star is drawn toward the pointer like jelly: its middle goes first, every arm bends and follows on a soft spring of its own, long and thin on the pointer's side, and swings a little past before it rests */
+   on: is Claude answering, k: excitement (a ripple runs around the arms) */
 const RAYS = [[10, 1.07, .092], [50, 1.11, .12], [80, 1.07, .1], [114, 1.17, .12], [144.5, 1.09, .11], [176, 1.05, .081], [212, 1, .094], [235, 1.02, .087], [267, 1.025, .09], [301, 1.02, .1], [324, 1.07, .078], [349, 1.08, .096]].map(([a, l, w]) => [a * Math.PI / 180, l, w]);
 function Star() {
-  const a = Array(12).fill(0), v = Array(12).fill(0), s = { G: 0, rx: 0, ry: 0, seg: new Float32Array(48), r: new Float32Array(12).fill(.02), bend: new Float32Array(24) }, p = new Float32Array(24), vp = new Float32Array(24); let g = 0, vg = 0, y = 0, vy = 0, was = 0, age = 9, spin = 0;
-  return { s, busy: on => on !== was || age < 2.2 || s.G > .01 && vp.some(q => Math.abs(q) > .03), step(dt, on, t, k, calm, f) {
+  const a = Array(12).fill(0), v = Array(12).fill(0), s = { G: 0, rx: 0, ry: 0, seg: new Float32Array(48), r: new Float32Array(12).fill(.02) }; let g = 0, vg = 0, y = 0, vy = 0, was = 0, age = 9, spin = 0;
+  return { s, busy: on => on !== was || age < 2.2, step(dt, on, t, k, calm) {
     if (on !== was) { was = on; age = 0; y = on ? -1.25 : .5; vy = 0; } age += dt; if (calm) { g = on; a.fill(on); y = vg = vy = 0; }
     else for (let n = Math.max(1, Math.ceil(dt / .012)), d = dt / n; n--;) { vg += ((on - g) * (on ? 46 : 60) - vg * (on ? 12 : 14)) * d; g += vg * d; vy += (-y * 22 - vy * 6.5) * d; y += vy * d; for (let i = 0; i < 12; i++) { const to = on && age > .06 + i * 5 % 12 * .016 ? 1 : 0; v[i] += ((to - a[i]) * 95 - v[i] * (on ? 10.5 : 17)) * d; a[i] += v[i] * d; } }
     s.G = Math.max(0, Math.min(1, g)); if (!on && s.G < .004 && age > 1) return s; const u = Math.min(1, k), m = calm ? 0 : 1, PI2 = 2 * Math.PI; if (on && u > .3 && m) spin += dt * u * .9; else spin += (Math.round(spin / PI2) * PI2 - spin) * (1 - Math.exp(-dt * 2.6));
     s.rx = m * .16 * Math.sin(t * .74); s.ry = m * .26 * Math.sin(t * .58 + 1) + y;
-    const o = Math.min(1, f.lobe) * s.G * .42, PX = f.x * o, PY = f.y * o, PL = Math.hypot(PX, PY) || 1, far = 1.36 / (1 + Math.hypot(f.sx, f.sy)) / (1 + .1 * Math.max(0, f.press)), n = Math.max(1, Math.ceil(dt / .012)), d = dt / n;
-    RAYS.forEach(([q, l, w], i) => { const h = Math.max(0, a[i]), L = l * h * (1 + m * (.03 * Math.sin(t * 2.2 + i * 2.4) + u * .13 * Math.sin(t * 3 - i * 1.05))), A = q + spin + m * .05 * Math.sin(t * .8), cx = Math.cos(A), cy = Math.sin(A), j = i * 2, e = 1 + .7 * (cx * PX + cy * PY) / PL, X = PX * e, Y = PY * e, K = 62 + 26 * Math.sin(i * 2.4);
-      if (calm) { p[j] = X; p[j + 1] = Y; vp[j] = vp[j + 1] = 0; } else for (let z = 0; z < n; z++) { vp[j] += ((X - p[j]) * K - vp[j] * 6.2) * d; vp[j + 1] += ((Y - p[j + 1]) * K - vp[j + 1] * 6.2) * d; p[j] += vp[j] * d; p[j + 1] += vp[j + 1] * d; }
-      /* the tip, never past the edge of the canvas, also while a fling or a press makes everything wider */
-      let x = cx * L + p[j], y = cy * L + p[j + 1]; const N = Math.hypot(x, y) || 1, F = (N > far ? far + .1 * (1 - Math.exp((far - N) / .1)) : N) / N; x *= F; y *= F;
-      const side = p[j + 1] * cx - p[j] * cy; s.seg[i * 4] = PX * .3; s.seg[i * 4 + 1] = PY * .3; s.seg[i * 4 + 2] = x; s.seg[i * 4 + 3] = y;
-      const bx = (X - p[j]) * .3 + cy * side * .24, by = (Y - p[j + 1]) * .3 - cx * side * .24, B = 1 / (1 + Math.hypot(bx, by) * 3); s.bend[j] = bx * B; s.bend[j + 1] = by * B; s.r[i] = w * Math.min(1.1, .35 + .65 * h) * clamp(Math.sqrt(L / Math.max(.01, N * F)), .8, 1.1); });
+    RAYS.forEach(([q, l, w], i) => { const h = Math.max(0, a[i]), L = l * h * (1 + m * (.03 * Math.sin(t * 2.2 + i * 2.4) + u * .13 * Math.sin(t * 3 - i * 1.05))), A = q + spin + m * .05 * Math.sin(t * .8); s.seg[i * 4 + 2] = Math.cos(A) * L; s.seg[i * 4 + 3] = Math.sin(A) * L; s.r[i] = w * Math.min(1.1, .35 + .65 * h); });
     return s; } };
 }
 
@@ -1752,7 +1746,7 @@ const loop = n => {
   R0 = between(c, gx, E); place(); if (E === goal) flown();
   /* on the way it is drawn at half the pace, and leaving Home it keeps its shape until it is small: the big picture is the costly one, just when the new page appears */
   if (rest || (FLY || PULL !== null) && n - drew < 24 || FLY && (FLY.a.currentTime < 60 || goal < E && R0.w > 150)) return; drew = n; size(E > 0 && (E === 1 || R0.w > 150));
-  const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); const f = FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), now = [t, lt, ST.step(real, claudeOn(), t, k, still.matches, f), f, k]; blob(...now); if (home && wob.isConnected) small(now);
+  const live = S.hear ? .34 + .3 * Math.abs(Math.sin(n / 210) * Math.sin(n / 83)) : 0, [x, y] = inOrb(); const now = [t, lt, ST.step(real, claudeOn(), t, k, still.matches), FL.step(real, x, y, M.on && M.x > -900 && BLOB() === 1, M.dn, live), k]; blob(...now); if (home && wob.isConnected) small(now);
 };
 /* the pill beside the ask box shows the same blob, small. One picture that moves along when the page is drawn again, so it never blinks.
    It draws itself: copying the big one makes the page wait for the graphics chip on every frame. Drawn larger than shown, so its edge and the star's rays stay thin */
