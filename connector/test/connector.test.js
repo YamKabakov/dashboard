@@ -58,7 +58,7 @@ test('days and times around a clock change', () => {
 test('signing in', async t => {
   await t.test('works for the owner, and asks Google for the right things', async () => {
     const g = world(), mf = up(g), c = await connect(mf); assert.equal(c.r.status, 200); assert.equal(c.back.origin + c.back.pathname, BACK); assert.equal(c.back.searchParams.get('state'), 'st');
-    assert.equal(c.to.searchParams.get('redirect_uri'), SITE + '/callback'); assert.match(c.to.searchParams.get('scope'), /drive\.appdata/); assert.match(c.html, /claude\.ai/); assert.ok(g.last.get('code_verifier'));
+    assert.equal(c.to.searchParams.get('redirect_uri'), SITE + '/callback'); assert.match(c.to.searchParams.get('scope'), /drive\.appdata/); assert.doesNotMatch(decodeURIComponent(String(c.to)), /owner@|login_hint/); assert.match(c.to.searchParams.get('prompt'), /consent/); assert.match(c.html, /claude\.ai/); assert.ok(g.last.get('code_verifier'));
     assert.ok(c.tok.expires_in <= 3480 && c.tok.refresh_token); const r = await (await c.form({ grant_type: 'refresh_token', refresh_token: c.tok.refresh_token })).json(); assert.ok(r.access_token); assert.equal(g.refreshes, 1);
     const kv = await mf.getKVNamespace('OAUTH_KV'), L = await kv.list(); for (const k of L.keys) assert.doesNotMatch(k.name + await kv.get(k.name), /g-token|g-refresh|gsecret/);
     g.dead = true; assert.equal((await (await c.form({ grant_type: 'refresh_token', refresh_token: r.refresh_token })).json()).error, 'invalid_grant');

@@ -93,14 +93,8 @@ function touchProject(pid) { const p = D.projects[pid]; if (p) p.updatedAt = now
 function patch(c, id, fields, opts) { const x = D[c][id]; if (!x) return; Object.assign(x, fields); put(c, x, opts); }
 function changed() { saveData(); scheduleSync(); render(); }
 
-const projSteps = pid => live('steps').filter(s => s.project === pid).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.createdAt || 0) - (b.createdAt || 0));
 const pColor = p => OLD_COLORS[String(p.color).toLowerCase()] || p.color || COLORS[[...(p.id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
-const byOrder = (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0) || (a.name || '').localeCompare(b.name || '');
 const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
-function addStep(pid, text, due = '') {
-  const s = projSteps(pid), o = s.map(x => x.order || 0);
-  return put('steps', { id: uid(), project: pid, text, done: false, due, notes: '', link: '', order: pid === INBOX ? Math.min(0, ...o) - 10 : Math.max(0, ...o) + 10, createdAt: now(), doneAt: 0 });
-}
 
 /* what you see is drawn by glass.js. `changed` tells it that something is new, it picks a calm moment to show it by itself */
 let LOOK = { changed() {}, toast() {}, busy: () => false, state: null };
@@ -335,7 +329,7 @@ async function recStart(to, auto) {
   catch (e) { rec = null; render(); return toast(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings' : 'Could not start the microphone'); }
   const type = REC_TYPES.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
   let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch { mr = new MediaRecorder(stream); }
-  rec = { mr, stream, to, auto, low: .004, said: 0, quiet: 0, chunks: [], t0: now(), lv: [], peak: 0 };
+  rec = { mr, stream, to, auto, low: .004, said: 0, quiet: 0, chunks: [], t0: now(), lv: [] };
   try {
     const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser();
     an.fftSize = 512; rec.src = ac.createMediaStreamSource(stream); rec.src.connect(an); if (ac.state === 'suspended') ac.resume(); /* kept in rec: Chrome throws away a source nothing holds on to, and then it never gets quiet */
@@ -357,7 +351,7 @@ function recTick() {
   if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
   const s = (now() - rec.t0) / 1000;
   if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) rec.said = Math.max(rec.said, 1200); /* the page stood still: something may have been said, the recording has it */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); }
-  if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); return; }
+  if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
 function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEach(t => t.stop()); } catch {} try { rec.ac && rec.ac.close(); } catch {} }
@@ -746,9 +740,8 @@ function occs(from, to) {
   const g = gOn() ? G.cache.events.filter(o => !hide[o.cal] && o.d1 >= from && o.d0 <= to) : [];
   return localOccs(from, to).concat(g).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.s - b.s || (b.e - b.s) - (a.e - a.s));
 }
-const findOcc = key => { const [src, a, b] = key.split('|'); return src === 'l' ? localOccs(b, b).find(o => o.key === key) : G.cache.events.find(o => o.key === key); };
+const findOcc = key => { const [src, , b] = key.split('|'); return src === 'l' ? localOccs(b, b).find(o => o.key === key) : G.cache.events.find(o => o.key === key); };
 const inList = s => s.project === INBOX || s.project === LIFE || !!get('projects', s.project);
-const projName = pid => pid === INBOX ? 'Ideas' : pid === LIFE ? 'To-dos' : (get('projects', pid)?.name || 'Untitled');
 
 /* once per device: ideas that already had a date were really to-dos, so they move to To-dos (nothing is deleted) */
 function migrateLife() {
@@ -854,23 +847,8 @@ function startWorkout(rid) {
   const items = r ? (r.items || []).map(i => ({ ex: i.ex, target: i.reps || '', sets: Array.from({ length: Math.max(1, +i.sets || 3) }, () => ({ w: '', r: '', done: false })) })) : [];
   put('workouts', { id: uid(), name: r ? r.name : 'Workout', routine: r ? r.id : '', start: now(), end: 0, items, notes: '', createdAt: now() });
 }
-const topSet = it => doneSets(it).reduce((m, s) => (num(s.w) > num(m.w) || (num(s.w) === num(m.w) && num(s.r) > num(m.r)) ? s : m), doneSets(it)[0]);
-function liftLog(ex) {
-  /* every finished session of a lift: its heaviest set (most reps on a tie); for body weight lifts, the set with the most reps. v is what the graph plots */
-  const out = [], bw = exOf(ex).kind === 'b';
-  for (const w of doneWorkouts().slice().reverse()) for (const it of w.items || []) {
-    if (it.ex !== ex) continue;
-    let b = null;
-    for (const s of doneSets(it)) {
-      const kg = Math.max(num(s.w), 0), r = Math.round(num(s.r)); if (r <= 0) continue;
-      if (!b || (bw ? r > b.r || (r === b.r && kg > b.w) : kg > b.w || (kg === b.w && r > b.r))) b = { w: kg, r };
-    }
-    if (b) out.push({ t: w.start, d: wDay(w), w: b.w, r: b.r, v: bw ? b.r : b.w });
-  }
-  return out;
-}
 
-/* ---------- gym: week plan, stamps, body map ---------- */
+/* ---------- gym: week plan, body map ---------- */
 /* the plan and muscle choices for built-in exercises are kept in the exercises list as kind 'meta' records, so they sync like everything else
    (older copies of the app skip them, since they have no muscle group) */
 const PLAN_ID = 'gym-plan';
@@ -919,7 +897,6 @@ function finishWorkout(id) {
   if (!w.items.length) { patch('workouts', id, { deleted: true }); toast('Nothing was ticked, so the workout was not saved'); return; }
   w.end = now(); put('workouts', w);
 }
-function setDone(id, done) { patch('steps', id, { done, doneAt: done ? now() : 0 }); touchProject(D.steps[id].project); }
 async function deleteEvent(key) {
   const o = findOcc(key); if (!o) return;
   if (o.src === 'l') { patch('events', o.id, { deleted: true }); toast('Event deleted', () => patch('events', o.id, { deleted: false })); return; }
@@ -976,7 +953,7 @@ async function hubCall(path, body, ms) {
     if (!body && j && j.v === 1) { const c = ['ready', 'login', 'missing', 'checking'].includes(j.claude) ? j.claude : ''; const k = Array.isArray(j.knows) ? j.knows : null; if (c !== hub.claude || JSON.stringify(k) !== JSON.stringify(hub.knows ?? null)) { hub.claude = c; hub.knows = k; render(); } }
     if (r.status === 503 || j && j.ready === false) { hubSet('wait'); return { err: 'wait' }; }
     if (!r.ok || !j || j.v !== 1) { if (!body) hubSet('old'); return { err: 'failed' }; }
-    hubSet('ok'); return j;
+    hubSet('ok'); if (body && !hub.claude) aiPing(); /* the hub was closed until now: ask whether it knows Claude */ return j;
   } catch {
     if (late && body) return { err: 'slow' };
     if (c.signal.aborted && !late) return { err: 'stopped' };
@@ -1000,21 +977,25 @@ async function aiHear(blob) {
 }
 /* out loud: the hub makes the sound, piece by piece, and it plays here without gaps. True once everything was said, false when it was stopped or didn't work */
 const spk = { ac: null, job: null };
-const aiReady = voice => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); hubPost('ready', { v: 1, voice }).catch(() => {}); };
+/* the computer's sound stays awake as long as this runs, so it is put to sleep when nothing is being said */
+const spkRest = () => { clearTimeout(spk.t); spk.t = setTimeout(() => { if (!spk.job && spk.ac.state === 'running') spk.ac.suspend(); }, 2000); };
+const aiReady = voice => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice }).catch(() => {}); };
 const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 /* what the AI was told to remember. It is kept by the hub on this Mac: { add } or { forget }. Gives back the new one's id, or null when that didn't work */
 const aiLearn = b => hubPost('learn', { v: 1, ...b }).then(async r => { if (!r.ok) throw 0; const j = await r.json(); hub.knows = Array.isArray(j.knows) ? j.knows : []; render(); return String(j.id || ''); }).catch(() => { toast('The AI on this Mac couldn\u2019t save that'); return null; });
-function aiQuiet() { const j = spk.job; if (!j) return; spk.job = null; j.stop.abort(); j.g.gain.setTargetAtTime(0, spk.ac.currentTime, .015); j.src.forEach(n => n.stop(spk.ac.currentTime + .08)); if (j.end) j.end(); }
+function aiQuiet() { const j = spk.job; if (!j) return; spk.job = null; j.stop.abort(); j.g.gain.setTargetAtTime(0, spk.ac.currentTime, .015); j.src.forEach(n => n.stop(spk.ac.currentTime + .08)); if (j.end) j.end(); spkRest(); }
+/* the hub takes 1500 letters at once, so a long answer goes over in parts that end with a sentence */
+const parts = s => s.match(/[^]{1,1400}[.!?\n](?=\s|$)|[^]{1,1400}(?=\s|$)|[^]{1,1400}/g) || [];
 async function aiSay(text, voice) {
   aiQuiet(); const ac = spk.ac ||= new AudioContext(), j = spk.job = { stop: new AbortController(), src: new Set(), at: 0, g: ac.createGain() }; j.g.connect(ac.destination); if (ac.state === 'suspended') ac.resume(); let ok = false;
   try {
-    const r = await hubPost('say', { v: 1, text, voice }, j.stop.signal); if (!r.ok) throw 0; const rd = r.body.getReader(), d = new TextDecoder(); let buf = '';
+    for (const part of parts(text)) { const r = await hubPost('say', { v: 1, text: part.trim(), voice }, j.stop.signal); if (!r.ok) throw 0; const rd = r.body.getReader(), d = new TextDecoder(); let buf = '';
     for (;;) { const { done, value } = await rd.read(); if (done) break; buf += d.decode(value, { stream: true }); let i;
       while ((i = buf.indexOf('\n')) >= 0) { const w = JSON.parse(buf.slice(0, i)).wav; buf = buf.slice(i + 1); const b = await ac.decodeAudioData(Uint8Array.from(atob(w), c => c.charCodeAt(0)).buffer); if (spk.job !== j) return false;
-        const n = ac.createBufferSource(); n.buffer = b; n.connect(j.g); j.at = Math.max(ac.currentTime + .03, j.at); n.start(j.at); j.at += b.duration; j.src.add(n); n.onended = () => { j.src.delete(n); if (j.end) j.end(); }; ok = true; } }
+        const n = ac.createBufferSource(); n.buffer = b; n.connect(j.g); j.at = Math.max(ac.currentTime + .03, j.at); n.start(j.at); j.at += b.duration; j.src.add(n); n.onended = () => { j.src.delete(n); if (j.end) j.end(); }; ok = true; } } }
   } catch { ok = false; }
   while (spk.job === j && j.src.size) await new Promise(f => { j.end = f; });
-  if (spk.job !== j) return false; spk.job = null; return ok;
+  if (spk.job !== j) return false; spk.job = null; spkRest(); return ok;
 }
 function aiSet(on) { store.set('ws-ai', !!on); if (!on) { aiStop(); aiQuiet(); } hub.state = ''; if (on) aiPing(); render(); }
 function stAI() {
@@ -1026,9 +1007,9 @@ function stAI() {
 /* everything glass.js may use */
 const lookApi = {
   get D() { return D; }, store, cfg, saveCfg, ui, INBOX, LIFE, uid, now, today, ymd, parseDay, addDays, hm2m, m2hm, wk0,
-  live, get, put, patch, changed, pColor, projSteps, inList, byOrder, addStep, setDone, ideaKey, voiceName, projName, safeUrl,
+  live, get, put, patch, changed, pColor, inList, ideaKey, voiceName, safeUrl,
   occs, gOn, gid, gSave, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
-  MUSCLES, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, topSet, doneSets, liftLog, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
+  MUSCLES, GY_MN, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, doneSets, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
   widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,

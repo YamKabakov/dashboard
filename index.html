@@ -61,7 +61,7 @@ if (here && o.on && cfg.boot !== 0 && !again && !matchMedia('(prefers-reduced-mo
     try { if (sessionStorage.getItem('dash-fresh') || !navigator.onLine) return false; sessionStorage.setItem('dash-fresh', '1'); } catch (e) { return false; }
     var go = function () { location.reload(); };
     Promise.all([
-      window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('dashboard-') === 0 && k !== 'dashboard-fonts'; }).map(function (k) { return caches.delete(k); })); }) : 0,
+      window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('dashboard-') === 0; }).map(function (k) { return caches.delete(k); })); }) : 0,
       useSw ? sw.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0
     ]).then(go, go);
     return true;
