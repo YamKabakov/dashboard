@@ -46,7 +46,7 @@ Answer, status 200:
   "do": [ { "op": "move", "id": "s21", "date": "2026-12-28" } ] }
 ```
 - `say`: plain text, one to three short sentences, no markdown. With a `do`, only add what the change itself doesn't show ("That is right after lunch."), or leave it empty: the app names each change itself.
-- Small talk, feelings and loose thoughts get an answer and no `do`. `add_idea` only when Yam asked for an idea or a note.
+- Small talk, feelings and loose thoughts get an answer and no `do`. `add_idea` only when Yam asked for an idea or a note. The app shows it and saves it only after a yes.
 - If a request simply reads like something to do ("Plan the weekend trip"), answer with an `add_todo`.
 - `refs`: ids from `data` the answer is about, at most 12. The app shows them as rows, so `say` needn't list them.
 - `do`: at most 20, empty for a plain question. Never fill it when Yam only asked something. Ids must come from `data`, copied exactly.
