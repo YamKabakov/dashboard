@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "life-connector",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // lets Claude identify itself with its own published document, fetched safely
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // no logs: addresses and errors could hold personal details
+  "observability": { "enabled": false },
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "durable_objects": { "bindings": [{ "name": "LIFE", "class_name": "Life" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Life"] }]
+}
