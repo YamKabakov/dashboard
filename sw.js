@@ -3,10 +3,11 @@
 // so a page can never mix a new index.html with an old app.js (or the other way round).
 // A new set is downloaded in the background (fresh from the network, all files or none),
 // and the page switches to it the next time it is safe to reload.
+// The two big icons are left out: only installing the app needs them, and they would be downloaded again with every version.
 // Bump VERSION with every change to any file in CORE.
-const VERSION = 'v80';
+const VERSION = 'v82';
 const CACHE = 'dashboard-' + VERSION;
-const CORE = ['./', 'index.html', 'glass.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.png'];
+const CORE = ['./', 'index.html', 'glass.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png', 'favicon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
