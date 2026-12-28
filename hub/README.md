@@ -46,7 +46,7 @@ Answer, status 200:
   "do": [ { "op": "move", "id": "s21", "date": "2026-12-28" } ] }
 ```
 - `say`: plain text, one to three short sentences, no markdown. With a `do`, only add what the change itself doesn't show ("That is right after lunch."), or leave it empty: the app names each change itself.
-- Small talk, feelings and loose thoughts get an answer and no `do`. `add_idea` only when Yam asked for an idea or a note. The app shows it and saves it only after a yes.
+- Small talk, feelings and loose thoughts get an answer and no `do`. `add_idea` only when Yam asked for an idea or a note. 
 - If a request simply reads like something to do ("Plan the weekend trip"), answer with an `add_todo`.
 - `refs`: ids from `data` the answer is about, at most 12. The app shows them as rows, so `say` needn't list them.
 - `do`: at most 20, empty for a plain question. Never fill it when Yam only asked something. Ids must come from `data`, copied exactly.
@@ -61,8 +61,12 @@ Answer, status 200:
 | `done` | `id` of a to-do |
 | `delete` | `id` of a to-do, idea or event. For a repeating event it means that one day, or every day with `"all": true` |
 
-The app checks every line again and drops what doesn't fit. It adds things, and makes one move, edit or tick, right away with Undo.
-It asks Yam first before any delete and before changing more than one thing. So the hub should not ask "are you sure?".
+The app checks every line again and drops what doesn't fit. It makes one move, edit or tick right away with Undo.
+Anything new is shown as a draft first ("Sounds good?"), and it asks Yam before any delete and before changing more than one thing. So the hub should not ask "are you sure?".
+
+`draft` is in the request while such a card waits for an answer and Yam says something other than yes or no: the card's own `do` lines, in the same form.
+When Yam is changing it ("make it 6", "call it lunch", "about tables, not chairs"), answer with the whole list again in `do`, with the change made. Send it back unchanged if it isn't clear what to change, and the app asks.
+When it is about something else, answer that as if there was no draft, and the card goes away. The local AI only does this for new things.
 
 When something is missing ("which Sam?"), put the question in `say` with an empty `do`. The next request has it in `history`.
 Errors: 503 `{ "v": 1, "error": "not_ready" }` when the model isn't up, 400 `bad_request`, 500 `failed`. The app gives up after 90 seconds and closes the connection; stop the model then.

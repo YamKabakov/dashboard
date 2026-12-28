@@ -10,6 +10,7 @@ function reply(b) {
   const q = b.q.toLowerCase(), D = b.data, ev = t => D.events.find(e => e.title.toLowerCase().includes(t) && e.date >= b.now.slice(0, 10)), late = D.todos.filter(t => t.late), out = (say, refs = [], todo = []) => ({ v: 1, say, refs, do: todo });
   if (/late.*monday/.test(q)) return out('', [], late.map(t => ({ op: 'move', id: t.id, date: next(b.now, 1) })));
   if (/before the dentist/.test(q)) { const e = ev('dentist'); return out('That is two days before, since the dentist is at ' + e.start + '.', [], [{ op: 'add_todo', text: 'Find the insurance card', date: day(e.date, -2) }]); }
+  if (b.draft && /make it 6/.test(q)) return out('', [], b.draft.map(o => ({ ...o, start: '18:00', end: '19:00' })));
   if (/^add an idea/.test(q)) return out('', [], [{ op: 'add_idea', text: 'A podcast about chairs' }]);
   if (/swim .*every/.test(q)) return out('', [], [{ op: 'add_event', title: 'Swim', date: next(b.now, 2), start: '17:00', end: '18:00', repeats: 'weekly' }]);
   if (/clear|cancel everything/.test(q)) return out('', [], D.events.filter(e => e.date === b.now.slice(0, 10) && !e.all_day).map(e => ({ op: 'delete', id: e.id })));
