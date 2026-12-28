@@ -953,7 +953,7 @@ async function hubCall(path, body, ms) {
     if (!body && j && j.v === 1) { const c = ['ready', 'login', 'missing', 'checking'].includes(j.claude) ? j.claude : ''; if (c !== hub.claude) { hub.claude = c; render(); } }
     if (r.status === 503 || j && j.ready === false) { hubSet('wait'); return { err: 'wait' }; }
     if (!r.ok || !j || j.v !== 1) { if (!body) hubSet('old'); return { err: 'failed' }; }
-    hubSet('ok'); return j;
+    hubSet('ok'); if (body && !hub.claude) aiPing(); /* the hub was closed until now: ask whether it knows Claude */ return j;
   } catch {
     if (late && body) return { err: 'slow' };
     if (c.signal.aborted && !late) return { err: 'stopped' };
@@ -977,19 +977,23 @@ async function aiHear(blob) {
 }
 /* out loud: the hub makes the sound, piece by piece, and it plays here without gaps. True once everything was said, false when it was stopped or didn't work */
 const spk = { ac: null, job: null };
-const aiReady = voice => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); hubPost('ready', { v: 1, voice }).catch(() => {}); };
+/* the computer's sound stays awake as long as this runs, so it is put to sleep when nothing is being said */
+const spkRest = () => { clearTimeout(spk.t); spk.t = setTimeout(() => { if (!spk.job && spk.ac.state === 'running') spk.ac.suspend(); }, 2000); };
+const aiReady = voice => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice }).catch(() => {}); };
 const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-function aiQuiet() { const j = spk.job; if (!j) return; spk.job = null; j.stop.abort(); j.g.gain.setTargetAtTime(0, spk.ac.currentTime, .015); j.src.forEach(n => n.stop(spk.ac.currentTime + .08)); if (j.end) j.end(); }
+function aiQuiet() { const j = spk.job; if (!j) return; spk.job = null; j.stop.abort(); j.g.gain.setTargetAtTime(0, spk.ac.currentTime, .015); j.src.forEach(n => n.stop(spk.ac.currentTime + .08)); if (j.end) j.end(); spkRest(); }
+/* the hub takes 1500 letters at once, so a long answer goes over in parts that end with a sentence */
+const parts = s => s.match(/[^]{1,1400}[.!?\n](?=\s|$)|[^]{1,1400}(?=\s|$)|[^]{1,1400}/g) || [];
 async function aiSay(text, voice) {
   aiQuiet(); const ac = spk.ac ||= new AudioContext(), j = spk.job = { stop: new AbortController(), src: new Set(), at: 0, g: ac.createGain() }; j.g.connect(ac.destination); if (ac.state === 'suspended') ac.resume(); let ok = false;
   try {
-    const r = await hubPost('say', { v: 1, text, voice }, j.stop.signal); if (!r.ok) throw 0; const rd = r.body.getReader(), d = new TextDecoder(); let buf = '';
+    for (const part of parts(text)) { const r = await hubPost('say', { v: 1, text: part.trim(), voice }, j.stop.signal); if (!r.ok) throw 0; const rd = r.body.getReader(), d = new TextDecoder(); let buf = '';
     for (;;) { const { done, value } = await rd.read(); if (done) break; buf += d.decode(value, { stream: true }); let i;
       while ((i = buf.indexOf('\n')) >= 0) { const w = JSON.parse(buf.slice(0, i)).wav; buf = buf.slice(i + 1); const b = await ac.decodeAudioData(Uint8Array.from(atob(w), c => c.charCodeAt(0)).buffer); if (spk.job !== j) return false;
-        const n = ac.createBufferSource(); n.buffer = b; n.connect(j.g); j.at = Math.max(ac.currentTime + .03, j.at); n.start(j.at); j.at += b.duration; j.src.add(n); n.onended = () => { j.src.delete(n); if (j.end) j.end(); }; ok = true; } }
+        const n = ac.createBufferSource(); n.buffer = b; n.connect(j.g); j.at = Math.max(ac.currentTime + .03, j.at); n.start(j.at); j.at += b.duration; j.src.add(n); n.onended = () => { j.src.delete(n); if (j.end) j.end(); }; ok = true; } } }
   } catch { ok = false; }
   while (spk.job === j && j.src.size) await new Promise(f => { j.end = f; });
-  if (spk.job !== j) return false; spk.job = null; return ok;
+  if (spk.job !== j) return false; spk.job = null; spkRest(); return ok;
 }
 function aiSet(on) { store.set('ws-ai', !!on); if (!on) { aiStop(); aiQuiet(); } hub.state = ''; if (on) aiPing(); render(); }
 function stAI() {
