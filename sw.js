@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
-  if (u.origin !== location.origin) return; // the Mac's sync and Google calls go straight to the network
+  if (u.origin !== location.origin) return; // Google calls and the AI on this Mac go straight to the network
   const scope = new URL(self.registration.scope).pathname;
   const name = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : null;
   const core = req.mode === 'navigate' || (name !== null && CORE.includes(name || './'));
