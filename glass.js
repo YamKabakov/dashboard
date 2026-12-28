@@ -524,9 +524,9 @@ function read(v, r, draft, who = 'local') {
 const landed = (v, r, said, draft, who) => { const x = { ...read(v, r, draft, who), q: v }; show(x); if (said && !r.err) speak(x); };
 function show(x) { answer(x); k = 1; if (S.v !== 'home' && S.ans) S.ans.nu = true; /* kept until Home is opened */ if (S.v !== 'home' && !x.did && !x.hold) say('Your answer is on Home', false); if (held || app.querySelector('.ghost')) later = true; else render(); }
 /* a recording from the computer's Home: the hub writes down what was said, and that goes the same way as typing. It only becomes an idea when the AI can't be reached and you press that */
-function heard(blob, save, was = S.ans) {
-  const dr = was && was.go ? was : null, job = TH = {}, again = () => { heard(blob, save, was); return S.ans; }; answer({ ai: 1, m: 'Listening', th: 1, was: dr }); render();
-  A.aiHear(blob).then(r => {
+function heard(blob, save, early, was = S.ans) {
+  const dr = was && was.go ? was : null, job = TH = {}, again = () => { heard(blob, save, null, was); return S.ans; }; answer({ ai: 1, m: 'Listening', th: 1, was: dr }); render();
+  Promise.resolve(early).then(r => r || (TH === job ? A.aiHear(blob) : { err: 'stopped' })).then(r => {
     if (TH !== job) return; TH = null; if (r.err === 'stopped') return; const t = typeof r.text === 'string' ? r.text.trim() : '';
     if (t) { if (dr) S.ans = dr; told(t, 1); if (held || app.querySelector('.ghost')) later = true; else render(); return; }
     if (!r.err && dr) { S.ans = dr; say('I didn\u2019t hear anything', false); if (held || app.querySelector('.ghost')) later = true; else render(); return; } /* the draft keeps waiting */
@@ -539,7 +539,7 @@ const DOES = o => ({ move: 'Move ', edit: 'Change ', done: 'Finish ', undone: 'R
 /* what is read out loud: the headline, the names of the first few things it is about, then the answer itself */
 const aloud = x => { if (x.nw) return (/^S/.test(x.m) ? x.L.slice(0, 4).map(q => DOES(q[1].o) + q[1].n + (/^(?:To-do|Idea|Done|From now on)$/.test(q[1].w) ? q[1].w === 'Idea' ? ' as an idea' : '' : (q[1].o.op === 'move' ? ' to ' : ', ') + q[1].w)).join('. ') + (x.L.length > 4 ? '. And ' + (x.L.length - 4) + ' more' : '') + '. ' : '') + x.m; const N = x.m && x.L ? x.L.map(q => q[0] === 'k' ? q[1].n : (thing(q[1]) || [, {}])[1].t).filter(Boolean) : [], n = N.length; return [[x.m.replace(/\?$/, ''), N.slice(0, 3).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '')].filter(Boolean).join(': ') + (x.m ? /\?$/.test(x.m) ? '?' : '.' : ''), x.say || ''].filter(Boolean).join(' '); };
 /* you talked, so it talks back, and listens for what you say next */
-const listen = auto => { A.aiQuiet(); A.aiReady(LS.aloud !== 0); A.recStart(heard, auto); };
+const listen = auto => { A.aiQuiet(); A.aiReady(LS.aloud !== 0, brain()); A.recStart(heard, auto); };
 const speak = x => { if (LS.aloud === 0) return; A.aiSay(aloud(x), LS.voice || 'heart').then(ok => { if (ok && LS.again !== 0 && S.v === 'home' && !document.hidden && !TH && !S.tq && !S.ask && !A.recording()) listen(true); render(); }); };
 /* while a question waits: looks for the AI now and then, and asks again when it is there */
 const waiting = () => { if (document.hidden || TH || !WAIT.get() || !A.aiOn()) return; A.aiLook().then(ok => { const v = WAIT.get(); if (!ok || !v || TH) return; answer(think(v, 0, null, WAIT.by())); if (!drag.busy()) render(); }); };
@@ -1457,7 +1457,7 @@ const filter = () => { const b = sheet.querySelector('[data-q]'), v = b.value.tr
 const busy = () => held || performance.now() < moving || !!BOOT || !!app.querySelector('.ghost') || typing() || !!dd || root.matches(':active');
 let soonT = 0; const soon = () => { clearTimeout(soonT); soonT = setTimeout(() => { if (busy()) { later = true; return; } settleAll(); D = null; EV = new Map(); render(); }, 60); };
 root.addEventListener('focusout', () => { if (PH) setTimeout(() => { if (KB && !typing()) lift(0); }); }); root.addEventListener('focusout', () => setTimeout(() => { kbd(); if (!typing()) root.classList.remove('asking'); if (later && !busy()) soon(); }, 250));
-root.addEventListener('focusin', e => { if (PH && e.target.dataset.i === 'ask') root.classList.add('asking'); if (e.target.matches(KEYS)) soonKb(e.target); });
+root.addEventListener('focusin', e => { if (!PH && e.target.dataset.i === 'ask') A.aiWarm(brain()); if (PH && e.target.dataset.i === 'ask') root.classList.add('asking'); if (e.target.matches(KEYS)) soonKb(e.target); });
 
 /* gym pages open on top of each other, so back always returns to the one you came from */
 const into = (q, x) => { const i = S.path.findIndex(p => p[0] === q && p[1] === x); S.path = i >= 0 ? S.path.slice(0, i + 1) : [...S.path, [q, x]]; };
@@ -1544,7 +1544,7 @@ const act = {
   },
   undo: () => { if (UN) { const f = UN; UN = null; settleAll(); f(); D = null; EV = new Map(); toast.classList.remove('on'); if (S.ans && S.ans.un) S.ans = null; } }, tick: x => { undoable(); const t = data().todo().find(q => q.id === x); if (t) { t.done = !t.done; t.jt = t.done; } }, play: x => { A.togglePlay(x); setTimeout(soon, 400); },
   unlearn: id => { A.aiLearn({ forget: id }); },
-  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else if (A.aiOn()) listen(); else A.recStart(); }, nomic: () => A.recCancel(), who: () => { LS.brain = brain() === 'claude' ? 'local' : 'claude'; saveLS(); if (S.ans && S.ans.hold) S.ans = null; }, hush: () => { if (!(S.ans && S.ans.th)) TALKS = []; S.ans = null; TH = null; A.aiStop(); A.aiQuiet(); WAIT.set(''); }, aiedit: () => { answer(ASKED()); setTimeout(() => { const e = Q('.ask input'); if (e) e.focus({ preventScroll: true }); }, 60); }, aiyes: () => { const f = S.ans && S.ans.go; if (f) { fate('Done'); answer({ ...f(), ai: 1 }); } }, aino: () => answer(notNow()), aion: () => A.aiSet(true), aioff: () => { TH = null; WAIT.set(''); if (S.ans && S.ans.ai) S.ans = null; A.aiSet(false); }, ailook: () => { A.aiPing(); }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
+  mic: () => { if (PH) return hear(); if (A.recording()) A.recStop(); else if (A.aiOn()) listen(); else A.recStart(); }, nomic: () => A.recCancel(), who: () => { LS.brain = brain() === 'claude' ? 'local' : 'claude'; saveLS(); A.aiWarm(brain()); if (S.ans && S.ans.hold) S.ans = null; }, hush: () => { if (!(S.ans && S.ans.th)) TALKS = []; S.ans = null; TH = null; A.aiStop(); A.aiQuiet(); WAIT.set(''); }, aiedit: () => { answer(ASKED()); setTimeout(() => { const e = Q('.ask input'); if (e) e.focus({ preventScroll: true }); }, 60); }, aiyes: () => { const f = S.ans && S.ans.go; if (f) { fate('Done'); answer({ ...f(), ai: 1 }); } }, aino: () => answer(notNow()), aion: () => A.aiSet(true), aioff: () => { TH = null; WAIT.set(''); if (S.ans && S.ans.ai) S.ans = null; A.aiSet(false); }, ailook: () => { A.aiPing(); }, choose: x => { const f = S.ans.L[+x][2]; answer(f()); },
   /* sheets. One that adds things starts empty, and a routine you left without a name or an exercise was never made */
   sh: x => {
     if (!PH && x && x === S.sh) x = ''; if (PH && S.sh === 'add' && x !== 'add' && A.recording()) A.recStop(); if (S.sh.startsWith('rt.') && !x) { const id = S.sh.slice(3); if (!rout0(id) && A.get('routines', id)) { quiet(() => A.patch('routines', id, { deleted: true })); if (S.rt === id) S.rt = ''; } }

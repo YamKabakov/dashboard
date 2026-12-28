@@ -1,6 +1,7 @@
 /* Claude as the hub's other AI. It runs the official Claude Code program on this Mac, signed in with your own Claude plan, so it needs no API key.
-   Use: import { claudeState, askClaude } from './claude.mjs'
+   Use: import { claudeState, askClaude, warmClaude } from './claude.mjs'
      claudeState()              'ready', 'login' (not signed in), 'missing' (not installed) or 'checking'. Never waits, so it can go straight into /ping
+     warmClaude()               starts the program ahead of a question, so the question itself doesn't wait for it. It asks nothing yet
      askClaude(body, signal)    body is what the app sent to /ask. Gives back [status, answer], ready to send. Stop it with the signal
 
    What keeps it safe: Claude gets no tools at all (no files, no commands, no web, none of your connectors), so all it can do is write an answer.
@@ -58,10 +59,11 @@ Answer only with one JSON object: {"say": "...", "refs": [...], "do": [...]}
 - An idea is saved only when the owner asks for that, not because they thought out loud. Then put add_idea in do right away.
 - In <earlier>, "Suggested: ..." is what you put in do, and the words in brackets after it are what became of it.
 - <draft>, when there, is the do list on the card the owner is looking at now, still waiting for a yes. If the owner is changing it ("make it 6", "call it lunch"), give that whole list again in do with the change made. If it isn't clear what to change, give it back as it is. If the question is about something else, answer that as if there was no draft.
-- Work out dates from "now" in app_data. Dates are YYYY-MM-DD, times are 24-hour HH:MM.
+- Work out dates from "now" in app_data; days_ahead there has the weekday of each date, so look it up instead of counting. In "do", dates are YYYY-MM-DD and times are 24-hour HH:MM. In "say", write them the way people say them, like "Thursday, December 31 at 3 PM".
+- The first character of your answer is { and the last is }.
 - Be honest about what the data doesn't show. Don't invent facts about the owner.
 
-What "do" can hold (? means optional):
+What "do" can hold (? means optional). The word before the colon always goes in "op", like {"op": "add_todo", "text": "Buy milk", "date": "2026-05-04"} or {"op": "move", "id": "abc", "time": "15:00"}:
 add_todo: text, date?, time?, project?, notes?
 add_event: title, date, start?, end?, place?, repeats? (daily, weekly, monthly). No start means all day
 add_idea: text, project?, notes?
@@ -81,24 +83,55 @@ delete: id of a to-do, idea, event, project, routine or workout. For a repeating
 /* a closing tag inside the data can't end its part early */
 const safe = x => (typeof x === 'string' ? x : JSON.stringify(x)).replace(/</g, '\\u003c');
 const slim = x => Array.isArray(x) ? x.map(slim) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && v !== false && !(Array.isArray(v) && !v.length)).map(([k, v]) => [k, slim(v)])) : x;
-const prompt = b => `<app_data>\n${safe({ now: b.now, weekday: b.weekday, time_zone: b.tz, ...slim(b.data) })}\n</app_data>\n<earlier>\n${safe((b.history || []).map(h => ({ owner: h.q, you: h.a })))}\n</earlier>\n${b.draft ? `<draft>\n${safe(b.draft)}\n</draft>\n` : ''}<question>\n${safe(b.q)}\n</question>`;
+/* the next four weeks, written out: counting days is where a quick answer goes wrong */
+const ahead = now => Object.fromEntries(Array.from({ length: 29 }, (_, i) => { const d = new Date(Date.parse(now.slice(0, 10) + 'T00:00:00Z') + i * 864e5); return [i ? `in ${i} day${i > 1 ? 's' : ''}` : 'today', DAYS[d.getUTCDay()] + ' ' + d.toISOString().slice(0, 10)]; }));
+const prompt = b => `<app_data>\n${safe({ now: b.now, weekday: b.weekday, time_zone: b.tz, days_ahead: ahead(b.now), ...slim(b.data) })}\n</app_data>\n<earlier>\n${safe((b.history || []).map(h => ({ owner: h.q, you: h.a })))}\n</earlier>\n${b.draft ? `<draft>\n${safe(b.draft)}\n</draft>\n` : ''}<question>\n${safe(b.q)}\n</question>`;
 
 /* the answer sits in structured_output. If the program didn't fill that in, the same object is looked for in the text, and plain text still counts as an answer */
-function pick(j) {
+/* strict: only a whole object in which every change has a name the app knows, so nothing gets lost without a word */
+function pick(j, strict) {
   let a = j.structured_output; const t = typeof j.result === 'string' ? j.result.trim() : '';
   if (!a && t.includes('{')) try { a = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch {}
+  if (strict && (!a || !Array.isArray(a.do) || !a.do.every(x => x && OPS.includes(x.op)))) return null;
   if (!a || typeof a !== 'object' || !('say' in a || 'do' in a)) a = t && t[0] !== '{' ? { say: t } : null;
   return a && { v: 1, by: 'claude', say: typeof a.say === 'string' ? a.say : '', refs: Array.isArray(a.refs) ? a.refs.filter(x => typeof x === 'string').slice(0, 12) : [], do: Array.isArray(a.do) ? a.do.filter(x => x && OPS.includes(x.op)).slice(0, 60) : [] };
 }
 const no = (status, error, more = {}) => [status, { v: 1, error, ...more }];
+const ARGS = ['-p', '--safe-mode', '--tools', '', '--disallowedTools', 'mcp__*', '--strict-mcp-config', '--disable-slash-commands', '--no-chrome', '--no-session-persistence',
+  '--permission-mode', 'dontAsk', '--permission-prompts', 'none', '--model', MODEL, '--effort', EFFORT, '--system-prompt', RULES];
+/* one started program waits for the next question, which saves about half a second each time. It is used once and then replaced, so nothing from one question reaches the next, and it stops after ten quiet minutes */
+let spare = null;
+function start() {
+  const b = bin(); if (!b) return null;
+  const c = spawn(b, [...ARGS, '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'], { cwd: cwd(), env: env(), stdio: ['pipe', 'pipe', 'ignore'] }), x = { c, alive: true, end: null }; let buf = '';
+  const over = j => { x.alive = false; clearTimeout(x.t); if (spare === x) spare = null; if (x.end) x.end(j); };
+  c.stdout.setEncoding('utf8').on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); if (l.includes('"type":"result"')) try { const j = JSON.parse(l); if (j.type === 'result') { over(j); c.kill('SIGTERM'); } } catch {} } });
+  c.on('error', () => over(null)); c.on('close', () => over(null)); c.stdin.on('error', () => {}); return x;
+}
+export function warmClaude() { if (state !== 'ready') return void claudeState(); if (!spare?.alive) spare = start(); if (spare) { clearTimeout(spare.t); const x = spare; x.t = setTimeout(() => x.c.kill('SIGTERM'), 600e3); x.t.unref(); } }
+process.on('exit', () => spare?.c.kill());
+function askWarm(text, signal) { // -> what the program said, null when it stopped without an answer, 'late' after MAX_MS
+  const x = spare?.alive ? spare : start(); spare = null; if (!x) return null; clearTimeout(x.t);
+  return new Promise(done => {
+    const stop = () => x.c.kill('SIGTERM'), t = setTimeout(() => { x.end = null; stop(); done('late'); }, MAX_MS);
+    x.end = j => { clearTimeout(t); signal?.removeEventListener('abort', stop); done(j); }; signal?.addEventListener('abort', stop, { once: true });
+    x.c.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: text } }) + '\n');
+  });
+}
 export async function askClaude(b, signal) {
   if (state !== 'ready' || Date.now() - at > 300e3) await check();
   if (state !== 'ready') return no(424, 'claude_' + state);
-  const { code, out } = await run(['-p', '--output-format', 'json', '--safe-mode', '--tools', '', '--disallowedTools', 'mcp__*', '--strict-mcp-config', '--disable-slash-commands', '--no-chrome', '--no-session-persistence',
-    '--permission-mode', 'dontAsk', '--permission-prompts', 'none', '--max-turns', '4', '--model', MODEL, '--effort', EFFORT, '--system-prompt', RULES, '--json-schema', SCHEMA], { input: prompt(b), signal });
   if (signal?.aborted) return no(499, 'stopped');
-  let j = null; try { j = JSON.parse(out); } catch {}
-  if (!j) return no(500, code === null || code === 143 ? 'claude_slow' : 'claude_failed');
+  let j = await askWarm(prompt(b), signal), a = null;
+  if (signal?.aborted) return no(499, 'stopped');
+  if (j === 'late') return no(500, 'claude_slow');
+  a = j && !j.is_error ? pick(j, true) : null;
+  if (!j || !j.is_error && !a) { // it broke off, or its answer wasn't the object the rules ask for: once more, slower, with the form it has to fill in
+    const { code, out } = await run([...ARGS, '--output-format', 'json', '--max-turns', '4', '--json-schema', SCHEMA], { input: prompt(b), signal });
+    if (signal?.aborted) return no(499, 'stopped');
+    j = null; try { j = JSON.parse(out); } catch {}
+    if (!j) return no(500, code === null || code === 143 ? 'claude_slow' : 'claude_failed'); a = j.is_error ? null : pick(j);
+  }
   if (j.is_error) {
     const t = String(j.result || '');
     if (/no_credential|authentication|oauth/i.test(String(j.api_error)) || /not logged in|\/login/i.test(t)) { state = 'login'; at = Date.now(); return no(424, 'claude_login'); }
@@ -106,5 +139,5 @@ export async function askClaude(b, signal) {
     if (j.api_error_status === 429 || /\blimit\b/i.test(t)) return no(429, 'claude_limit', { back: (/resets?\s+(?:at\s+)?([^\n·|]{1,40})/i.exec(t) || [, ''])[1].trim() });
     return no(500, 'claude_failed');
   }
-  const a = pick(j); return a ? [200, a] : no(500, 'claude_failed');
+  warmClaude(); return a ? [200, a] : no(500, 'claude_failed');
 }

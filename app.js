@@ -344,13 +344,22 @@ async function recStart(to, auto) {
 function turn(r, v, ms) {
   const on = v > Math.max(.01, r.low * 3.2); r.t = (r.t || 0) + ms; if (!on) r.low += (Math.max(.0015, v) - r.low) * .1;
   if (on) { r.said += ms; r.quiet = 0; } else r.quiet += ms;
-  return r.said >= 300 && r.quiet >= (r.said < 1200 ? 1300 : 1000) ? 'end' : r.auto && r.said < 300 && r.t > 7000 ? 'none' : '';
+  if (v > Math.max(.006, r.low * 2)) { r.hush = 0; r.early = null; } else r.hush = (r.hush || 0) + ms;
+  return r.said >= 300 && r.quiet >= (r.early && whole(r.early.text) ? 800 : r.said < 1200 ? 1300 : 1000) ? 'end' : r.auto && r.said < 300 && r.t > 7000 ? 'none' : '';
+}
+/* a sentence that is finished, so the pause after it can be shorter: "Yes." but not "add milk and" */
+const whole = t => /[.?!]["']?$/.test(t || '') && !/(?:\.\.|\b(?:and|or|but|so|to|the|an?|with|for|at|on|in|of|my|if|because|like|um+|uh+)[.?!])["']?$/i.test(t);
+/* written down while the pause is still going, so the answer doesn't wait for it. Dropped as soon as there is any more sound */
+function hearEarly(r) {
+  const e = r.early = { text: '' };
+  r.mr.addEventListener('dataavailable', () => { if (r.early === e) e.p = aiHear(new Blob(r.chunks, { type: r.mr.mimeType })).then(x => { e.text = typeof x.text === 'string' ? x.text.trim() : ''; return e.text ? x : null; }); }, { once: true });
+  try { r.mr.requestData(); } catch { r.early = null; }
 }
 function recTick() {
   if (!rec || !rec.mr) return;
   if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
   const s = (now() - rec.t0) / 1000;
-  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) rec.said = Math.max(rec.said, 1200); /* the page stood still: something may have been said, the recording has it */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); }
+  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) rec.said = Math.max(rec.said, 1200); /* the page stood still: something may have been said, the recording has it */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); if (rec.said >= 300 && rec.hush >= 400 && !rec.early) hearEarly(rec); }
   if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
@@ -358,7 +367,7 @@ function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEac
 function recCancel() { if (!rec || !rec.mr) return; const r = rec; r.mr.onstop = null; try { r.mr.stop(); } catch {} recEnd(); rec = null; render(); }
 function recStop(silent) {
   if (!rec || !rec.mr) return;
-  const r = rec;
+  const r = rec, early = r.early && r.early.p;
   r.mr.onstop = async () => {
     recEnd(); rec = null;
     const dur = Math.max(1, Math.round((now() - r.t0) / 1000)), type = (r.mr.mimeType || r.chunks[0]?.type || 'audio/mp4').split(';')[0];
@@ -370,7 +379,7 @@ function recStop(silent) {
       put('ideas', { id, text: '', audio: path, atype: type, dur, wave: waveOf(r.lv), createdAt: now() });
       if (!silent) toast('Voice idea saved');
     };
-    if (r.to) r.to(blob, save); else await save();
+    if (r.to) r.to(blob, save, early); else await save();
   };
   try { r.mr.requestData && r.mr.requestData(); } catch {}
   r.mr.stop();
@@ -979,7 +988,9 @@ async function aiHear(blob) {
 const spk = { ac: null, job: null };
 /* the computer's sound stays awake as long as this runs, so it is put to sleep when nothing is being said */
 const spkRest = () => { clearTimeout(spk.t); spk.t = setTimeout(() => { if (!spk.job && spk.ac.state === 'running') spk.ac.suspend(); }, 2000); };
-const aiReady = voice => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice }).catch(() => {}); };
+const aiReady = (voice, brain) => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice, brain }).catch(() => {}); };
+/* about to type: the AI loads and reads its instructions meanwhile. Never makes Chrome ask */
+let warmAt = ''; const aiWarm = async brain => { const k = brain + Math.floor(Date.now() / 6e4); if (!aiOn() || SAFARI || warmAt === k) return; warmAt = k; if (await hubAllowed() !== 'prompt') hubPost('ready', { v: 1, voice: false, typed: true, brain }).catch(() => {}); };
 const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 /* what the AI was told to remember. It is kept by the hub on this Mac: { add } or { forget }. Gives back the new one's id, or null when that didn't work */
 const aiLearn = b => hubPost('learn', { v: 1, ...b }).then(async r => { if (!r.ok) throw 0; const j = await r.json(); hub.knows = Array.isArray(j.knows) ? j.knows : []; render(); return String(j.id || ''); }).catch(() => { toast('The AI on this Mac couldn\u2019t save that'); return null; });
@@ -1013,7 +1024,7 @@ const lookApi = {
   recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
   widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
-  aiOn, aiSet, aiAsk, aiLearn, aiHear, aiReady, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI
+  aiOn, aiSet, aiAsk, aiLearn, aiHear, aiReady, aiWarm, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI
 };
 
 /* expose a tiny API for debugging from the console */
