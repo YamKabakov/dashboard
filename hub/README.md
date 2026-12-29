@@ -26,7 +26,7 @@ So the hub needs no Google sign-in for this, keeps no copy, and never writes to 
 ## POST /api/app/ask
 ```json
 { "v": 1, "q": "Move everything late to Monday", "now": "2026-12-26T12:20", "weekday": "Saturday", "tz": "America/Los_Angeles",
-  "history": [ { "q": "what is late?", "a": "Two to-dos are late." } ],
+  "history": [ { "q": "what is late?", "a": "Two to-dos are late.", "at": 1798560000000 } ],
   "data": {
     "todos":    [ { "id": "s21", "text": "Return the library book", "due": "2026-12-25", "time": "", "project": "", "notes": "", "late": true } ],
     "done":     [ { "text": "Pick the logo", "project": "Dashboard", "on": "2026-12-24" } ],
@@ -67,7 +67,11 @@ The app checks every line again and drops what doesn't fit. Every change is show
 When Yam is changing it ("make it 6", "call it lunch", "about tables, not chairs"), answer with the whole list again in `do`, with the change made. Send it back unchanged if it isn't clear what to change, and the app asks.
 When it is about something else, answer that as if there was no draft, and the card goes away. The local AI does this for new things and moves.
 
-When something is missing ("which Sam?"), put the question in `say` with an empty `do`. The next request has it in `history`.
+When something is missing ("which Sam?"), put the question in `say` with an empty `do`. The next request has it in `history`. A draft that only lacks a detail can come with its question in `say`.
+
+Each line in `history` also has `at` (when), and `do` if it came with a draft. `a` ends in "(Done)" after a yes and "(Not done)" after a no. `old: 1` is a request that was never finished, from up to a day ago: only for "go back to the picnic". Claude gets none of these three. Two more fields may come back:
+- `back`: the `at` of the line this answer returns to.
+- `fresh: true`: this is a new request, so the app no longer shows the turns before it.
 Errors: 503 `{ "v": 1, "error": "not_ready" }` when the model isn't up, 400 `bad_request`, 500 `failed`. The app gives up after 90 seconds and closes the connection; stop the model then.
 One question at a time: a new one from the app replaces the one before.
 

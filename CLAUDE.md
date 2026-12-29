@@ -27,7 +27,7 @@ Short names on a to-do: `t` text, `due` day counted from today, `time` minutes, 
 **Reminders (app.js)**: minutes `REM_MIN`, to-dos `remSync` `remWant` `remBody`, events `remDefaults`
 **Recording and the mic (app.js)**: `recStart` `recEnd`, noticing you stopped talking `turn`, playing `togglePlay`
 **AI on the Mac (app.js)**: `aiAsk` `aiHear` `aiSay` `aiSet` `stAI`, getting ready before the question `aiReady` `aiWarm` `hearEarly`, remembering `aiLearn`
-**AI answers (glass.js)**: ask `think`, data sent along `snapshot` `snapshotAll`, show `show` `answer`, errors `cant`, spoken `heard` `speak`, Local or Claude `brain`
+**AI answers (glass.js)**: ask `think`, data sent along `snapshot` `snapshotAll`, show `show` `answer`, errors `cant`, spoken `heard` `speak`, Local or Claude `brain`, the turns of one request `turns`, unfinished ones kept `aside` `goOn`
 **Drafts (glass.js)**: check each change `line` `line2`, make the draft `plan`, do it `carry`, its rows `ansRow`, text and buttons `ansSay` `ansYes`, the two panels beside the blob `work` `floats`, a draft inside its day `inDay` `landsOn`, what counts as yes `YES` in `told`
 **Plain sentences without AI (glass.js)**: dates and times `readQ`, the rest `talk`
 **Pages (glass.js)**: computer `Page` (`td` `cal` `li` `gy`), phone `Phone`, put on screen `drawDesk` `drawPhone` `drawSheet`, greeting `hello`, what is next `nextUp` `nextCard`
