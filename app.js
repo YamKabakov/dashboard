@@ -988,9 +988,9 @@ async function aiHear(blob) {
 const spk = { ac: null, job: null };
 /* the computer's sound stays awake as long as this runs, so it is put to sleep when nothing is being said */
 const spkRest = () => { clearTimeout(spk.t); spk.t = setTimeout(() => { if (!spk.job && spk.ac.state === 'running') spk.ac.suspend(); }, 2000); };
-const aiReady = (voice, brain) => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice, brain }).catch(() => {}); };
+const aiReady = (voice, brain, more) => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice, brain, ...more }).catch(() => {}); };
 /* about to type: the AI loads and reads its instructions meanwhile. Never makes Chrome ask */
-let warmAt = ''; const aiWarm = async brain => { const k = brain + Math.floor(Date.now() / 6e4); if (!aiOn() || SAFARI || warmAt === k) return; warmAt = k; if (await hubAllowed() !== 'prompt') hubPost('ready', { v: 1, voice: false, typed: true, brain }).catch(() => {}); };
+let warmAt = ''; const aiWarm = async (brain, more) => { const k = brain + Math.floor(Date.now() / 6e4); if (!aiOn() || SAFARI || warmAt === k) return; warmAt = k; if (await hubAllowed() !== 'prompt') hubPost('ready', { v: 1, voice: false, typed: true, brain, ...more }).catch(() => {}); };
 const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 /* what the AI was told to remember. It is kept by the hub on this Mac: { add } or { forget }. Gives back the new one's id, or null when that didn't work */
 const aiLearn = b => hubPost('learn', { v: 1, ...b }).then(async r => { if (!r.ok) throw 0; const j = await r.json(); hub.knows = Array.isArray(j.knows) ? j.knows : []; render(); return String(j.id || ''); }).catch(() => { toast('The AI on this Mac couldn\u2019t save that'); return null; });

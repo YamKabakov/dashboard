@@ -103,7 +103,7 @@ It may use these as well as the changes above:
 Sign-ins, sync, backups and the AI's own settings can't be changed this way.
 
 ## Talking
-- POST `ready` `{ "v": 1, "voice": true }`: the microphone just opened, so load what is needed. Answers `{ "v": 1 }` at once. `voice` false means the answer won't be spoken. `typed` true: the box to type in was clicked instead, so hearing isn't needed. `brain` says who will be asked (`local` or `claude`): load that one, so the question itself is quick (`warmClaude()` in `claude.mjs`).
+- POST `ready` `{ "v": 1, "voice": true }`: the microphone just opened, so load what is needed. Answers `{ "v": 1 }` at once. `voice` false means the answer won't be spoken. `typed` true: the box to type in was clicked instead, so hearing isn't needed. `brain` says who will be asked (`local` or `claude`): load that one, so the question itself is quick (`warmClaude()` in `claude.mjs`). With `local` the app also sends `data` and `now`, the same as in `ask`: the hub can read them while the question is still being said.
 - POST `hear`, a WAV of 16 kHz, one channel, 16 bit, at most 124 seconds. Answers `{ "v": 1, "text": "what's next?" }`, with an empty `text` when nothing was said. The sound is never written to disk.
 - POST `say` `{ "v": 1, "text": "...", "voice": "heart" }` (or `british`), at most 1500 letters. Answers lines of `{ "wav": "<base64>" }`, one for each piece, as soon as it is ready. Closing the request stops it.
 
