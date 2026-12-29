@@ -345,7 +345,7 @@ function turn(r, v, ms) {
   const on = v > Math.max(.01, r.low * 3.2); r.t = (r.t || 0) + ms; if (!on) r.low += (Math.max(.0015, v) - r.low) * .1;
   if (on) { r.said += ms; r.quiet = 0; } else r.quiet += ms;
   if (v > Math.max(.006, r.low * 2)) { r.hush = 0; r.early = null; } else r.hush = (r.hush || 0) + ms;
-  return r.said >= 300 && r.quiet >= (r.early && whole(r.early.text) ? 800 : r.said < 1200 ? 1300 : 1000) ? 'end' : r.auto && r.said < 300 && r.t > 7000 ? 'none' : '';
+  return r.said >= 300 && r.quiet >= (r.early && whole(r.early.text) ? 800 : 1300) ? 'end' : r.auto && r.said < 300 && r.t > 7000 ? 'none' : '';
 }
 /* a sentence that is finished, so the pause after it can be shorter: "Yes." but not "add milk and" */
 const whole = t => /[.?!]["']?$/.test(t || '') && !/(?:\.\.|\b(?:and|or|but|so|to|the|an?|with|for|at|on|in|of|my|if|because|like|um+|uh+)[.?!])["']?$/i.test(t);
