@@ -28,14 +28,14 @@ Short names on a to-do: `t` text, `due` day counted from today, `time` minutes, 
 **Recording and the mic (app.js)**: `recStart` `recEnd`, noticing you stopped talking `turn`, playing `togglePlay`
 **AI on the Mac (app.js)**: `aiAsk` `aiHear` `aiSay` `aiSet` `stAI`, getting ready before the question `aiReady` `aiWarm` `hearEarly`, remembering `aiLearn`
 **AI answers (glass.js)**: ask `think`, data sent along `snapshot` `snapshotAll`, show `show` `answer`, errors `cant`, spoken `heard` `speak`, Local or Claude `brain`
-**Drafts (glass.js)**: check each change `line` `line2`, make the draft `plan`, do it `carry`, its rows `ansRow`, text and buttons `ansSay` `ansYes`, where it floats `floats`, what counts as yes `YES` in `told`
+**Drafts (glass.js)**: check each change `line` `line2`, make the draft `plan`, do it `carry`, its rows `ansRow`, text and buttons `ansSay` `ansYes`, the two panels beside the blob `work` `floats`, a draft inside its day `inDay` `landsOn`, what counts as yes `YES` in `told`
 **Plain sentences without AI (glass.js)**: dates and times `readQ`, the rest `talk`
 **Pages (glass.js)**: computer `Page` (`td` `cal` `li` `gy`), phone `Phone`, put on screen `drawDesk` `drawPhone` `drawSheet`, greeting `hello`, what is next `nextUp` `nextCard`
 **One to-do, idea or event (glass.js)**: details `panel` `eventPanel`, rows `task` (computer) `tdr` (phone), the + sheet `addRows` `addPlan`, are-you-sure box `askFirst`
 **Presses, typing, dragging (glass.js)**: `act` has one function per button, `typed` for text fields, `dragging` and `dropped`, menus `drop` `drops`, what is in each sheet `Sh`
 **Gym (glass.js)**: numbers and next workout `gym`, next weight `nextW`, a running workout's sets `nextSet`, pages `deskGym` `phoneGym`, body `body`, week plan `planW`. In app.js: `startWorkout` `finishWorkout` `plannedOn` `savePlan`
 **Settings (glass.js)**: `SETS` `TALK` `setRow` `setSw` `phoneSet`
-**Look and motion (glass.js)**: all styles `CSS`, blob `Orb` `Feel` `Glass`, Claude's star `Star`, its flight between Home and the corner `flight`, every frame `loop`, the line of your voice while it listens `voice`, logo opening `opening`, sky `paintSky`, moves after a press `touches`, keyboard height `lift` `soonKb` `kbKind`, sizes `measure` `geo`
+**Look and motion (glass.js)**: all styles `CSS`, blob `Orb` `Feel` `Glass`, Claude's star `Star`, its flight between Home and the corner `flight`, every frame `loop`, the line of your voice while it listens `voice`, logo opening `opening`, sky `paintSky`, the date making room for the blob `dateMoves`, moves after a press `touches`, keyboard height `lift` `soonKb` `kbKind`, sizes `measure` `geo`
 
 ## Changes that touch several places
 - A new field on a to-do: `load` (read), `picture` (save), `addTask` (default), `panel` (edit), `snapshot` and `hub/README.md` (the AI), `vTask` and `add` in `connector/src/data.js` (Claude), `slim` in `widget.js` if the widget shows it. The same path works for an idea (`addIdea`, `vIdea`).
