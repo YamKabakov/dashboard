@@ -352,7 +352,7 @@ const whole = t => /[.?!]["']?$/.test(t || '') && !/(?:\.\.|\b(?:and|or|but|so|t
 /* written down while the pause is still going, so the answer doesn't wait for it. Dropped as soon as there is any more sound */
 function hearEarly(r) {
   const e = r.early = { text: '' };
-  r.mr.addEventListener('dataavailable', () => { if (r.early === e) e.p = aiHear(new Blob(r.chunks, { type: r.mr.mimeType })).then(x => { e.text = typeof x.text === 'string' ? x.text.trim() : ''; return e.text ? x : null; }); }, { once: true });
+  r.mr.addEventListener('dataavailable', () => { if (r.early === e) e.p = aiHear(new Blob(r.chunks, { type: r.mr.mimeType }), Math.max(.006, r.low * 2) * 1.5).then(x => { if (x.err === 'behind' && r.early === e) r.early = null; /* tried again at the next tick */ e.text = typeof x.text === 'string' ? x.text.trim() : ''; return e.text ? x : null; }); }, { once: true });
   try { r.mr.requestData(); } catch { r.early = null; }
 }
 function recTick() {
@@ -975,10 +975,13 @@ const aiLook = async () => { if (!aiOn() || await hubAllowed() === 'prompt') ret
 const aiStop = () => { if (hub.stop) hub.stop.abort(); };
 const aiAsk = body => { aiStop(); return hubCall('ask', { v: 1, ...body }, body.brain === 'claude' ? 180e3 : 90e3); };
 /* a recording, turned into text by the hub. It goes over as the plain sound file the hub takes: 16 kHz, one channel, 16 bit */
-async function aiHear(blob) {
+/* the last 0.3 seconds are the pause that was noticed. When they aren't quiet, the recording is behind and the last word is still missing */
+const atPause = (f, max) => { const t = f.subarray(-4800); return t.length === 4800 && [0, 1600, 3200].every(i => Math.sqrt(t.subarray(i, i + 1600).reduce((a, x) => a + x * x, 0) / 1600) <= max); };
+async function aiHear(blob, max) {
   aiStop(); let wav;
   try {
-    const f = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer())).getChannelData(0).subarray(0, 120 * 16000), b = new DataView(wav = new ArrayBuffer(44 + f.length * 2)), t = (o, w) => [...w].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    const f = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer())).getChannelData(0).subarray(0, 120 * 16000); if (max && !atPause(f, max)) return { err: 'behind' };
+    const b = new DataView(wav = new ArrayBuffer(44 + f.length * 2)), t = (o, w) => [...w].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
     t(0, 'RIFF'); b.setUint32(4, 36 + f.length * 2, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 16000, true); b.setUint32(28, 32000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); t(36, 'data'); b.setUint32(40, f.length * 2, true);
     f.forEach((x, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
   } catch { return { err: 'failed' }; }
