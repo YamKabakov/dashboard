@@ -26,7 +26,7 @@ Short names on a to-do: `t` text, `due` day counted from today, `time` minutes, 
 **Repeating events (app.js)**: `localOccs` makes the days, `occs` adds Google's. In glass.js: `on` one day's events, `evFind` `saveEvent` `dropEvent`
 **Reminders (app.js)**: minutes `REM_MIN`, to-dos `remSync` `remWant` `remBody`, events `remDefaults`
 **Recording and the mic (app.js)**: `recStart` `recEnd`, noticing you stopped talking `turn`, playing `togglePlay`
-**AI on the Mac (app.js)**: `aiAsk` `aiHear` `aiSay` `aiSet` `stAI`
+**AI on the Mac (app.js)**: `aiAsk` `aiHear` `aiSay` `aiSet` `stAI`, getting ready before the question `aiReady` `aiWarm` `hearEarly`, remembering `aiLearn`
 **AI answers (glass.js)**: ask `think`, data sent along `snapshot` `snapshotAll`, show `show` `answer`, errors `cant`, spoken `heard` `speak`, Local or Claude `brain`
 **Drafts (glass.js)**: check each change `line` `line2`, make the draft `plan`, do it `carry`, its rows `ansRow`, text and buttons `ansSay` `ansYes`, where it floats `floats`, what counts as yes `YES` in `told`
 **Plain sentences without AI (glass.js)**: dates and times `readQ`, the rest `talk`

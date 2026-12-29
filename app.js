@@ -359,7 +359,7 @@ function recTick() {
   if (!rec || !rec.mr) return;
   if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
   const s = (now() - rec.t0) / 1000;
-  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) rec.said = Math.max(rec.said, 1200); /* the page stood still: something may have been said, the recording has it */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); if (rec.said >= 300 && rec.hush >= 400 && !rec.early) hearEarly(rec); }
+  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) { rec.said = Math.max(rec.said, 1200); rec.early = null; } /* the page stood still: something may have been said, the recording has it and what was written down early doesn't */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); if (rec.said >= 300 && rec.hush >= 400 && !rec.early && hub.busy !== 'ask') hearEarly(rec); /* not while a question is on its way: that would stop it */ }
   if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
@@ -367,7 +367,7 @@ function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEac
 function recCancel() { if (!rec || !rec.mr) return; const r = rec; r.mr.onstop = null; try { r.mr.stop(); } catch {} recEnd(); rec = null; render(); }
 function recStop(silent) {
   if (!rec || !rec.mr) return;
-  const r = rec, early = r.early && r.early.p;
+  const r = rec, early = r.early && now() - r.at < 1000 && r.early.p;
   r.mr.onstop = async () => {
     recEnd(); rec = null;
     const dur = Math.max(1, Math.round((now() - r.t0) / 1000)), type = (r.mr.mimeType || r.chunks[0]?.type || 'audio/mp4').split(';')[0];
@@ -944,7 +944,7 @@ async function gSave(o, x, same) {
 }
 /* ---------- the AI on this Mac: questions go to the hub, a program on the same computer (hub/README.md says how). This page only ever talks to 127.0.0.1.
    The hub's own AI keeps everything on the computer. Claude, once chosen, gets the question and the app's data through the hub. Off on each device until it is turned on ---------- */
-const hub = { state: '', claude: '', stop: null };
+const hub = { state: '', claude: '', stop: null, busy: null };
 const hubURL = p => `http://127.0.0.1:${+store.get('ws-ai-port', 0) || 8788}/api/app/${p}`;
 const MACOS = /Mac/.test(navigator.platform || '') && !(navigator.maxTouchPoints > 1), SAFARI = /^((?!chrome|chromium|crios|fxios|firefox|edg).)*safari/i.test(navigator.userAgent);
 const aiOn = () => MACOS && !!store.get('ws-ai', false);
@@ -954,7 +954,7 @@ const hubSet = s => { if (hub.state === s) return; hub.state = s; render(); };
 /* one request. Gives back what the hub said, or { err: safari, blocked, off (not running), wait (the model isn't up), slow, stopped or failed } */
 async function hubCall(path, body, ms) {
   if (SAFARI) { hubSet('safari'); return { err: 'safari' }; }
-  const c = new AbortController(); let late = false; const t = setTimeout(() => { late = true; c.abort(); }, ms); if (body) hub.stop = c;
+  const c = new AbortController(); let late = false; const t = setTimeout(() => { late = true; c.abort(); }, ms); if (body) { hub.stop = c; hub.busy = path; }
   try {
     const r = await fetch(hubURL(path), { signal: c.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', ...(body ? { method: 'POST', headers: { 'Content-Type': body instanceof ArrayBuffer ? 'audio/wav' : 'application/json' }, body: body instanceof ArrayBuffer ? body : JSON.stringify(body) } : {}) });
     const j = await r.json().catch(() => null);
@@ -967,7 +967,7 @@ async function hubCall(path, body, ms) {
     if (late && body) return { err: 'slow' };
     if (c.signal.aborted && !late) return { err: 'stopped' };
     const s = await hubAllowed() === 'denied' ? 'blocked' : 'off'; hubSet(s); return { err: s };
-  } finally { clearTimeout(t); if (hub.stop === c) hub.stop = null; }
+  } finally { clearTimeout(t); if (hub.stop === c) hub.stop = hub.busy = null; }
 }
 const aiPing = () => hubCall('ping', null, 4000);
 /* by itself only when that can't make Chrome ask; the question comes after a press */
@@ -990,7 +990,7 @@ const spk = { ac: null, job: null };
 const spkRest = () => { clearTimeout(spk.t); spk.t = setTimeout(() => { if (!spk.job && spk.ac.state === 'running') spk.ac.suspend(); }, 2000); };
 const aiReady = (voice, brain, more) => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice, brain, ...more }).catch(() => {}); };
 /* about to type: the AI loads and reads its instructions meanwhile. Never makes Chrome ask */
-let warmAt = ''; const aiWarm = async (brain, more) => { const k = brain + Math.floor(Date.now() / 6e4); if (!aiOn() || SAFARI || warmAt === k) return; warmAt = k; if (await hubAllowed() !== 'prompt') hubPost('ready', { v: 1, voice: false, typed: true, brain, ...more }).catch(() => {}); };
+let warmAt = ''; const aiWarm = async (brain, more) => { const k = brain + Math.floor(Date.now() / 6e4); if (!aiOn() || SAFARI || warmAt === k) return; warmAt = k; if (await hubAllowed() !== 'prompt') hubPost('ready', { v: 1, voice: false, typed: true, brain, ...more() }).catch(() => {}); };
 const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 /* what the AI was told to remember. It is kept by the hub on this Mac: { add } or { forget }. Gives back the new one's id, or null when that didn't work */
 const aiLearn = b => hubPost('learn', { v: 1, ...b }).then(async r => { if (!r.ok) throw 0; const j = await r.json(); hub.knows = Array.isArray(j.knows) ? j.knows : []; render(); return String(j.id || ''); }).catch(() => { toast('The AI on this Mac couldn\u2019t save that'); return null; });
