@@ -129,9 +129,10 @@ export class Life extends DurableObject {
   async addEvent(o, token) {
     const { L, tz } = await this.calendars(token), title = String(o.text || '').trim(); if (!title) throw new No('An event needs text, its title.');
     const c = o.calendar ? L.find(x => x.name.toLowerCase() === o.calendar.toLowerCase()) : L.find(x => x.primary) || L.find(x => x.write); if (!c || !c.write) throw new No(`Can’t add to that calendar. These work: ${L.filter(x => x.write).map(x => x.name).join(', ')}.`);
-    const t = this.times(o.date, o.end_date, o.time, o.end_time, tz), bare = x => Object.fromEntries(Object.entries(x).filter(q => q[1] !== null));
+    if (o.repeats_until && (!o.repeats || !okDay(o.repeats_until) || o.repeats_until < o.date)) throw new No('repeats_until needs repeats, and a day on or after date.');
+    const t = this.times(o.date, o.end_date, o.time, o.end_time, tz), last = !o.repeats_until ? '' : ';UNTIL=' + (o.time ? new Date(msOf(o.repeats_until, '23:59', tz)).toISOString().replace(/[-:]|\.\d+/g, '') : o.repeats_until.replace(/-/g, '')), bare = x => Object.fromEntries(Object.entries(x).filter(q => q[1] !== null));
     const run = async () => {
-      const e = await this.google(token, `${CAL}/calendars/${enc(c.id)}/events`, { method: 'POST', body: JSON.stringify({ summary: title.slice(0, 300), location: o.place || '', description: o.notes || '', start: bare(t.start), end: bare(t.end), ...(o.repeats ? { recurrence: ['RRULE:FREQ=' + o.repeats.toUpperCase()] } : {}), ...(o.time ? {} : { reminders: { useDefault: false, overrides: [] } }) }) });
+      const e = await this.google(token, `${CAL}/calendars/${enc(c.id)}/events`, { method: 'POST', body: JSON.stringify({ summary: title.slice(0, 300), location: o.place || '', description: o.notes || '', start: bare(t.start), end: bare(t.end), ...(o.repeats ? { recurrence: ['RRULE:FREQ=' + o.repeats.toUpperCase() + last] } : {}), ...(o.time ? {} : { reminders: { useDefault: false, overrides: [] } }) }) });
       return [{ did: 'Added event', ...this.view(e, c, tz) }, { cal: c.id, id: e.id, gone: true }];
     };
     return run;

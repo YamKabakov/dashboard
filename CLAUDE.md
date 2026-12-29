@@ -23,7 +23,7 @@ Short names on a to-do: `t` text, `due` day counted from today, `time` minutes, 
 **Data (app.js)**: read `live` `get`, write `put` `patch`, save `changed` `saveData`, two devices' versions combined `merge`
 **Drive sync (app.js)**: `driveSync` `scheduleSync`, daily copies `driveCopy`, back to a day `goBack`, recordings `driveAudio`
 **Google sign-in and calendar (app.js)**: `gEnsure` `gapi` `gRefresh`, event to Google `gBody`, waiting ones `gPushPending`
-**Repeating events (app.js)**: `localOccs` makes the days, `occs` adds Google's. In glass.js: `on` one day's events, `evFind` `saveEvent` `dropEvent`
+**Repeating events (app.js)**: `localOccs` makes the days, `occs` adds Google's. The rule for Google `gLine`, reading and changing it there `gSeries` `gRepeat`. In glass.js: `on` one day's events, `evFind` `saveEvent` `dropEvent`, how often and the last day `saveRepeat`
 **Reminders (app.js)**: minutes `REM_MIN`, to-dos `remSync` `remWant` `remBody`, events `remDefaults`
 **Recording and the mic (app.js)**: `recStart` `recEnd`, noticing you stopped talking `turn`, playing `togglePlay`
 **AI on the Mac (app.js)**: `aiAsk` `aiHear` `aiSay` `aiSet` `stAI`, getting ready before the question `aiReady` `aiWarm` `hearEarly`, remembering `aiLearn`

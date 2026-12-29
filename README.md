@@ -38,7 +38,7 @@ With it on, everything typed or said on the computer's Home goes to the AI. Only
 - `index.html`: the start-up guard. If the app can't open, it throws the saved files away and loads them fresh once, then offers Reload. The data is never touched by that
 - `sw.js`: keeps one matching set of the files for offline use
 
-Fields worth knowing: `about` on an idea (the project it's for), `todayO` and `listO` on a to-do (its place in Today and in the lists), `col` on an idea (its column), `w` on a routine's exercise (planned weight), `skip` on a repeating event (days left out). The week plan and muscle choices for built-in exercises are items in `exercises` with `kind: "meta"` (the plan's id is `gym-plan`). Fields from the older look (`pinned`, `tags`, `stamp`, `sealed`) stay in the data but are no longer shown.
+Fields worth knowing: `until` on a repeating event (its last day, empty = no end), `about` on an idea (the project it's for), `todayO` and `listO` on a to-do (its place in Today and in the lists), `col` on an idea (its column), `w` on a routine's exercise (planned weight), `skip` on a repeating event (days left out). The week plan and muscle choices for built-in exercises are items in `exercises` with `kind: "meta"` (the plan's id is `gym-plan`). Fields from the older look (`pinned`, `tags`, `stamp`, `sealed`) stay in the data but are no longer shown.
 
 ## Sync through Google Drive
 

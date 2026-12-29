@@ -54,10 +54,10 @@ Answer, status 200:
 | op | fields |
 |---|---|
 | `add_todo` | `text`, optional `date`, `time`, `project` (id), `notes` |
-| `add_event` | `title`, `date`, optional `start`, `end`, `place`, `repeats` (`daily`, `weekly`, `monthly`). No `start` means all day |
+| `add_event` | `title`, `date`, optional `start`, `end`, `place`, `repeats` (`daily`, `weekly`, `monthly`), `until` (the last day of one that repeats). Without `until` it never ends. No `start` means all day |
 | `add_idea` | `text`, optional `project`, `notes` |
 | `move` | `id` of a to-do or event, `date` and/or `time`. `date: ""` takes a to-do's day away |
-| `edit` | `id`, any of `text`, `notes`, `project` (to-do or idea), `place` (event) |
+| `edit` | `id`, any of `text`, `notes`, `project` (to-do or idea), `place` (event), `until` (last day of a repeating event, `""` = no end) |
 | `done` | `id` of a to-do |
 | `delete` | `id` of a to-do, idea or event. For a repeating event it means that one day, or every day with `"all": true` |
 

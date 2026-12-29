@@ -435,7 +435,7 @@ const isoLocal = ms => { const d = new Date(ms), o = -d.getTimezoneOffset(), sg 
 const DEF_COLOR = '#3d9ccf';
 const okColor = c => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : DEF_COLOR;
 
-/* local events: { id, title, date, endDate, allDay, start, end, repeat, place, notes, toGoogle, skip: days a repeating event leaves out } */
+/* local events: { id, title, date, endDate, allDay, start, end, repeat, until: its last day, place, notes, toGoogle, skip: days a repeating event leaves out } */
 function localOccs(from, to) {
   const out = [];
   for (const e of live('events')) {
@@ -450,7 +450,7 @@ function localOccs(from, to) {
         if (e.repeat === 'daily') d.setDate(d.getDate() + i);
         else if (e.repeat === 'weekly') d.setDate(d.getDate() + 7 * i);
         else { d.setMonth(d.getMonth() + i); if (d.getDate() !== base.getDate()) continue; }
-        const k = ymd(d); if (k > to) break; starts.push(k);
+        const k = ymd(d); if (k > to || e.until && k > e.until) break; starts.push(k);
       }
     }
     for (const d of starts) {
@@ -458,7 +458,7 @@ function localOccs(from, to) {
       let s, en;
       if (e.allDay) { s = dayMs(d); en = dayMs(addDays(d, len + 1)); }
       else { s = atMs(d, e.start || '09:00'); en = atMs(d, e.end || e.start || '10:00'); if (en <= s) en = s + 3600e3; }
-      out.push({ key: 'l|' + e.id + '|' + d, src: 'l', id: e.id, day: d, title: e.title || 'Untitled', allDay: !!e.allDay, s, e: en, d0: d, d1: e.allDay ? addDays(d, len) : ymd(new Date(en - 1)), color: DEF_COLOR, place: e.place || '', notes: e.notes || '', rep: e.repeat || '', pending: !!e.toGoogle });
+      out.push({ key: 'l|' + e.id + '|' + d, src: 'l', id: e.id, day: d, title: e.title || 'Untitled', allDay: !!e.allDay, s, e: en, d0: d, d1: e.allDay ? addDays(d, len) : ymd(new Date(en - 1)), color: DEF_COLOR, place: e.place || '', notes: e.notes || '', rep: e.repeat || '', until: e.until || '', first: e.date, pending: !!e.toGoogle });
     }
   }
   return out;
@@ -573,7 +573,7 @@ function gNorm(e, c) {
   if (allDay) { d0 = e.start.date; d1 = addDays(e.end?.date || addDays(d0, 1), -1); if (d1 < d0) d1 = d0; s = dayMs(d0); en = dayMs(addDays(d1, 1)); }
   else { s = Date.parse(e.start.dateTime); en = Date.parse(e.end?.dateTime || e.start.dateTime); if (!(en > s)) en = s + 1; d0 = ymd(new Date(s)); d1 = ymd(new Date(en - 1)); }
   const color = (e.colorId && G.colors?.[e.colorId]?.background) || c.color;
-  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write || e.eventType === 'fromGmail', gm: e.eventType === 'fromGmail', rec: !!e.recurringEventId, more: gMore(e, c) };
+  return { key: 'g|' + c.id + '|' + e.id, src: 'g', cal: c.id, gid: e.id, title: e.summary || '(No title)', allDay, s, e: en, d0, d1, color: okColor(color), place: e.location || '', notes: e.description || '', ro: !c.write || e.eventType === 'fromGmail', gm: e.eventType === 'fromGmail', rec: e.recurringEventId || '', more: gMore(e, c) };
 }
 function gRange() {
   const a = calAnchor(), f = parseDay(a); f.setDate(1); f.setMonth(f.getMonth() - 1);
@@ -582,6 +582,23 @@ function gRange() {
   if (addDays(td, -7) < from) from = addDays(td, -7); if (addDays(td, 21) > to) to = addDays(td, 21);
   return [from, to];
 }
+/* a repeating event's rule, the way Google writes it. The last day counts */
+const gLine = (rep, until, allDay) => 'RRULE:FREQ=' + rep.toUpperCase() + (until ? ';UNTIL=' + (allDay ? until.replace(/-/g, '') : new Date(atMs(until, '23:59')).toISOString().replace(/[-:]|\.\d+/g, '')) : '');
+const gSeriesPath = o => `/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(typeof o.rec === 'string' && o.rec || o.gid)}`, isRule = x => /^RRULE/i.test(x);
+/* Google lists the days of a repeating event without its rule, so that is asked for when its details open */
+async function gSeries(o) {
+  const r = ((await gapi(gSeriesPath(o))).recurrence || []).find(isRule) || '', u = /UNTIL=(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)Z)?/i.exec(r), odd = /INTERVAL=(?!1\b)|BYDAY=[^;]*,|BYSETPOS/i.test(r);
+  return { rep: odd ? '' : (/FREQ=(DAILY|WEEKLY|MONTHLY)/i.exec(r) || ['', ''])[1].toLowerCase(), times: +(/COUNT=(\d+)/i.exec(r) || [])[1] || 0, until: !u ? '' : u[4] ? ymd(new Date(Date.UTC(+u[1], u[2] - 1, +u[3], +u[4], +u[5], +u[6]))) : `${u[1]}-${u[2]}-${u[3]}` };
+}
+/* { rep, until } makes a Google event repeat, { until } changes the last day of one that does and leaves the rest of its rule alone, { rules } puts back what this gave */
+async function gRepeat(o, { rep, until, rules }) {
+  try {
+    const path = gSeriesPath(o), j = await gapi(path), old = j.recurrence || [], allDay = !!j.start.date, was = old.find(isRule) || '', b = {};
+    b.recurrence = rules || (rep === '' ? [] : [...old.filter(x => !isRule(x)), rep || !was ? gLine(rep || 'weekly', until, allDay) : was.replace(/;?(?:UNTIL|COUNT)=[^;]*/gi, '').replace(/:;/, ':') + (until ? gLine('x', until, allDay).slice(12) : '')]);
+    if (!allDay && b.recurrence.length) for (const k of ['start', 'end']) b[k] = { ...j[k], timeZone: j[k].timeZone || TZ };
+    await gapi(path, { method: 'PATCH', body: JSON.stringify(b) }); return old;
+  } finally { gRefresh(true); }
+}
 const gid = localId => 'da' + [...String(localId)].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
 function gBody(f, patching) {
   const b = { summary: f.title, location: f.place || '', description: f.notes || '' };
@@ -589,7 +606,7 @@ function gBody(f, patching) {
   else { const s = atMs(f.date, f.start), e = evEnd(f); b.start = { dateTime: isoLocal(s), timeZone: TZ }; b.end = { dateTime: isoLocal(e), timeZone: TZ }; if (patching) { b.start.date = null; b.end.date = null; } }
   if (f.allDay && !patching) b.reminders = { useDefault: false, overrides: [] }; /* only things with a time remind you */
   if (f.repeat && !patching) {
-    b.recurrence = ['RRULE:FREQ=' + { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY' }[f.repeat]];
+    b.recurrence = [gLine(f.repeat, f.until, f.allDay)];
     if (f.skip && f.skip.length) b.recurrence.push(f.allDay ? 'EXDATE;VALUE=DATE:' + f.skip.map(d => d.replace(/-/g, '')).join(',') : `EXDATE;TZID=${TZ}:` + f.skip.map(d => d.replace(/-/g, '') + 'T' + f.start.replace(':', '') + '00').join(','));
   }
   return b;
@@ -1022,7 +1039,7 @@ function stAI() {
 const lookApi = {
   get D() { return D; }, store, cfg, saveCfg, ui, INBOX, LIFE, uid, now, today, ymd, parseDay, addDays, hm2m, m2hm, wk0,
   live, get, put, patch, changed, pColor, inList, ideaKey, voiceName, safeUrl,
-  occs, gOn, gid, gSave, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
+  occs, gOn, gid, gSave, gSeries, gRepeat, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
   MUSCLES, GY_MN, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, doneSets, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, levels: () => rec && rec.lv || [], togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,

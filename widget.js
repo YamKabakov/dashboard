@@ -58,7 +58,7 @@ const LISTS = ['projects', 'steps', 'events', 'exercises', 'routines', 'workouts
 /* one device's file, cut down to what the widget shows. Deleted things are kept, so an older copy can't bring them back */
 function slim(o) {
   const pick = (x, ks) => { const r = { id: x.id, updatedAt: x.updatedAt || 0 }; if (x.deleted) { r.deleted = true; return r; } for (const k of ks) if (x[k] !== undefined && x[k] !== '') r[k] = x[k]; return r; };
-  const F = { projects: [], steps: ['project', 'text', 'due', 'time', 'done', 'doneAt', 'order', 'todayO', 'createdAt'], events: ['title', 'date', 'endDate', 'allDay', 'start', 'end', 'repeat', 'place', 'skip'], exercises: ['name', 'kind', 'mode', 'days'], routines: ['name', 'order', 'createdAt', 'items'], workouts: ['routine', 'name', 'start', 'end', 'createdAt'] };
+  const F = { projects: [], steps: ['project', 'text', 'due', 'time', 'done', 'doneAt', 'order', 'todayO', 'createdAt'], events: ['title', 'date', 'endDate', 'allDay', 'start', 'end', 'repeat', 'until', 'place', 'skip'], exercises: ['name', 'kind', 'mode', 'days'], routines: ['name', 'order', 'createdAt', 'items'], workouts: ['routine', 'name', 'start', 'end', 'createdAt'] };
   const out = {};
   for (const c of LISTS) out[c] = (Array.isArray(o[c]) ? o[c] : Object.values(o[c] || {})).filter(x => x && x.id).map(x => pick(x, F[c]));
   return out;
@@ -106,7 +106,7 @@ function ownEvents(list) {
     for (let i = 0; i < 2000; i++) {
       const d = new Date(base);
       if (e.repeat === 'daily') d.setDate(d.getDate() + i); else if (e.repeat === 'weekly') d.setDate(d.getDate() + 7 * i); else if (e.repeat) { d.setMonth(d.getMonth() + i); if (d.getDate() !== base.getDate()) continue; }
-      const k = ymd(d); if (k > to) break;
+      const k = ymd(d); if (k > to || e.until && k > e.until) break;
       if (addDays(k, len) >= TODAY && !(e.skip || []).includes(k)) {
         const s = e.allDay ? parseDay(k).getTime() : at(k, e.start || '09:00'); let en = e.allDay ? parseDay(addDays(k, len + 1)).getTime() : at(k, e.end || e.start || '10:00');
         if (en <= s) en = s + 36e5;

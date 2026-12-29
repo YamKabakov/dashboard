@@ -42,7 +42,7 @@ const S = { type: 'string' }, N = { type: 'number' }, list = items => ({ type: '
 const OPS = ['add_todo', 'add_event', 'add_idea', 'add_project', 'add_log', 'add_routine', 'log_workout', 'start_workout', 'move', 'edit', 'done', 'undone', 'plan_week', 'setting', 'delete'];
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const SCHEMA = JSON.stringify(obj({ say: S, refs: list(S), do: list(obj({
-  op: { type: 'string', enum: OPS }, id: S, text: S, title: S, name: S, date: S, time: S, start: S, end: S, place: S, repeats: S, project: S, notes: S, summary: S, status: S, area: S, priority: S, routine: S, value: S, minutes: N, all: { type: 'boolean' },
+  op: { type: 'string', enum: OPS }, id: S, text: S, title: S, name: S, date: S, time: S, start: S, end: S, place: S, repeats: S, until: S, project: S, notes: S, summary: S, status: S, area: S, priority: S, routine: S, value: S, minutes: N, all: { type: 'boolean' },
   days: obj(Object.fromEntries(DAYS.map(d => [d, S]))),
   items: list(obj({ exercise: S, muscle: S, kind: S, sets: {}, reps: S, weight: S }, ['exercise'])) }, ['op'])) }, ['say', 'refs', 'do']));
 
@@ -65,12 +65,12 @@ Answer only with one JSON object: {"say": "...", "refs": [...], "do": [...]}
 
 What "do" can hold (? means optional). The word before the colon always goes in "op", like {"op": "add_todo", "text": "Buy milk", "date": "2026-05-04"} or {"op": "move", "id": "abc", "time": "15:00"}:
 add_todo: text, date?, time?, project?, notes?
-add_event: title, date, start?, end?, place?, repeats? (daily, weekly, monthly). No start means all day
+add_event: title, date, start?, end?, place?, repeats? (daily, weekly, monthly), until? (last day of a repeating one). When one repeats and Yam didn't say when it starts and ends, ask both in the same question as anything else missing. No start means all day
 add_idea: text, project?, notes?
 add_project: name, status? (doing, next, someday, done), area?, date? (target day), summary?, notes?
 add_log: project, text (a dated line in a project's log)
 move: id of a to-do or event, date? and/or time?, end? (events). date "" takes a to-do's day away
-edit: id of a to-do, idea, event, project, routine or workout, and what changes: text or name, notes, project (to-do, idea), place (event), status, area, priority (low, med, high, urgent), date, summary (project), items (routine, workout: always the whole new list)
+edit: id of a to-do, idea, event, project, routine or workout, and what changes: text or name, notes, project (to-do, idea), place (event), until (last day of a repeating event, "" = no end), status, area, priority (low, med, high, urgent), date, summary (project), items (routine, workout: always the whole new list)
 done, undone: id of a to-do
 add_routine: name, items [{exercise, sets: 3, reps: "8-10", weight?}]
 log_workout: name, date, start?, minutes?, routine?, items [{exercise, sets: [{"weight": 100, "reps": 8}]}], for cardio sets [{"minutes": 20, "distance": 3}]
