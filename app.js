@@ -583,7 +583,7 @@ function gRange() {
   return [from, to];
 }
 /* a repeating event's rule, the way Google writes it. The last day counts */
-const gLine = (rep, until, allDay) => 'RRULE:FREQ=' + rep.toUpperCase() + (until ? ';UNTIL=' + (allDay ? until.replace(/-/g, '') : new Date(atMs(until, '23:59')).toISOString().replace(/[-:]|\.\d+/g, '')) : '');
+const gLine = (rep, until, allDay) => 'RRULE:FREQ=' + rep.toUpperCase() + (/^\d{4}-\d\d-\d\d$/.test(until) && !isNaN(parseDay(until)) ? ';UNTIL=' + (allDay ? until.replace(/-/g, '') : new Date(atMs(until, '23:59')).toISOString().replace(/[-:]|\.\d+/g, '')) : '');
 const gSeriesPath = o => `/calendars/${encodeURIComponent(o.cal)}/events/${encodeURIComponent(typeof o.rec === 'string' && o.rec || o.gid)}`, isRule = x => /^RRULE/i.test(x);
 /* Google lists the days of a repeating event without its rule, so that is asked for when its details open */
 async function gSeries(o) {
@@ -593,7 +593,8 @@ async function gSeries(o) {
 /* { rep, until } makes a Google event repeat, { until } changes the last day of one that does and leaves the rest of its rule alone, { rules } puts back what this gave */
 async function gRepeat(o, { rep, until, rules }) {
   try {
-    const path = gSeriesPath(o), j = await gapi(path), old = j.recurrence || [], allDay = !!j.start.date, was = old.find(isRule) || '', b = {};
+    const path = gSeriesPath(o), j = await gapi(path), old = j.recurrence || [], allDay = !!j.start.date, was = old.find(isRule) || '', b = {}, first = j.start.date || ymd(new Date(j.start.dateTime));
+    if (until && until < first) until = first;
     b.recurrence = rules || (rep === '' ? [] : [...old.filter(x => !isRule(x)), rep || !was ? gLine(rep || 'weekly', until, allDay) : was.replace(/;?(?:UNTIL|COUNT)=[^;]*/gi, '').replace(/:;/, ':') + (until ? gLine('x', until, allDay).slice(12) : '')]);
     if (!allDay && b.recurrence.length) for (const k of ['start', 'end']) b[k] = { ...j[k], timeZone: j[k].timeZone || TZ };
     await gapi(path, { method: 'PATCH', body: JSON.stringify(b) }); return old;
