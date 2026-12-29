@@ -84,7 +84,7 @@ Hand it to `askClaude(body, signal)` in `claude.mjs`, which is the same file in 
 - The answer also has `"by": "claude"`. Errors: 424 `claude_login` or `claude_missing`, 429 `claude_limit` (with `back`, when it resets), 500 `claude_slow` or `claude_failed`. The app waits 3 minutes.
 - `HUB_CLAUDE_MODEL` (`opus`) and `HUB_CLAUDE_EFFORT` (`low`) change the model and how long it thinks.
 
-It may use these as well as the changes above:
+It may use these as well as the changes above. The local AI may also use `add_project`, `add_log`, and `edit` and `delete` for a project:
 
 | op | fields |
 |---|---|
