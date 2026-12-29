@@ -1024,7 +1024,7 @@ const lookApi = {
   live, get, put, patch, changed, pColor, inList, ideaKey, voiceName, safeUrl,
   occs, gOn, gid, gSave, deleteEvent, gRefresh, gDefault: () => ui.gDefault || 'primary',
   MUSCLES, GY_MN, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, doneSets, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
-  recStart, recStop, recCancel, recording: () => !!rec, togglePlay, playing: id => playing === id && !(player && player.paused),
+  recStart, recStop, recCancel, recording: () => !!rec, levels: () => rec && rec.lv || [], togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
   widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
   aiOn, aiSet, aiAsk, aiLearn, aiHear, aiReady, aiWarm, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI
