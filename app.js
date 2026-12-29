@@ -619,7 +619,12 @@ async function gPushPending() {
   for (const e of live('events').filter(x => x.toGoogle)) {
     const cal = gCal(e.toGoogle)?.write || e.toGoogle === 'primary' ? e.toGoogle : 'primary', path = `/calendars/${encodeURIComponent(cal)}/events`, q = { id: e.id, path, was: JSON.stringify(gBody(e)) };
     try { await gapi(path, { method: 'POST', body: JSON.stringify(Object.assign(gBody(e), { id: gid(e.id) })) }); }
-    catch (err) { if (err.status !== 409) throw err; q.was = ''; }
+    catch (err) {
+      if (err.status !== 409) throw err;
+      /* Google has it already, maybe from another device: only a newer copy here may change it */
+      const there = await gapi(`${path}/${gid(e.id)}`).catch(x => { if (x.status !== 404 && x.status !== 410) throw x; });
+      if (there && Date.parse(there.updated) < e.updatedAt) q.was = '';
+    }
     sent.push(q);
   }
   return sent;
