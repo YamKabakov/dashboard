@@ -15,7 +15,7 @@ const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 const yr = d => d.getFullYear() !== T0.getFullYear() && Math.abs(dOff(d)) > 200 ? ' ' + d.getFullYear() : '', sW = n => WD[at0(n).getDay()].slice(0, 3), sD = n => { const d = at0(n); return d.getDate() + ' ' + MN[d.getMonth()].slice(0, 3) + yr(d); };
 const dayName = n => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n > 1 && n < 7 ? WD[at0(n).getDay()] : sW(n) + ' ' + sD(n), low = n => dayName(n).replace(/^(To|Yes)/, x => x.toLowerCase());
 /* in drafts and answers a day always comes with its date */
-const dayLong = n => n > -2 && n < 2 ? dayName(n) : WD[at0(n).getDay()] + ', ' + MN[at0(n).getMonth()] + ' ' + at0(n).getDate() + yr(at0(n)), lowL = n => dayLong(n).replace(/^(To|Yes)/, x => x.toLowerCase());
+const dayLong = n => (n > -2 && n < 2 ? dayName(n) + ', ' : '') + WD[at0(n).getDay()] + ', ' + MN[at0(n).getMonth()] + ' ' + at0(n).getDate() + yr(at0(n)), lowL = n => dayLong(n).replace(/^(To|Yes)/, x => x.toLowerCase());
 const T12 = m => { m = (m + 1440) % 1440; if (LS.h24) return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); return (Math.floor(m / 60) + 11) % 12 + 1 + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') + (m < 720 ? ' AM' : ' PM'); };
 const span = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '');
 const mOf = d => (d.getFullYear() - 2026) * 12 + d.getMonth(), CM = () => mOf(T0), mStart = m => new Date(2026, m, 1), mName = m => { const d = mStart(m); return MN[d.getMonth()] + ' ' + d.getFullYear(); };
