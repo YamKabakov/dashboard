@@ -613,17 +613,27 @@ function gBody(f, patching) {
   return b;
 }
 const evEnd = f => { const s = atMs(f.date, f.start || '09:00'); let e = atMs(f.date, f.end || f.start || '10:00'); if (e <= s) e = s + 3600e3; return e; };
+/* it stays an event of this app until Google's list has it, so nothing you change in those seconds is lost */
 async function gPushPending() {
+  const sent = [];
   for (const e of live('events').filter(x => x.toGoogle)) {
-    const cal = gCal(e.toGoogle)?.write || e.toGoogle === 'primary' ? e.toGoogle : 'primary';
-    try {
-      const made = await gapi(`/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(Object.assign(gBody(e), { id: gid(e.id) })) });
-      /* it stays on screen while the fresh list loads */
-      const c = cal === 'primary' ? G.cache.cals.find(x => x.primary) : gCal(cal);
-      if (c && made && made.start && !e.repeat) G.cache.events = G.cache.events.concat(gNorm(made, c));
-    } catch (err) { if (err.status !== 409) throw err; }
-    patch('events', e.id, { deleted: true, toGoogle: '' });
+    const cal = gCal(e.toGoogle)?.write || e.toGoogle === 'primary' ? e.toGoogle : 'primary', path = `/calendars/${encodeURIComponent(cal)}/events`, q = { id: e.id, path, was: JSON.stringify(gBody(e)) };
+    try { await gapi(path, { method: 'POST', body: JSON.stringify(Object.assign(gBody(e), { id: gid(e.id) })) }); }
+    catch (err) { if (err.status !== 409) throw err; q.was = ''; }
+    sent.push(q);
   }
+  return sent;
+}
+/* true = something changed or was deleted here on the way, so the list has to be read again */
+async function gSettle(sent) {
+  let again = false;
+  for (const q of sent.slice()) {
+    const e = D.events[q.id]; if (!e || (e.deleted && !e.toGoogle)) { sent.splice(sent.indexOf(q), 1); continue; } /* another device or an earlier round has moved it already: that is no delete */
+    const b = JSON.stringify(gBody(e)); if (!e.deleted && b === q.was) continue; again = true;
+    if (e.deleted) { sent.splice(sent.indexOf(q), 1); await gapi(`${q.path}/${gid(q.id)}`, { method: 'DELETE' }); } else { const x = JSON.parse(b); await gapi(`${q.path}/${gid(q.id)}`, { method: 'PATCH', body: JSON.stringify({ status: 'confirmed', recurrence: [], ...x, start: { date: null, dateTime: null, ...x.start }, end: { date: null, dateTime: null, ...x.end } }) }); q.was = b; }
+  }
+  if (!again) for (const q of sent) patch('events', q.id, { deleted: true, toGoogle: '' });
+  return again;
 }
 /* ---------- reminders: Google Calendar sends them, REM_MIN minutes before anything with a time ---------- */
 /* Events get theirs from their calendar's own standard alert, which the app sets once per calendar on each device.
@@ -739,10 +749,10 @@ async function gRefresh(force) {
     const cl = (await gapi('/users/me/calendarList?maxResults=250')).items || [];
     const cals = cl.filter(c => !isRem(c)).map(c => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: okColor(c.backgroundColor), primary: !!c.primary, write: c.accessRole === 'owner' || c.accessRole === 'writer', selected: c.selected !== false, rem: (c.defaultReminders || []).map(r => ({ method: r.method, minutes: r.minutes })) }));
     G.cache.cals = cals;
-    await gPushPending();
+    const sent = await gPushPending();
     const tmin = encodeURIComponent(new Date(dayMs(from)).toISOString()), tmax = encodeURIComponent(new Date(dayMs(addDays(to, 1))).toISOString());
-    const evs = [];
-    await Promise.all(cals.filter(c => c.selected).map(async c => {
+    let evs;
+    do { evs = []; await Promise.all(cals.filter(c => c.selected).map(async c => {
       let pt = '';
       for (let i = 0; i < 6; i++) {
         const j = await gapi(`/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${tmin}&timeMax=${tmax}${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
@@ -753,7 +763,7 @@ async function gRefresh(force) {
         }
         if (!(pt = j.nextPageToken)) break;
       }
-    }));
+    })); } while (await gSettle(sent));
     G.cache = { cals, events: evs, from, to, at: now() }; store.set('ws-gcal', G.cache); G.err = '';
     await remDefaults(cl);
   } catch (e) { G.err = e.expired ? '' : e.message; }

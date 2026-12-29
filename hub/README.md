@@ -36,6 +36,7 @@ So the hub needs no Google sign-in for this, keeps no copy, and never writes to 
     "workouts": [ { "date": "2026-12-25", "name": "Leg day", "minutes": 52, "lifts": [ { "name": "Back squat", "best": "205 lb x 6", "sets": 4 } ] } ],
     "week_plan": [ { "date": "2026-12-26", "workout": "Pull day" } ] } }
 ```
+- An event of the app itself that repeats also has `until`, its last day (`""` = no end). One from Google comes without it.
 - `todos` are all open ones. `events` run from 14 days back to 60 days ahead, repeats already written out. `done` covers 30 days, `workouts` the last 30.
 - `fixed: true` means the calendar can't be changed. Times are 24 hour, local. An empty string means none.
 - As before, code should do lookups, dates, sums and free time, and the model gets only the lines that matter. The full `data` is too long for a quick answer.

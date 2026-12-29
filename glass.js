@@ -97,7 +97,8 @@ const timed = d => on(d).filter(e => !e.ad);
 /* an event's key and its day. A Google calendar's id is an email address, so only the last @ divides them.
    An event is found by these two. One added here gets a new key once Google has it */
 const evCut = x => { const i = x.lastIndexOf('@'); return [x.slice(0, i), +x.slice(i + 1)]; };
-const evFind = x => { const [key, d] = evCut(x), L = on(d); return L.find(e => e.id === key) || (key[0] === 'l' && L.find(e => e.g && [e.src.gid, e.src.rec].includes(A.gid(key.split('|')[1])))) || (key[0] === 'g' && L.find(e => e.src.rec && key.endsWith('|' + e.src.rec))) || null; }, evKey = e => e.id + '@' + e.d;
+/* an event that moved to Google while its details were open is found there */
+const evFind = x => { const [key, d] = evCut(x), own = key[0] === 'l' && A.D.events[key.split('|')[1]]; if (own && own.deleted && on(d).some(e => e.id === key)) EV = new Map(); const L = on(d); return L.find(e => e.id === key) || (key[0] === 'l' && L.find(e => e.g && [e.src.gid, e.src.rec].includes(A.gid(key.split('|')[1])))) || (key[0] === 'g' && L.find(e => e.src.rec && key.endsWith('|' + e.src.rec))) || null; }, evKey = e => e.id + '@' + e.d;
 const push = () => { if (!A.gOn()) return; A.gRefresh(true); setTimeout(() => { if (A.live('events').some(e => e.toGoogle)) A.gRefresh(true); }, 5000); };
 const fields = e => ({ title: e.t, date: dS(e.d0), endDate: dS(e.ad ? e.d1 : e.d0), allDay: e.ad, start: A.m2hm(e.s0), end: A.m2hm(Math.min(1439, e.s0 + e.len)), repeat: e.rep, until: e.rep ? e.un || '' : '', place: e.w, notes: e.no });
 const addEvent = o => { const id = A.uid(), e = { t: 'New event', d0: 0, d1: 0, ad: false, s0: 540, len: 60, rep: '', w: '', no: '', ...o }; A.D.events[id] = { id, createdAt: A.now(), updatedAt: A.now(), toGoogle: A.gOn() ? A.gDefault() : '', ...fields(e) }; EV = new Map(); save(); push(); return 'l|' + id + '|' + dS(e.d0) + '@' + e.d0; };
@@ -489,7 +490,7 @@ function plan(ops, say = '', rule = 0) {
 /* what the AI on this Mac may read for one question. It stays on this computer */
 function snapshot(far = 60) {
   const D = data(), hm = m => m === undefined || m === null ? '' : A.m2hm(m % 1440), E = [], cn = Object.fromEntries(CALS().map(c => [c[0], c[1]]));
-  const old = far > 60 ? -60 : -14; for (let d = old; d <= far; d++) for (const e of on(d)) if (d === Math.max(e.d0, old)) E.push({ id: evKey(e), title: e.t, date: dS(e.d0), end_date: dS(e.d1), start: e.ad ? '' : hm(e.s0), end: e.ad ? '' : hm(e.s0 + e.len), all_day: e.ad, place: e.w, calendar: cn[e.c] || '', fixed: e.ro, repeats: !!(e.rep || e.rec), ...(e.un && { until: e.un }) });
+  const old = far > 60 ? -60 : -14; for (let d = old; d <= far; d++) for (const e of on(d)) if (d === Math.max(e.d0, old)) E.push({ id: evKey(e), title: e.t, date: dS(e.d0), end_date: dS(e.d1), start: e.ad ? '' : hm(e.s0), end: e.ad ? '' : hm(e.s0 + e.len), all_day: e.ad, place: e.w, calendar: cn[e.c] || '', fixed: e.ro, repeats: !!(e.rep || e.rec), ...(e.rep && !e.g && { until: e.un || '' }) });
   return { todos: D.todo().filter(t => !t.done).map(t => ({ id: t.id, text: t.t, due: t.due === null ? '' : dS(t.due), time: hm(t.time), project: t.p ? t.p.n : '', notes: t.no, late: t.due !== null && t.due < 0 })),
     done: D.todo().filter(t => t.done && t.at > Date.now() - 30 * DAY).map(t => ({ text: t.t, project: t.p ? t.p.n : '', on: A.ymd(new Date(t.at)) })), events: E,
     projects: D.pj.map(p => ({ id: p.id, name: p.n, status: p.st, area: p.area, due: p.due === null ? '' : dS(p.due), summary: p.what, notes: p.notes, log: p.log.slice(0, 5).map(l => ({ on: dS(l.d), text: l.t })) })),
