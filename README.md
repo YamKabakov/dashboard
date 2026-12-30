@@ -1,4 +1,4 @@
-# Dashboard
+# iYam
 
 A personal projects dashboard that runs in the browser, installs on a phone or computer, and works offline.
 

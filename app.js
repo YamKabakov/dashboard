@@ -1,4 +1,4 @@
-/* Dashboard: offline-first personal projects app. Data is saved on the device and syncs through a hidden folder in your Google Drive. */
+/* iYam: offline-first personal projects app. Data is saved on the device and syncs through a hidden folder in your Google Drive. */
 'use strict';
 (() => {
 const COLLS = ['projects', 'steps', 'ideas', 'log', 'events', 'exercises', 'routines', 'workouts', 'finds'];
@@ -702,7 +702,7 @@ async function remSync() {
   try {
     const extra = remPick((await gapi('/users/me/calendarList?maxResults=250')).items || []);
     if (!rem.id && [...want.values()].some(w => w.at > now())) {
-      const c = await gapi('/calendars', { method: 'POST', body: JSON.stringify({ summary: 'To-dos', description: `Reminders for the to-dos in your Dashboard app. The app looks after this calendar by itself. ${REM_TAG}`, timeZone: tz }) });
+      const c = await gapi('/calendars', { method: 'POST', body: JSON.stringify({ summary: 'To-dos', description: `Reminders for the to-dos in your iYam app. The app looks after this calendar by itself. ${REM_TAG}`, timeZone: tz }) });
       rem.id = { id: c.id, at: now() }; store.set('ws-remcal', rem.id);
     }
     if (rem.id) {

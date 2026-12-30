@@ -1,7 +1,7 @@
 {
-  "name": "Dashboard",
-  "short_name": "Dashboard",
-  "description": "Dashboard",
+  "name": "iYam",
+  "short_name": "iYam",
+  "description": "iYam",
   "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
