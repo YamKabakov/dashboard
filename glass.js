@@ -600,7 +600,7 @@ const freeWeek = () => [0, 1, 2, 3, 4, 5, 6].flatMap(d => free(d).map(f => [d, M
 
 /* ---------- finds: links to look at when there is time, what each is about, and whether it holds up ---------- */
 const srcOf = u => { const h = host1(u); return { 'instagram.com': 'Instagram', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'm.youtube.com': 'YouTube', 'tiktok.com': 'TikTok', 'vm.tiktok.com': 'TikTok', 'github.com': 'GitHub', 'x.com': 'X', 'twitter.com': 'X', 'reddit.com': 'Reddit' }[h] || h; };
-const fName = f => f.t || f.cap.split('\n')[0].slice(0, 80) || (f.st === 'fail' ? 'A link from ' : 'New from ') + srcOf(f.u), fSub = f => [srcOf(f.u), f.who, dayName(f.d)].filter(Boolean).map(esc).join(', ');
+const fName = f => f.t || f.cap.split('\n')[0].slice(0, 80) || (f.st === 'fail' ? 'A link from ' : 'New from ') + srcOf(f.u), fSub = f => [srcOf(f.u), /^[\w.-]+$/.test(f.who) ? '@' + f.who : f.who, dayName(f.d)].filter(Boolean).map(esc).join(', ');
 /* the three lists. A search looks through all of them. Ones left over a month go last and aren't counted */
 const FTB = { new: 'To decide', kept: 'Kept', drop: 'Dropped' }, FN = { new: 'Nothing left to decide', kept: 'Nothing kept yet', drop: 'Nothing dropped' };
 const fIn = f => f.pick === 'drop' ? 'drop' : f.pick ? 'kept' : 'new', aged = f => f.old && !f.pick, toPick = d => d.finds.filter(f => !f.pick && !f.old);
