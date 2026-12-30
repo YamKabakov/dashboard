@@ -34,6 +34,7 @@ Short names on a to-do: `t` text, `due` day counted from today, `time` minutes, 
 **One to-do, idea or event (glass.js)**: details `panel` `eventPanel`, rows `task` (computer) `tdr` (phone), the + sheet `addRows` `addPlan`, are-you-sure box `askFirst`
 **Presses, typing, dragging (glass.js)**: `act` has one function per button, `typed` for text fields, `dragging` and `dropped`, menus `drop` `drops`, what is in each sheet `Sh`
 **Gym (glass.js)**: numbers and next workout `gym`, next weight `nextW`, a running workout's sets `nextSet`, pages `deskGym` `phoneGym`, body `body`, week plan `planW`. In app.js: `startWorkout` `finishWorkout` `plannedOn` `savePlan`
+**Saved videos, a demo so far (glass.js)**: page `findsPage`, one find `findBody` `findBtns`, saving a link `addFind` `saveFind`, its verdicts `VERD`
 **Settings (glass.js)**: `SETS` `TALK` `setRow` `setSw` `phoneSet`
 **Look and motion (glass.js)**: all styles `CSS`, blob `Orb` `Feel` `Glass`, Claude's star `Star`, its flight between Home and the corner `flight`, every frame `loop`, the line of your voice while it listens `voice`, logo opening `opening`, sky `paintSky`, the date making room for the blob `dateMoves`, moves after a press `touches`, keyboard height `lift` `soonKb` `kbKind`, sizes `measure` `geo`
 

@@ -1,7 +1,7 @@
 /* Dashboard: offline-first personal projects app. Data is saved on the device and syncs through a hidden folder in your Google Drive. */
 'use strict';
 (() => {
-const COLLS = ['projects', 'steps', 'ideas', 'log', 'events', 'exercises', 'routines', 'workouts'];
+const COLLS = ['projects', 'steps', 'ideas', 'log', 'events', 'exercises', 'routines', 'workouts', 'finds'];
 const INBOX = 'inbox';
 /* life to-dos: steps in a built-in list that is not a project */
 const LIFE = 'life';
@@ -29,7 +29,7 @@ const fmtDay = s => { if (!s) return ''; const d = parseDay(s); const y = d.getF
 const ago = ms => { if (!ms) return ''; const s = (now() - ms) / 1000; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`; return fmtDay(ymd(new Date(ms))); };
 
 /* ---------- data ---------- */
-const emptyData = () => ({ version: 2, projects: {}, steps: {}, ideas: {}, log: {}, events: {}, exercises: {}, routines: {}, workouts: {}, extra: {} });
+const emptyData = () => ({ version: 2, projects: {}, steps: {}, ideas: {}, log: {}, events: {}, exercises: {}, routines: {}, workouts: {}, finds: {}, extra: {} });
 function fromFile(o) {
   const d = emptyData();
   if (!o || typeof o !== 'object') return d;
