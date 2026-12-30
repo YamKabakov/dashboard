@@ -1268,8 +1268,8 @@ const CSS = String.raw`.lm{--other:#8b8f98;--late:#ffb866;position:absolute;left
 .lm:not(.ph) .ask input{font-size:18px!important}
 @media (prefers-reduced-motion:reduce){.acb,.opn>.acb,.acr>.ic,.tsw,.tsw::after{transition:none}}
 /* what is chosen in a pill, the days and the month is lit by a layer of its own under the words, so it can slide there (see touches) */
-.seg,.rts,.days,.mon{isolation:isolate}.lm.lm.gl :is(.seg,.rts)>.on,.lm.lm.gl :is(.days,.mon)>.on b{position:relative;background:none!important;box-shadow:none!important}
-.lm :is(.seg,.rts)>.on::before,.lm :is(.days,.mon)>.on b::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lens);box-shadow:inset 0 0 0 1px var(--rim),0 1px 4px rgba(30,45,80,.05)}.lm .rts>.on::before{box-shadow:inset 0 0 0 1px var(--rim)}
+.seg,.rts,.days,.mon{isolation:isolate}.lm.lm.gl :is(.caps,.seg,.rts)>.on,.lm.lm.gl :is(.days,.mon)>.on b{position:relative;background:none!important;box-shadow:none!important}
+.lm :is(.caps,.seg,.rts)>.on::before,.lm :is(.days,.mon)>.on b::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lens);box-shadow:inset 0 0 0 1px var(--rim),0 1px 4px rgba(30,45,80,.05)}.lm .rts>.on::before{box-shadow:inset 0 0 0 1px var(--rim)}
 /* above the keyboard a sheet may reach up to the clock, so nothing in it gets squeezed */
 .ph.kbd .sheet:not(.tall){max-height:calc(100% - var(--sb) - max(var(--sat) - 12px,10px))}.sheet>.go1{flex:none}
 /* dropdowns */
@@ -1290,7 +1290,7 @@ const CSS = String.raw`.lm{--other:#8b8f98;--late:#ffb866;position:absolute;left
 /* the calmer look over it, first what the phone and the computer share: indigo, a softer sky, and the logo, faint in its corner. § stands for the kind of device */
 const BOTH = String.raw`§{font-variant-numeric:normal}§ *{letter-spacing:normal!important}§ :is(.mon,.days,.mg,.mm,.ws,.clk,.lch){font-variant-numeric:tabular-nums}
 §.light{--acc:#5b69b4;--acc-t:#46539f}§:not(.light){--acc:#a6b2f0;--acc-t:#a6b2f0}§ .sky::after{content:'';position:absolute;inset:0;background:rgba(247,249,253,.42);opacity:1!important}§:not(.light) .sky::after{background:rgba(14,17,28,.35)}
-§ .ck i{box-shadow:inset 0 0 0 1.25px var(--mut)}§ .ic{stroke-width:1.45}§ .lg{position:absolute;inset:0;margin:auto;width:23px;height:32px;background:center/contain no-repeat;opacity:.55;transition:opacity .25s}§ .obt:hover .lg{opacity:.85}
+§ .ck i{box-shadow:inset 0 0 0 1.25px var(--mut)}§ .ic{stroke-width:1.45}§ .lg{position:absolute;inset:0;margin:auto;width:23px;height:32px;background:center/contain no-repeat;opacity:.55;transition:opacity .25s}§ .obt:hover .lg{opacity:.85}§.boot .lg{opacity:0}
 /* anything opened: a find, a to-do, an event, an idea. What you can press is a word, not a pill */
 § .pan :is(.pb,.ib,.fc,.fds,.chip,.qk button){background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}§ .pan>header .pb{padding:0;font-size:15.5px;color:var(--acc-t)}§ .pan .ib{width:40px}§ .pan>header .ib:last-child{margin-right:-10px}§ .pan .nt{font-size:16px}
 § .pan .fc{padding:0;margin:8px 0 0;border-radius:0}§ .fc h3,§ .fsm h3{font-size:13.5px;font-weight:500;color:var(--mut)}§ .fc h3::before{display:none}§ .fc .vd{font-size:13.5px}§ .fs{font-size:17px}§ .fc.jb{display:block}§ .fc.jb h3{font-size:16px;color:var(--ink)}§ .fc.jb .pb{padding:0;margin-top:4px;font-size:16px;color:var(--acc-t)}
@@ -1325,7 +1325,7 @@ const PCSS = String.raw`§{font-size:16px;line-height:1.35}
 /* the computer: the menu at the left on the sky, the page on one quiet sheet beside it */
 const DCSS = String.raw`§.light{--page:rgba(236,241,250,.6);--edge:rgba(60,80,130,.05)}§:not(.light){--page:rgba(19,22,34,.62);--edge:rgba(255,255,255,.05)}
 § .app{padding:12px var(--px) 12px calc(192px + var(--px))}§ .top{position:absolute;left:0;top:0;bottom:0;width:204px;box-sizing:border-box;display:flex;flex-direction:column;padding:92px 14px 26px;z-index:5}§ .obt{left:14px;top:26px;width:52px;height:52px;border-radius:14px}
-§ .caps{display:flex;flex-direction:column;gap:2px}§ .caps button{height:38px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:11px;font-size:15.5px;color:var(--mut);transition:background .2s,color .2s}§ .caps button:hover{color:var(--ink)}§ .caps .on{color:var(--ink);font-weight:500;background:color-mix(in srgb,var(--ink) 7%,transparent)}§ .up{margin-left:-6px}§ .when{margin-top:auto;padding:0 14px;font-size:13.5px;color:var(--mut)}
+§ .caps{isolation:isolate;display:flex;flex-direction:column;gap:2px}§ .caps button{height:38px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:11px;font-size:15.5px;color:var(--mut);transition:background .2s,color .2s}§ .caps button:hover{color:var(--ink)}§ .caps .on{color:var(--ink);font-weight:500}§ .caps .on::before{background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:none}§ .up{margin-left:-6px}§ .when{margin-top:auto;padding:0 14px;font-size:13.5px;color:var(--mut)}
 § .stage:not(.hg){background:var(--page);border-radius:18px;padding:18px 28px 24px;box-shadow:0 0 0 1px var(--edge),0 8px 30px rgba(50,70,120,.05);overflow:clip}§ .ghost.stage:not(.hg){position:absolute;left:calc(192px + var(--px));right:var(--px);top:12px;bottom:12px;box-sizing:border-box}
 § .toast{left:calc(50% + 102px)}§ .stage:not(.hg) .pan{top:16px;right:16px;bottom:16px;z-index:5}§ .pan,§ .sheet{border-radius:20px}§ .sheet{top:28px;bottom:28px;right:calc(var(--px) + 16px)}§ .wi.op{background:none!important;box-shadow:none!important;border-radius:0;margin:0;padding:0 0 8px}
 /* nothing behind these: words and thin lines are enough */
@@ -1503,7 +1503,7 @@ function touches(o) {
   /* the pill: its front edge leaves first, so it stretches like a drop. In the days and the month it stays round */
   n.lit.forEach((b, k) => {
     const a = o.lit.get(k); if (!a || !same && !k.startsWith('caps') || k.startsWith('mon') && o.mon !== n.mon || a.b === b.b || a.x === b.x && a.off < 1) return; const right = b.l > a.l, round = /^(days|mon)/.test(k), go = (p, v, d, e) => Math.abs(v) > .5 && b.b.animate([{ [p]: v + 'px' }, { [p]: '0px' }], { duration: d, easing: e, fill: 'backwards', pseudoElement: '::before' });
-    if (round) move(b.b, [{ transform: `translate(${a.l - b.l}px,${a.t - b.t}px)` }, { transform: 'none' }], 320, { pseudoElement: '::before' }); else { go('left', a.l - b.l, right ? 430 : 250, DROP); go('right', b.r - a.r, right ? 250 : 430, DROP); }
+    if (round || k.startsWith('caps')) move(b.b, [{ transform: `translate(${a.l - b.l}px,${a.t - b.t}px)` }, { transform: 'none' }], 320, { pseudoElement: '::before' }); else { go('left', a.l - b.l, right ? 430 : 250, DROP); go('right', b.r - a.r, right ? 250 : 430, DROP); }
     /* and what it chose comes in from that side */
     if (a.x === b.x) return; const d = Math.sign(b.i - a.i); if (k.startsWith('segkind')) sheet.querySelectorAll('.pcs').forEach(e => from([e], d)); else if (round || k.startsWith('seggt')) from(after1(b.g), d);
   });
@@ -1899,8 +1899,8 @@ const ez5 = v => { v = clamp(v, 0, 1); return v * v * v * (v * (v * 6 - 15) + 10
 const size = () => { const q = Math.round(Math.min(PH ? 720 : 1000, BW * Z * (devicePixelRatio || 1)) * fine * ROOM); if (orb.width !== q) orb.width = orb.height = q; };
 /* R0 is the blob's own square; the canvas reaches past it on every side */
 const place = () => { const o = R0.w * (ROOM - 1) / 2; orb.style.transform = `translate(${(R0.x - o).toFixed(2)}px,${(R0.y - o).toFixed(2)}px) scale(${(R0.w / BW).toFixed(4)})`; };
-/* while a finger moves between Home and its neighbor, the blob fades along: v from 0 to 1. Without v it goes back to what the page says */
-const fadeOrb = v => { PULL = v !== undefined; const s = orb.style; s.transition = PULL ? 'none' : ''; s.visibility = PULL ? 'visible' : ''; s.opacity = PULL ? v : ''; };
+/* while a finger moves between Home and its neighbor, the blob fades along, v from 0 to 1, and the logo makes room. Without v it goes back to what the page says */
+const fadeOrb = v => { PULL = v !== undefined; const s = orb.style; s.transition = PULL ? 'none' : ''; s.visibility = PULL ? 'visible' : ''; s.opacity = PULL ? v : ''; Q('.lg').style.opacity = PULL ? 0 : ''; };
 const loop = n => {
   requestAnimationFrame(loop); const home = S.v === 'home'; tock(); if (!home && !PULL && !BOOT) { pv = S.v; gx = null; return; }
   const awake = !!BOOT || PULL || k > .02 || S.hear || FL.busy() || ST.busy(claudeOn()) || M.on, under = PH && sheet.classList.contains('on');
