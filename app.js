@@ -1017,15 +1017,18 @@ const boxCall = async (at, auth, method, body) => {
   const r = await fetch(new URL('/box', at), { method, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15e3), headers: { Authorization: 'Bearer ' + auth, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   if (!r.ok) throw new Error('box ' + r.status); return r.json();
 };
-/* fetches what the Share button left. A link is thrown away there only after it is saved here */
+/* fetches what the Share button left. A link stays there until this device's file in Drive has it: a phone that is closed or signed out of Google can't
+   keep it from the others. Several devices may fetch the same one, so its id comes from the link and it is as old as the link, and whatever you did with it wins */
 async function boxPull() {
   const B = get('finds', BOX); if (fnd.box > now() || !B || !B.read || document.visibilityState !== 'visible') return; fnd.box = now() + 55e3;
   try {
-    const L = (await boxCall(B.url, B.read, 'GET')).links || [], done = [];
+    const L = (await boxCall(B.url, B.read, 'GET')).links || [], done = [], up = dOn() ? fromFile(L.length && drv.own ? JSON.parse(drv.own) : null).finds : null;
     for (const l of L) {
-      const u = safeUrl(l && l.url); if (!l || typeof l.id !== 'string') continue; done.push(l.id); if (!u) continue;
-      const old = finds().find(f => linkKey(f.url) === linkKey(u)), n = now();
-      if (old) patch('finds', old.id, { pick: '', at: n }); else put('finds', { id: uid(), text: '', url: u, notes: '', pick: '', createdAt: +l.at || n });
+      const u = safeUrl(l && l.url); if (!l || typeof l.id !== 'string') continue; if (!u) { done.push(l.id); continue; }
+      const id = 'b' + l.id.replace(/\W/g, ''), at = +l.at || now(); let x = D.finds[id] || finds().find(f => linkKey(f.url) === linkKey(u));
+      if (!x) { x = D.finds[id] = { id, text: '', url: u, notes: '', pick: '', createdAt: at, updatedAt: at }; changed(); }
+      else if (x.id !== id && (x.at || x.createdAt || 0) < at) patch('finds', x.id, { pick: '', at });
+      if (!up || up[x.id] && (up[x.id].at || 0) >= (x.at || 0)) done.push(l.id);
     }
     if (done.length) await boxCall(B.url, B.read, 'DELETE', { ids: done });
   } catch {}
