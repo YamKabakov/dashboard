@@ -191,17 +191,18 @@ export class Life extends DurableObject {
     await this.ctx.storage.put('undo', L.slice(-10)); await this.ctx.storage.setAlarm(Date.now() + DAY);
   }
   /* ---------- links saved from the phone's Share button, until the app has fetched them. These live in an object of their own ("box"),
-     which the alarm below never clears. Only the key's fingerprint is kept */
+     which the alarm below never clears. Only the fingerprints of the two keys are kept */
   async box(job, a) {
     const S = this.ctx.storage;
-    if (job === 'key') { await S.put('key', a); return true; }
+    if (job === 'key') { await S.put({ key: a.key, read: a.read }); return true; }
+    if (job === 'may') return !!a && a === await S.get('read');
     if (job === 'put') {
       const k = await S.get('key'); if (!k || k !== a.key) return 'key';
       const L = await S.list({ prefix: 'l:' }); if ([...L.values()].some(x => x.url === a.url)) return 'ok'; if (L.size >= 300) return 'full';
       const id = 'l:' + String(Date.now()).padStart(15, '0') + crypto.randomUUID().slice(0, 8); await S.put(id, { id, url: a.url, at: Date.now() }); return 'ok';
     }
     if (job === 'drop') { await S.delete(a.filter(i => i.startsWith('l:')).slice(0, 100)); return true; }
-    return { on: !!(await S.get('key')), links: [...(await S.list({ prefix: 'l:', limit: 100 })).values()] };
+    return { links: [...(await S.list({ prefix: 'l:', limit: 100 })).values()] };
   }
   async alarm() { await this.ctx.storage.deleteAll(); }
   async undo(_, token) {

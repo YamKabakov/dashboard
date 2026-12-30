@@ -71,7 +71,8 @@ const go = (to, headers) => { headers.set('Location', to); return new Response(n
 
 /* ---------- links from the phone's Share button ----------
    POST /save   a Shortcut on the owner's phone brings a link, with the key the app made. It can add a link and nothing else
-   /box         the app fetches what is waiting (GET), throws away what it has saved (DELETE), or sets a new key (POST), with the owner's own Google sign-in */
+   /box         the app fetches what is waiting (GET) and throws away what it has saved (DELETE), with a reading key of its own.
+                Setting both keys (POST) takes the owner's Google sign-in */
 const APP = 'https://yamkabakov.github.io';
 const print = async s => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 /* the body as an object, or null. Nothing here is ever large, so a large one is not read */
@@ -84,9 +85,10 @@ function linkOf(v) {
   const m = /https?:\/\/[^\s<>"]+/i.exec(typeof v === 'string' ? v : ''); if (!m || m[0].length > 2000) return '';
   try { const u = new URL(m[0]); return u.username || u.password ? '' : u.href; } catch { return ''; }
 }
+const bearer = req => /^Bearer ([\w.~+/=-]{1,4000})$/.exec(req.headers.get('Authorization') || '')?.[1] || '', okKey = k => typeof k === 'string' && k.length >= 32 && k.length <= 200;
 /* a token counts only when Google made it for this very app, and its main calendar is the owner's */
 async function isOwner(req, env) {
-  const t = /^Bearer ([\w.~+/=-]{1,4000})$/.exec(req.headers.get('Authorization') || '')?.[1]; if (!t) return false;
+  const t = bearer(req); if (!t) return false;
   const [a, b] = await Promise.all([fetch('https://oauth2.googleapis.com/tokeninfo', { method: 'POST', body: new URLSearchParams({ access_token: t }), signal: AbortSignal.timeout(8000) }), fetch('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id', { headers: { Authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(8000) })]);
   if (!a.ok || !b.ok) return false; const i = await a.json(), c = await b.json();
   return i.aud === env.GOOGLE_CLIENT_ID && String(c.id).toLowerCase() === env.OWNER_EMAIL.trim().toLowerCase();
@@ -95,7 +97,7 @@ async function box(req, env, url) {
   const B = env.LIFE.get(env.LIFE.idFromName('box'));
   if (url.pathname === '/save') {
     if (req.method !== 'POST') return new Response('Use the Share button', { status: 405 });
-    const j = await small(req), key = typeof j?.key === 'string' ? j.key.trim() : ''; if (key.length < 32 || key.length > 200) return new Response('This shortcut needs a new key from Settings', { status: 403 });
+    const j = await small(req), key = typeof j?.key === 'string' ? j.key.trim() : ''; if (!okKey(key)) return new Response('This shortcut needs a new key from Settings', { status: 403 });
     const u = linkOf(j.url); if (!u) return new Response('There was no link in that', { status: 400 });
     const r = await B.box('put', { key: await print(key), url: u });
     return r === 'ok' ? new Response('Saved to Finds') : r === 'full' ? new Response('Finds is full. Open the app once', { status: 507 }) : new Response('This shortcut needs a new key from Settings', { status: 403 });
@@ -103,11 +105,14 @@ async function box(req, env, url) {
   const H = { 'Vary': 'Origin', 'Cache-Control': 'no-store' }; if (req.headers.get('Origin') !== APP) return new Response('Not allowed', { status: 403, headers: H });
   H['Access-Control-Allow-Origin'] = APP; const J = (o, status = 200) => Response.json(o, { status, headers: H });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } });
-  if (!await isOwner(req, env)) return J({ error: 'sign_in' }, 401);
+  if (req.method === 'POST') {
+    if (!await isOwner(req, env)) return J({ error: 'sign_in' }, 401);
+    const j = await small(req); if (!okKey(j?.key) || !okKey(j.read) || j.key === j.read) return J({ error: 'bad' }, 400);
+    await B.box('key', { key: await print(j.key), read: await print(j.read) }); return J({ ok: true });
+  }
+  if (!okKey(bearer(req)) || !await B.box('may', await print(bearer(req)))) return J({ error: 'key' }, 401);
   if (req.method === 'GET') return J(await B.box('look'));
-  const j = await small(req);
-  if (req.method === 'POST' && typeof j?.key === 'string' && j.key.length >= 32 && j.key.length <= 200) { await B.box('key', await print(j.key)); return J({ ok: true }); }
-  if (req.method === 'DELETE' && Array.isArray(j?.ids) && j.ids.every(i => typeof i === 'string')) { await B.box('drop', j.ids); return J({ ok: true }); }
+  const j = req.method === 'DELETE' && await small(req); if (j && Array.isArray(j.ids) && j.ids.every(i => typeof i === 'string')) { await B.box('drop', j.ids); return J({ ok: true }); }
   return J({ error: 'bad' }, 400);
 }
 

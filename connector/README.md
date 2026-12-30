@@ -29,3 +29,8 @@ Can't do: the app's look and settings (they are kept on each device), listening 
 
 ## Tests
 `npm install`, then `npm test`: the real connector in Cloudflare's own runtime, with a made-up Google and the official MCP client.
+
+## Links from the phone's Share button
+A Shortcut on the owner's phone sends a link to `POST /save` with a key made in the app (Settings, Share button). That key can add a link and nothing else.
+The app fetches the links from `/box` with a reading key of its own and removes them there once they are saved. Setting the keys takes the owner's Google sign-in.
+Only the fingerprints of both keys are kept, and at most 300 links wait at once.

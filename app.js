@@ -1010,32 +1010,32 @@ const aiAsk = body => { aiStop(); return hubCall('ask', { v: 1, ...body }, body.
 /* ---------- saved videos ("finds"). A link comes from this app or from the phone's Share button, which leaves it at the connector (connector/README.md).
    The hub reads what the post itself says as soon as it can. Claude looks into one only after a press on Check it: on the phone that press waits, in the find, for the computer ---------- */
 const linkKey = u => u.replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/[?&](igsh|igshid|si|utm_\w+|feature|is_from_webapp|sender_device|_r|_t)=[^&#]*/g, '').replace(/[/?&#]+$/, '');
-const BOX = 'find-box', fnd = { busy: '', err: {}, rest: 0, box: 0 };
+const BOX = 'find-box', fnd = { busy: '', err: {}, here: {}, rest: 0, hold: 0, box: 0 };
 const finds = () => live('finds').filter(f => f.id !== BOX), boxAt = () => (get('finds', BOX) || {}).url || '';
-const boxCall = async (method, body) => {
-  if (!boxAt() || !gValid() && !(gAuto() && await gEnsure())) return null;
-  const r = await fetch(new URL('/box', boxAt()), { method, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Authorization: 'Bearer ' + G.tok.t, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+/* the reading key is kept with the finds, so every device has it. It opens nothing but this mailbox. The Google sign-in goes along only when it is set up, to the address typed then */
+const boxCall = async (at, auth, method, body) => {
+  const r = await fetch(new URL('/box', at), { method, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15e3), headers: { Authorization: 'Bearer ' + auth, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   if (!r.ok) throw new Error('box ' + r.status); return r.json();
 };
 /* fetches what the Share button left. A link is thrown away there only after it is saved here */
 async function boxPull() {
-  if (fnd.box || !boxAt() || document.visibilityState !== 'visible') return; fnd.box = 1;
+  const B = get('finds', BOX); if (fnd.box > now() || !B || !B.read || document.visibilityState !== 'visible') return; fnd.box = now() + 55e3;
   try {
-    const L = ((await boxCall('GET')) || {}).links || [], done = [];
+    const L = (await boxCall(B.url, B.read, 'GET')).links || [], done = [];
     for (const l of L) {
       const u = safeUrl(l && l.url); if (!l || typeof l.id !== 'string') continue; done.push(l.id); if (!u) continue;
       const old = finds().find(f => linkKey(f.url) === linkKey(u)), n = now();
       if (old) patch('finds', old.id, { pick: '', at: n }); else put('finds', { id: uid(), text: '', url: u, notes: '', pick: '', createdAt: +l.at || n });
     }
-    if (done.length) await boxCall('DELETE', { ids: done });
-  } catch {} finally { fnd.box = 0; }
+    if (done.length) await boxCall(B.url, B.read, 'DELETE', { ids: done });
+  } catch {}
 }
-/* a new key for the Share button. Only its fingerprint is kept, over there, so it is shown once. The connector's address is saved with the finds, so every device has it */
+/* a new key for the Share button. Only its fingerprint is kept, over there, so it is shown once */
 async function boxKey(address) {
   let u; try { u = new URL(/^https?:/i.test(address) ? address : 'https://' + address); } catch { return ''; } if (u.protocol !== 'https:') return '';
-  const was = boxAt(); if (was !== u.origin) put('finds', { ...(D.finds[BOX] || { createdAt: now() }), id: BOX, url: u.origin, deleted: false });
-  const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  try { return await boxCall('POST', { key }) ? key : ''; } catch { return ''; }
+  const mk = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), key = mk(), read = mk();
+  try { if (!gValid() && !(gAuto() && await gEnsure())) return ''; await boxCall(u.origin, G.tok.t, 'POST', { key, read }); } catch { return ''; }
+  put('finds', { ...(D.finds[BOX] || { createdAt: now() }), id: BOX, url: u.origin, read, deleted: false }); return key;
 }
 const S2 = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', links2 = L => (Array.isArray(L) ? L : []).map(l => ({ t: S2(l && l.t, 80), u: safeUrl(l && l.u), w: S2(l && l.w, 240) })).filter(l => l.u || l.t && l.w).slice(0, 8);
 const hubFind = async (path, body, ms) => { try { const r = await fetch(hubURL(path), { method: 'POST', signal: AbortSignal.timeout(ms), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, ...body }) }), j = await r.json().catch(() => null); if (j && j.v === 1) hubSet('ok'); return !j || j.v !== 1 ? { error: r.status === 404 ? 'old' : 'failed' } : j; } catch (e) { return { error: e.name === 'TimeoutError' ? 'slow' : 'off' }; } };
@@ -1043,20 +1043,22 @@ const readOf = (f, j) => ({ text: f.text || S2(j.title, 120), who: S2(j.who, 60)
 /* one at a time, what was pressed first. Reading posts by itself goes slowly, and rests for an hour when Instagram has had enough of it */
 async function findWork() {
   if (fnd.busy || !aiOn() || SAFARI || document.visibilityState !== 'visible' && !finds().some(f => f.want)) return;
-  const f = finds().filter(f => f.want).sort((a, b) => a.want - b.want)[0] || fnd.rest < now() && finds().find(f => !f.state && !f.pick && !f.check); if (!f) return;
+  const f = finds().filter(f => f.want && (fnd.here[f.id] || fnd.hold < now())).sort((a, b) => a.want - b.want)[0] || fnd.rest < now() && finds().find(f => !f.state && !f.pick && !f.check); if (!f) return;
   if (!f.want && hub.state !== 'ok' && await hubAllowed() === 'prompt') return; if (fnd.busy) return;
   const id = f.id, want = !!f.want; fnd.busy = id; if (want) render();
   try {
     const about = { projects: live('projects').filter(p => p.status !== 'done').slice(0, 40).map(p => ({ id: p.id, name: p.name, about: S2(p.summary, 160) })) };
     const j = want ? await hubFind('check', { url: f.url, post: { title: f.text, who: f.who || '', cap: f.cap || '' }, about }, 400e3) : await hubFind('look', { url: f.url }, 40e3), x = get('finds', id); if (!x) return;
+    if (j.error === 'busy') { fnd.busy2 = 1; return; } /* another tab is at it: this one waits its turn */
+    if (j.error && want && !fnd.here[id]) { fnd.hold = now() + 10 * 6e4; return; } /* pressed on the phone, and it doesn't work here now: the press isn't lost */
     if (j.error) { if (want) { fnd.err[id] = [j.error, S2(j.back, 40)]; patch('finds', id, { want: 0 }); } else if (j.error === 'unread') patch('finds', id, { state: 'fail' }); else fnd.rest = now() + (j.error === 'later' ? 60 : 10) * 6e4; return; }
     if (!want) return patch('finds', id, { ...readOf(x, j), state: 'read' });
     const c = j.check || {}, v = ['good', 'mixed', 'bad', 'unsure'].includes(c.v) ? c.v : 'unsure', p = get('projects', S2(c.project, 60));
     patch('finds', id, { ...readOf(x, j), state: 'read', want: 0, sum: S2(j.sum, 600), kind: S2(j.kind, 12), about: x.about || (p ? p.id : ''), check: { v, t: S2(c.t, 600), real: S2(c.real, 600), miss: S2(c.miss, 600), todo: S2(c.todo, 160), links: links2(c.links), at: now() } });
-  } finally { fnd.busy = ''; if (want) render(); clearTimeout(fnd.t); fnd.t = setTimeout(findWork, want ? 300 : 5000); }
+  } finally { fnd.busy = ''; if (want) render(); clearTimeout(fnd.t); fnd.t = setTimeout(findWork, fnd.busy2 ? 20e3 : want ? 300 : 5000); fnd.busy2 = 0; }
 }
 /* a press on Check it. Where the AI isn't, the press is kept in the find and the computer does it when the app is open there */
-function findCheck(id) { delete fnd.err[id]; patch('finds', id, { want: now() }); findWork(); }
+function findCheck(id) { delete fnd.err[id]; fnd.here[id] = 1; patch('finds', id, { want: now() }); findWork(); }
 /* a recording, turned into text by the hub. It goes over as the plain sound file the hub takes: 16 kHz, one channel, 16 bit */
 /* the last 0.3 seconds are the pause that was noticed. When they aren't quiet, the recording is behind and the last word is still missing */
 const atPause = (f, max) => { const t = f.subarray(-4800); return t.length === 4800 && [0, 1600, 3200].every(i => Math.sqrt(t.subarray(i, i + 1600).reduce((a, x) => a + x * x, 0) / 1600) <= max); };
