@@ -33,8 +33,8 @@ async function open(url, hosts, signal) {
   for (let i = 0, u = link(String(url)); i <= 4; i++) {
     if (!u || !hosts.test(u.hostname)) throw new Error('host');
     const r = await fetch(u, { headers: HEAD, redirect: 'manual', signal }), to = r.status >= 300 && r.status < 400 && r.headers.get('location');
-    if (r.ok) return { r, u }; await r.body?.cancel(); if (!to) throw new Error('status ' + r.status);
-    u = link(new URL(to, u).href);
+    if (r.ok) return { r, u }; await r.body?.cancel(); if (!to) throw new Error(r.status === 429 || r.status >= 500 ? 'later' : 'status ' + r.status);
+    u = link(new URL(to, u).href); if (u && /^\/accounts\/login/.test(u.pathname)) throw new Error('later');
   }
   throw new Error('redirects');
 }
@@ -70,20 +70,20 @@ async function github(u, signal) {
   const { s, u: at } = await page(u, signal), [who, name] = at.pathname.split('/').filter(Boolean); if (!who) return null;
   return { title: name ? who + '/' + name : who, who: '@' + who, cap: meta(s, 'og:description') };
 }
-/* -> { title, who, cap, len, video }, null when the post can't be read */
+/* -> { title, who, cap, len, video }, null when the post can't be read, { later } when the site wants a pause (Instagram then sends everyone to its sign-in page) */
 async function read(u, signal) {
   if (!u || !SITES.test(u.hostname)) return null; const h = u.hostname, s = both(signal, 30e3);
   try {
     const p = await (/instagram/.test(h) ? instagram : /tiktok/.test(h) ? tiktok : /github/.test(h) ? github : youtube)(u, s);
     return p && { title: cut(p.title, 300), who: cut(p.who, 100), cap: cut(p.cap, 5000), len: p.len > 0 ? Math.round(p.len) : 0, video: p.video };
-  } catch { return null; }
+  } catch (e) { return e.message === 'later' ? { later: true } : null; }
 }
 const told = p => Object.fromEntries(['title', 'who', 'cap', 'len'].filter(k => p[k]).map(k => [k, p[k]]));
 
 export async function lookFind(b, signal) {
   if (b?.v !== 1 || typeof b.url !== 'string') return no(400, 'bad_request');
   const p = await read(link(b.url), signal); if (signal?.aborted) return no(499, 'stopped');
-  return p ? [200, { v: 1, ...told(p) }] : no(200, 'unread');
+  return p?.later ? no(200, 'later') : p ? [200, { v: 1, ...told(p) }] : no(200, 'unread');
 }
 
 /* ---------- the sound as text ---------- */

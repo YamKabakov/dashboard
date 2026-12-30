@@ -125,7 +125,8 @@ Sign-ins, sync, backups and the AI's own settings can't be changed this way.
 `hub/finds.mjs` does both. The same origin, host and JSON rules as above.
 
 `/look`: `{ "v": 1, "url": "https://www.instagram.com/reel/..." }`. Reads what the post itself says, without any AI and without signing in. The app calls it by itself.
-It fetches only from Instagram, YouTube, TikTok and GitHub over https, also after a redirect. Anything else answers `{ "v": 1, "error": "unread" }`.
+It fetches only from Instagram, YouTube, TikTok and GitHub over https, also after a redirect. Anything else, and a post that is gone, answers `{ "v": 1, "error": "unread" }`.
+`"error": "later"` means the site wants a pause: after many requests Instagram sends everyone to its sign-in page. The app waits an hour.
 Answer: `{ "v": 1, "title": "", "who": "@name", "cap": "the caption", "len": 38 }` (seconds). What isn't known is left out.
 
 `/check`: only after a press on Check it. Takes up to 6 minutes, one at a time, and stops when the app hangs up.

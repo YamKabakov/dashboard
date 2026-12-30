@@ -1010,7 +1010,7 @@ const aiAsk = body => { aiStop(); return hubCall('ask', { v: 1, ...body }, body.
 /* ---------- saved videos ("finds"). A link comes from this app or from the phone's Share button, which leaves it at the connector (connector/README.md).
    The hub reads what the post itself says as soon as it can. Claude looks into one only after a press on Check it: on the phone that press waits, in the find, for the computer ---------- */
 const linkKey = u => u.replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/[?&](igsh|igshid|si|utm_\w+|feature|is_from_webapp|sender_device|_r|_t)=[^&#]*/g, '').replace(/[/?&#]+$/, '');
-const BOX = 'find-box', fnd = { busy: '', err: {}, tries: {}, box: 0 };
+const BOX = 'find-box', fnd = { busy: '', err: {}, rest: 0, box: 0 };
 const finds = () => live('finds').filter(f => f.id !== BOX), boxAt = () => (get('finds', BOX) || {}).url || '';
 const boxCall = async (method, body) => {
   if (!boxAt() || !gValid() && !(gAuto() && await gEnsure())) return null;
@@ -1040,20 +1040,20 @@ async function boxKey(address) {
 const S2 = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', links2 = L => (Array.isArray(L) ? L : []).map(l => ({ t: S2(l && l.t, 80), u: safeUrl(l && l.u), w: S2(l && l.w, 240) })).filter(l => l.u || l.t && l.w).slice(0, 8);
 const hubFind = async (path, body, ms) => { try { const r = await fetch(hubURL(path), { method: 'POST', signal: AbortSignal.timeout(ms), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, ...body }) }), j = await r.json().catch(() => null); if (j && j.v === 1) hubSet('ok'); return !j || j.v !== 1 ? { error: r.status === 404 ? 'old' : 'failed' } : j; } catch (e) { return { error: e.name === 'TimeoutError' ? 'slow' : 'off' }; } };
 const readOf = (f, j) => ({ text: f.text || S2(j.title, 120), who: S2(j.who, 60) || f.who || '', cap: S2(j.cap, 1500) || f.cap || '', len: +j.len > 0 ? Math.round(+j.len) : f.len || 0 });
-/* one at a time, what was pressed first */
+/* one at a time, what was pressed first. Reading posts by itself goes slowly, and rests for an hour when Instagram has had enough of it */
 async function findWork() {
   if (fnd.busy || !aiOn() || SAFARI || document.visibilityState !== 'visible' && !finds().some(f => f.want)) return;
-  const n = now(), ok = f => !fnd.err[f.id] && !(fnd.tries[f.id] > n), f = finds().filter(f => f.want && ok(f)).sort((a, b) => a.want - b.want)[0] || finds().find(f => !f.state && !f.pick && ok(f)); if (!f) return;
+  const f = finds().filter(f => f.want).sort((a, b) => a.want - b.want)[0] || fnd.rest < now() && finds().find(f => !f.state && !f.pick && !f.check); if (!f) return;
   if (!f.want && hub.state !== 'ok' && await hubAllowed() === 'prompt') return; if (fnd.busy) return;
-  fnd.busy = f.id; render(); const id = f.id, want = !!f.want;
+  const id = f.id, want = !!f.want; fnd.busy = id; if (want) render();
   try {
     const about = { projects: live('projects').filter(p => p.status !== 'done').slice(0, 40).map(p => ({ id: p.id, name: p.name, about: S2(p.summary, 160) })) };
     const j = want ? await hubFind('check', { url: f.url, post: { title: f.text, who: f.who || '', cap: f.cap || '' }, about }, 400e3) : await hubFind('look', { url: f.url }, 40e3), x = get('finds', id); if (!x) return;
-    if (j.error) { if (want) { fnd.err[id] = [j.error, S2(j.back, 40)]; patch('finds', id, { want: 0 }); } else if (j.error === 'unread') patch('finds', id, { state: 'fail' }); else fnd.tries[id] = now() + 10 * 6e4; return; }
+    if (j.error) { if (want) { fnd.err[id] = [j.error, S2(j.back, 40)]; patch('finds', id, { want: 0 }); } else if (j.error === 'unread') patch('finds', id, { state: 'fail' }); else fnd.rest = now() + (j.error === 'later' ? 60 : 10) * 6e4; return; }
     if (!want) return patch('finds', id, { ...readOf(x, j), state: 'read' });
     const c = j.check || {}, v = ['good', 'mixed', 'bad', 'unsure'].includes(c.v) ? c.v : 'unsure', p = get('projects', S2(c.project, 60));
     patch('finds', id, { ...readOf(x, j), state: 'read', want: 0, sum: S2(j.sum, 600), kind: S2(j.kind, 12), about: x.about || (p ? p.id : ''), check: { v, t: S2(c.t, 600), real: S2(c.real, 600), miss: S2(c.miss, 600), todo: S2(c.todo, 160), links: links2(c.links), at: now() } });
-  } finally { fnd.busy = ''; render(); setTimeout(findWork, 300); }
+  } finally { fnd.busy = ''; if (want) render(); clearTimeout(fnd.t); fnd.t = setTimeout(findWork, want ? 300 : 5000); }
 }
 /* a press on Check it. Where the AI isn't, the press is kept in the find and the computer does it when the app is open there */
 function findCheck(id) { delete fnd.err[id]; patch('finds', id, { want: now() }); findWork(); }
