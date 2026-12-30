@@ -1037,14 +1037,14 @@ async function boxKey(address) {
   const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   try { return await boxCall('POST', { key }) ? key : ''; } catch { return ''; }
 }
-const S2 = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', links2 = L => (Array.isArray(L) ? L : []).map(l => ({ t: S2(l && l.t, 80), u: safeUrl(l && l.u), w: S2(l && l.w, 240) })).filter(l => l.t || l.u).slice(0, 8);
-const hubFind = async (path, body, ms) => { try { const r = await fetch(hubURL(path), { method: 'POST', signal: AbortSignal.timeout(ms), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, ...body }) }), j = await r.json().catch(() => null); return !j || j.v !== 1 ? { error: r.status === 404 ? 'old' : 'failed' } : j; } catch (e) { return { error: e.name === 'TimeoutError' ? 'slow' : 'off' }; } };
+const S2 = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', links2 = L => (Array.isArray(L) ? L : []).map(l => ({ t: S2(l && l.t, 80), u: safeUrl(l && l.u), w: S2(l && l.w, 240) })).filter(l => l.u || l.t && l.w).slice(0, 8);
+const hubFind = async (path, body, ms) => { try { const r = await fetch(hubURL(path), { method: 'POST', signal: AbortSignal.timeout(ms), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, ...body }) }), j = await r.json().catch(() => null); if (j && j.v === 1) hubSet('ok'); return !j || j.v !== 1 ? { error: r.status === 404 ? 'old' : 'failed' } : j; } catch (e) { return { error: e.name === 'TimeoutError' ? 'slow' : 'off' }; } };
 const readOf = (f, j) => ({ text: f.text || S2(j.title, 120), who: S2(j.who, 60) || f.who || '', cap: S2(j.cap, 1500) || f.cap || '', len: +j.len > 0 ? Math.round(+j.len) : f.len || 0 });
 /* one at a time, what was pressed first */
 async function findWork() {
   if (fnd.busy || !aiOn() || SAFARI || document.visibilityState !== 'visible' && !finds().some(f => f.want)) return;
   const n = now(), ok = f => !fnd.err[f.id] && !(fnd.tries[f.id] > n), f = finds().filter(f => f.want && ok(f)).sort((a, b) => a.want - b.want)[0] || finds().find(f => !f.state && !f.pick && ok(f)); if (!f) return;
-  if (!f.want && await hubAllowed() === 'prompt') return; if (fnd.busy) return;
+  if (!f.want && hub.state !== 'ok' && await hubAllowed() === 'prompt') return; if (fnd.busy) return;
   fnd.busy = f.id; render(); const id = f.id, want = !!f.want;
   try {
     const about = { projects: live('projects').filter(p => p.status !== 'done').slice(0, 40).map(p => ({ id: p.id, name: p.name, about: S2(p.summary, 160) })) };
