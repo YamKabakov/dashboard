@@ -1449,7 +1449,7 @@ function touches(o) {
     if (a.x === b.x) return; const d = Math.sign(b.i - a.i); if (k.startsWith('segkind')) sheet.querySelectorAll('.pcs').forEach(e => from([e], d)); else if (round || k.startsWith('seggt')) from(after1(b.g), d);
   });
   /* the week opens into the month and back: what is below glides along with the arrow */
-  if (same && o.mo !== n.mo && n.pg) { const e = n.pg.querySelector('.hnd'), y = o.ar - n.ar; slid = true; move(e.previousElementSibling, [{ opacity: 0, clipPath: `inset(0 0 ${Math.max(0, -y)}px)` }, { opacity: 1, clipPath: 'inset(0)' }], 340); for (let q = e; q; q = q.nextElementSibling) move(q, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 340); }
+  const hn = same && o.mo !== n.mo && n.pg && n.pg.querySelector('.hnd'); if (hn && o.ar !== undefined) { const e = hn, y = o.ar - n.ar; slid = true; move(e.previousElementSibling, [{ opacity: 0, clipPath: `inset(0 0 ${Math.max(0, -y)}px)` }, { opacity: 1, clipPath: 'inset(0)' }], 340); for (let q = e; q; q = q.nextElementSibling) move(q, [{ transform: `translateY(${y}px)` }, { transform: 'none' }], 340); }
   else if (same && n.pg) { if (o.mon !== n.mon && PH) from(n.pg.querySelectorAll('.mon,.hc h1'), Math.sign(n.mon - o.mon)); else if (!PH && S.v === 'cal' && o.mon === n.mon && o.day !== n.day) from(n.pg.querySelectorAll('.scr'), Math.sign(n.day - o.day)); if (o.gm !== n.gm) from(n.pg.querySelectorAll('.hm1'), Math.sign(n.gm - o.gm)); }
   if (!w || !o.rows) return;
   /* the button you pressed was drawn again: it springs back from there */
