@@ -30,7 +30,7 @@ Short names on a to-do: `t` text, `due` day counted from today, `time` minutes, 
 **AI answers (glass.js)**: ask `think`, data sent along `snapshot` `snapshotAll`, show `show` `answer`, errors `cant`, spoken `heard` `speak`, Local or Claude `brain`, the turns of one request `turns`, unfinished ones kept `aside` `goOn`
 **Drafts (glass.js)**: check each change `line` `line2`, make the draft `plan`, do it `carry`, its rows `ansRow`, text and buttons `ansSay` `ansYes`, the two panels beside the blob `work` `floats`, a draft inside its day `inDay` `landsOn`, what counts as yes `YES` in `told`
 **Plain sentences without AI (glass.js)**: dates and times `readQ`, the rest `talk`
-**Pages (glass.js)**: computer `Page` (`td` `cal` `li` `gy`), phone `Phone`, put on screen `drawDesk` `drawPhone` `drawSheet`, greeting `hello`, what is next `nextUp` `nextCard`
+**Pages (glass.js)**: computer `Page` (`cal` is Plan, `li` `gy`), phone `Phone` (Plan's week opens into the month with `mo`), the phone's bar `TABS` `lens`, put on screen `drawDesk` `drawPhone` `drawSheet`, greeting `hello`, what is next `nextUp` `nextCard`
 **One to-do, idea or event (glass.js)**: details `panel` `eventPanel`, rows `task` (computer) `tdr` (phone), the + sheet `addRows` `addPlan`, are-you-sure box `askFirst`
 **Presses, typing, dragging (glass.js)**: `act` has one function per button, `typed` for text fields, `dragging` and `dropped`, menus `drop` `drops`, what is in each sheet `Sh`
 **Gym (glass.js)**: numbers and next workout `gym`, next weight `nextW`, a running workout's sets `nextSet`, pages `deskGym` `phoneGym`, body `body`, week plan `planW`. In app.js: `startWorkout` `finishWorkout` `plannedOn` `savePlan`
