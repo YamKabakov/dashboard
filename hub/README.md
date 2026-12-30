@@ -120,3 +120,26 @@ Sign-ins, sync, backups and the AI's own settings can't be changed this way.
 
 ## Try it
 `stand-in.mjs` beside this file is a tiny made-up hub that follows this. Questions for Claude go to the real Claude, or to the program `HUB_CLAUDE_BIN` names. `check.mjs http://127.0.0.1:8791 <allowed origin>` checks a real one.
+
+## Saved videos (Finds): POST /api/app/look and POST /api/app/check
+`hub/finds.mjs` does both. The same origin, host and JSON rules as above.
+
+`/look`: `{ "v": 1, "url": "https://www.instagram.com/reel/..." }`. Reads what the post itself says, without any AI and without signing in. The app calls it by itself.
+It fetches only from Instagram, YouTube, TikTok and GitHub over https, also after a redirect. Anything else answers `{ "v": 1, "error": "unread" }`.
+Answer: `{ "v": 1, "title": "", "who": "@name", "cap": "the caption", "len": 38 }` (seconds). What isn't known is left out.
+
+`/check`: only after a press on Check it. Takes up to 6 minutes, one at a time, and stops when the app hangs up.
+```json
+{ "v": 1, "url": "https://...", "post": { "title": "", "who": "", "cap": "" }, "about": { "projects": [ { "id": "p1", "name": "Garden", "about": "Beds" } ] } }
+```
+It reads the post, turns the sound into text on this Mac where it can, and asks Claude on the owner's plan, who gets the web search and web reading tools and nothing else. The video is deleted afterwards.
+Answer:
+```json
+{ "v": 1, "title": "TalktoFit: 680 gym exercises in 3D", "who": "@name", "cap": "", "len": 38, "sum": "What it is, one or two sentences", "kind": "gym",
+  "check": { "v": "good", "t": "Why it is or isn't useful for the owner", "real": "Is it real?", "miss": "What the video leaves out", "project": "p1", "todo": "Try the 3D exercises",
+             "links": [ { "t": "The project", "u": "https://...", "w": "" } ] } }
+```
+- `kind`: `ai`, `code`, `gym`, `life`, `other`. `check.v`: `good` worth trying, `mixed` take one idea, `bad` skip it, `unsure` not yet.
+- `title`: a short name for the thing itself, not for the video. `project` is an id from `about`, or empty. `todo` is a short to-do for trying it.
+- When one video holds several things, `links` has one row for each with `w`, one sentence on what it is. Otherwise `w` is empty.
+- Errors: `claude_login`, `claude_missing`, `claude_limit` (with `back`), `claude_slow`, `claude_failed`, `busy`, `bad_request`.

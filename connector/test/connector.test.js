@@ -124,3 +124,20 @@ test('changing the calendar', async () => {
   g.fail = (m, p) => m === 'POST' && p.includes('/calendars/owner'); const half = await use('add', { items: [{ kind: 'todo', text: 'Pack' }, { kind: 'event', text: 'Flight', date: day(6) }] }); assert.match(half.results[1].did, /FAILED/); assert.ok(half.note); g.fail = null;
   g.fail = (m, p) => p.startsWith('/upload'); assert.match((await use('add', { items: [{ kind: 'todo', text: 'Lost' }] })).no, /may not have been saved/); g.fail = null; assert.ok(!(await use('read_app')).todos.some(x => x.text === 'Lost'));
 });
+
+test('the Share button: a link waits until the app fetches it, and only the owner gets in', async () => {
+  const g = google(), mf = up(g), O = { Origin: 'https://yamkabakov.github.io', Authorization: 'Bearer g-token', 'Content-Type': 'application/json' }, key = 'k'.repeat(43), U = 'https://www.instagram.com/reel/abc/?igsh=1';
+  const save = (o, x = {}) => ask(mf, '/save', { method: 'POST', body: typeof o === 'string' ? o : JSON.stringify(o), ...x }), bx = (method = 'GET', b, h = O) => ask(mf, '/box', { method, headers: h, ...(b ? { body: JSON.stringify(b) } : {}) });
+  assert.equal((await save({ key, url: U })).status, 403, 'no key was set yet');
+  assert.equal((await bx('POST', { key: 'short' })).status, 400);
+  assert.equal((await bx('POST', { key })).status, 200);
+  let r = await save({ key, url: 'Look at this ' + U }); assert.equal(r.status, 200); assert.equal(await r.text(), 'Saved to Finds');
+  await save({ key, url: U }); let j = await (await bx()).json(); assert.equal(j.links.length, 1, 'twice the same link is one'); assert.equal(j.links[0].url, U); assert.ok(!JSON.stringify(j).includes(key));
+  for (const [o, s] of [[{ key: 'x'.repeat(43), url: U }, 403], [{ url: U }, 403], [{ key: 5, url: U }, 403], [{ key, url: 'javascript:alert(1)' }, 400], [{ key, url: '' }, 400], ['nope', 403], [{ key, url: U + 'a'.repeat(9000) }, 403]]) assert.equal((await save(o)).status, s, JSON.stringify(o).slice(0, 60));
+  assert.equal((await ask(mf, '/save')).status, 405);
+  assert.equal((await bx('GET', null, { ...O, Origin: 'https://evil.example' })).status, 403); assert.equal((await bx('GET', null, { ...O, Authorization: '' })).status, 401); assert.equal((await bx('GET', null, { ...O, Authorization: 'Bearer other-token' })).status, 401);
+  g.email = 'else@example.com'; assert.equal((await bx()).status, 401, 'someone else’s Google account'); g.email = 'owner@example.com'; g.aud = 'another-app'; assert.equal((await bx()).status, 401, 'a token made for another app'); g.aud = '';
+  assert.equal((await bx('OPTIONS', null, { Origin: O.Origin })).status, 204);
+  await bx('DELETE', { ids: [j.links[0].id, 'key'] }); j = await (await bx()).json(); assert.deepEqual(j, { on: true, links: [] }, 'the key can’t be deleted that way');
+  await bx('POST', { key: 'n'.repeat(43) }); assert.equal((await save({ key, url: U })).status, 403, 'the old key is dead');
+});

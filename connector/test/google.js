@@ -10,6 +10,7 @@ export function google({ files = {}, events = [], email = 'owner@example.com', t
   const cals = [{ id: 'owner@example.com', summary: 'Personal', primary: true, accessRole: 'owner', timeZone: tz }, { id: 'hol#x@group.v.calendar.google.com', summary: 'Holidays', accessRole: 'reader' }, { id: 'rem@group.calendar.google.com', summary: 'To-dos', accessRole: 'owner', description: 'x dashboard:todo-reminders' }];
   g.fetch = async req => {
     const u = new URL(req.url), p = u.pathname, m = req.method, body = m === 'GET' || m === 'DELETE' ? '' : await req.text(); g.log.push(m + ' ' + u.host + p);
+    if (u.host === 'oauth2.googleapis.com' && p === '/tokeninfo') return new URLSearchParams(body).get('access_token') === 'g-token' ? J({ aud: g.aud || 'gid' }) : J({ error: 'invalid_token' }, 400);
     if (u.host === 'oauth2.googleapis.com') {
       const b = new URLSearchParams(body); g.last = b; if (b.get('client_secret') !== 'gsecret') return J({ error: 'invalid_client' }, 401); if (g.dead) return J({ error: 'invalid_grant' }, 400);
       if (b.get('grant_type') === 'refresh_token') { g.refreshes++; return J({ access_token: 'g-token', expires_in: 3599 }); }
@@ -26,6 +27,7 @@ export function google({ files = {}, events = [], email = 'owner@example.com', t
       const id = p.split('/')[5]; if (id) { if (!g.files.has(id)) return J({ error: {} }, 404); Object.assign(g.files.get(id), { text: body, at: Date.now() }); return J({ id }); }
       const b = /boundary=(.+)/.exec(req.headers.get('content-type'))[1], parts = body.split('--' + b).slice(1, 3).map(x => x.slice(x.indexOf('\r\n\r\n') + 4, -2)), h = JSON.parse(parts[0]); if (h.parents[0] !== 'appDataFolder') return J({ error: {} }, 400); return J({ id: g.put(h.name, JSON.parse(parts[1])) });
     }
+    if (p === '/calendar/v3/calendars/primary') return J({ id: g.email });
     if (p === '/calendar/v3/users/me/calendarList') return J({ items: cals });
     if ((q = /^\/calendar\/v3\/calendars\/([^/]+)\/events(?:\/(.+))?$/.exec(p))) {
       const cal = decodeURIComponent(q[1]), S = cal.startsWith('rem@') ? g.rem : g.events, id = q[2] && decodeURIComponent(q[2]), o = body && JSON.parse(body), clean = e => { for (const k of ['start', 'end']) if (e[k]) e[k] = Object.fromEntries(Object.entries(e[k]).filter(x => x[1] !== null)); /* Google always answers with the offset */ if (S === g.events) for (const k of ['start', 'end']) { const d = e[k]?.dateTime; if (d && !/(Z|[+-]\d\d:\d\d)$/.test(d)) e[k].dateTime = new Date(msOf(d.slice(0, 10), d.slice(11, 16), e[k].timeZone)).toISOString(); } return e; };
