@@ -87,11 +87,34 @@ function linkOf(v) {
 }
 const bearer = req => /^Bearer ([\w.~+/=-]{1,4000})$/.exec(req.headers.get('Authorization') || '')?.[1] || '', okKey = k => typeof k === 'string' && k.length >= 32 && k.length <= 200;
 /* a token counts only when Google made it for this very app, and its main calendar is the owner's */
-async function isOwner(req, env) {
-  const t = bearer(req); if (!t) return false;
+async function isOwner(t, env) {
+  if (!t) return false;
   const [a, b] = await Promise.all([fetch('https://oauth2.googleapis.com/tokeninfo', { method: 'POST', body: new URLSearchParams({ access_token: t }), signal: AbortSignal.timeout(8000) }), fetch('https://www.googleapis.com/calendar/v3/calendars/primary?fields=id', { headers: { Authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(8000) })]);
   if (!a.ok || !b.ok) return false; const i = await a.json(), c = await b.json();
   return i.aud === env.GOOGLE_CLIENT_ID && String(c.id).toLowerCase() === env.OWNER_EMAIL.trim().toLowerCase();
+}
+/* only pages at the app's own address may read an answer */
+function fromApp(req) {
+  const H = { 'Vary': 'Origin', 'Cache-Control': 'no-store' }; if (req.headers.get('Origin') !== APP) return { no: new Response('Not allowed', { status: 403, headers: H }) };
+  H['Access-Control-Allow-Origin'] = APP; const J = (o, status = 200) => Response.json(o, { status, headers: H });
+  return { J, no: req.method === 'OPTIONS' && new Response(null, { status: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } }) };
+}
+/* ---------- keeping the app itself signed in ----------
+   POST /google   { code } from Google's sign-in window, or { refresh } to renew. Google only does either with the client secret,
+                  which is added here so that no device needs it. Nothing is kept here: the device holds its own sign-in */
+async function keep(req, env) {
+  const { J, no } = fromApp(req); if (no) return no; if (req.method !== 'POST') return J({ error: 'bad' }, 405);
+  const j = await small(req), ok = v => typeof v === 'string' && v.length > 0 && v.length <= 2048; if (!j || ok(j.code) === ok(j.refresh)) return J({ error: 'bad' }, 400);
+  try {
+    let t;
+    if (j.refresh) t = await googleToken(env, { grant_type: 'refresh_token', refresh_token: j.refresh });
+    else {
+      const swap = redirect_uri => googleToken(env, { grant_type: 'authorization_code', code: j.code, redirect_uri });
+      t = await swap('postmessage').catch(e => { if (e.code === 'redirect_uri_mismatch') return swap(APP); throw e; });
+      if (!await isOwner(t.access_token, env)) return J({ error: 'not_owner' }, 403);
+    }
+    return J({ access_token: t.access_token, expires_in: t.expires_in, scope: t.scope, refresh_token: t.refresh_token });
+  } catch (e) { return e.code === 'invalid_grant' ? J({ error: 'invalid_grant' }, 400) : J({ error: 'google' }, 502); }
 }
 async function box(req, env, url) {
   const B = env.LIFE.get(env.LIFE.idFromName('box'));
@@ -102,11 +125,9 @@ async function box(req, env, url) {
     const r = await B.box('put', { key: await print(key), url: u });
     return r === 'ok' ? new Response('Saved to Finds') : r === 'full' ? new Response('Finds is full. Open the app once', { status: 507 }) : new Response('This shortcut needs a new key from Settings', { status: 403 });
   }
-  const H = { 'Vary': 'Origin', 'Cache-Control': 'no-store' }; if (req.headers.get('Origin') !== APP) return new Response('Not allowed', { status: 403, headers: H });
-  H['Access-Control-Allow-Origin'] = APP; const J = (o, status = 200) => Response.json(o, { status, headers: H });
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } });
+  const { J, no } = fromApp(req); if (no) return no;
   if (req.method === 'POST') {
-    if (!await isOwner(req, env)) return J({ error: 'sign_in' }, 401);
+    if (!await isOwner(bearer(req), env)) return J({ error: 'sign_in' }, 401);
     const j = await small(req); if (!okKey(j?.key) || !okKey(j.read) || j.key === j.read) return J({ error: 'bad' }, 400);
     await B.box('key', { key: await print(j.key), read: await print(j.read) }); return J({ ok: true });
   }
@@ -122,6 +143,7 @@ const door = {
     try {
       if (['OWNER_EMAIL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].some(k => !env[k])) return sorry('The connector isn’t set up yet: OWNER_EMAIL, GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing in Cloudflare.', 503);
       if (url.pathname === '/save' || url.pathname === '/box') return await box(req, env, url);
+      if (url.pathname === '/google') return await keep(req, env);
       if (url.pathname === '/authorize' && req.method === 'GET') {
         const r = await auth.parseAuthRequest(req); if (!BACK.includes(r.redirectUri)) return sorry('Only Claude can use this connector.', 403);
         const c = await auth.beginConsent(r);
@@ -143,6 +165,9 @@ const door = {
         return go(redirectTo, headers);
       }
       if (url.pathname === '/') return page('Life connector', '<p>It’s running. Add this address with /mcp at the end as a custom connector in Claude.</p>');
+      /* Google wants both pages before an app's sign-ins may last longer than a week */
+      if (url.pathname === '/privacy') return page('Privacy', '<p>Life is a private app that one person made for their own use. It isn’t offered to anyone else.</p><p>With the owner’s permission it reads and changes their own Google Calendar, and keeps the app’s data in a hidden folder of their own Google Drive that only this app can open. It can’t see any other file there.</p><p>That data is used only to show and save the owner’s day. It is never sold, shared for advertising or used to train AI models by this app. When the owner asks an AI assistant about their day, what it needs for the answer goes to that assistant.</p><p>Access can be taken away at any time at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</p>');
+      if (url.pathname === '/terms') return page('Terms', '<p>Life is a private app for its owner’s personal use. It comes as it is, without any promise that it always works, and nobody else is meant to sign in to it.</p>');
       return new Response('Not found', { status: 404 });
     } catch (e) {
       if (e instanceof AuthorizationError) return e.redirectUri && BACK.includes(e.redirectUri) ? go(authorizationErrorRedirect(e, e.code), new Headers()) : sorry('This sign-in has expired or isn’t valid. Start again from Claude.');

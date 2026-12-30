@@ -34,3 +34,9 @@ Can't do: the app's look and settings (they are kept on each device), listening 
 A Shortcut on the owner's phone sends a link to `POST /save` with a key made in the app (Settings, Share button). That key can add a link and nothing else.
 The app fetches the links from `/box` with a reading key of its own and removes them there once they are saved. Setting the keys takes the owner's Google sign-in.
 Only the fingerprints of both keys are kept, and at most 300 links wait at once.
+
+## Keeping the app signed in
+Google's sign-in in a browser lasts an hour, and only a server with the client secret can renew it. The app sends the code from Google's
+window, and later its own long sign-in, to `POST /google`, which adds the secret and passes Google's answer back. Nothing is kept here.
+Only `OWNER_EMAIL` can start one, and only pages at the app's address can read the answer.
+`/privacy` and `/terms` are the pages Google asks for before it publishes an app (Branding, then Audience > Publish app).

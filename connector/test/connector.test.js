@@ -140,3 +140,17 @@ test('the Share button: a link waits until the app fetches it, and only the owne
   await bx('DELETE', R, { ids: [j.links[0].id, 'key'] }); j = await (await bx('GET', R)).json(); assert.deepEqual(j, { links: [] }); await is(save({ key, url: U }), 200, 'the key can’t be deleted that way');
   await bx('POST', G, { key: 'n'.repeat(43), read: 'm'.repeat(43) }); await is(save({ key, url: U }), 403, 'the old key is dead'); await is(bx('GET', R), 401);
 });
+
+test('keeping the app signed in', async () => {
+  const g = google(), mf = up(g), O = 'https://yamkabakov.github.io', post = (b, o = O) => ask(mf, '/google', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(o ? { Origin: o } : {}) }, body: typeof b === 'string' ? b : JSON.stringify(b) });
+  let r = await post({ code: 'pcode' }), j = await r.json(); assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), O); assert.equal(r.headers.get('cache-control'), 'no-store'); assert.deepEqual([j.access_token, j.refresh_token, j.expires_in], ['g-token', 'g-refresh', 3599]); assert.match(j.scope, /drive\.appdata/); assert.doesNotMatch(JSON.stringify(j), /gsecret|id_token/);
+  g.back = O; assert.equal((await post({ code: 'pcode' })).status, 200, 'the other way Google may name the window');
+  r = await post({ refresh: 'g-refresh' }); j = await r.json(); assert.equal(j.access_token, 'g-token'); assert.equal(g.last.get('refresh_token'), 'g-refresh'); assert.equal(g.refreshes, 1);
+  for (const b of ['nope', {}, { code: '' }, { code: 5 }, { code: 'a', refresh: 'b' }, { refresh: 'x'.repeat(3000) }]) assert.equal((await post(b)).status, 400, JSON.stringify(b).slice(0, 40));
+  const n = g.log.length; for (const o of ['https://evil.example', 'null', '']) assert.equal((await post({ refresh: 'g-refresh' }, o)).status, 403); assert.equal(g.log.length, n, 'nothing reached Google');
+  assert.equal((await ask(mf, '/google', { headers: { Origin: O } })).status, 405); assert.equal((await ask(mf, '/google', { method: 'OPTIONS', headers: { Origin: O } })).status, 204);
+  g.email = 'else@example.com'; r = await post({ code: 'pcode' }); assert.equal(r.status, 403); assert.deepEqual(await r.json(), { error: 'not_owner' }); g.email = 'owner@example.com';
+  g.dead = true; r = await post({ refresh: 'g-refresh' }); assert.equal(r.status, 400); assert.deepEqual(await r.json(), { error: 'invalid_grant' });
+  const kv = await mf.getKVNamespace('OAUTH_KV'); assert.equal((await kv.list()).keys.length, 0, 'nothing is kept');
+  for (const p of ['/privacy', '/terms']) assert.equal((await ask(mf, p)).status, 200);
+});

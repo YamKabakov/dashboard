@@ -13,6 +13,7 @@ export function google({ files = {}, events = [], email = 'owner@example.com', t
     if (u.host === 'oauth2.googleapis.com' && p === '/tokeninfo') return new URLSearchParams(body).get('access_token') === 'g-token' ? J({ aud: g.aud || 'gid' }) : J({ error: 'invalid_token' }, 400);
     if (u.host === 'oauth2.googleapis.com') {
       const b = new URLSearchParams(body); g.last = b; if (b.get('client_secret') !== 'gsecret') return J({ error: 'invalid_client' }, 401); if (g.dead) return J({ error: 'invalid_grant' }, 400);
+      if (b.get('code') === 'pcode' && b.get('redirect_uri') !== (g.back || 'postmessage')) return J({ error: 'redirect_uri_mismatch' }, 400);
       if (b.get('grant_type') === 'refresh_token') { g.refreshes++; return J({ access_token: 'g-token', expires_in: 3599 }); }
       return J({ access_token: 'g-token', refresh_token: 'g-refresh', expires_in: 3599, scope: g.scope, id_token: 'x.' + Buffer.from(JSON.stringify({ aud: 'gid', sub: '1234', email: g.email, email_verified: true })).toString('base64url') + '.x' });
     }

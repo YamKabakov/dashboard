@@ -15,7 +15,7 @@ A personal projects dashboard that runs in the browser, installs on a phone or c
 - Settings: Google Calendar, Google Drive sync (with the space it uses) and backups in rows that fold, plus how the app looks (sky, blob, sliding, opening), Home, days and gym. Look, blob, clock and the switches are kept per device
 - Data is saved on the device first, so the app works fully offline. Devices sync through a hidden folder in your own Google Drive once you allow it (see below). Nothing goes to GitHub or anywhere else
 - Voice ideas: Idea under the phone's +, or the mic on Home of a computer without the AI, records up to 5 minutes. The recording is kept on the device, then copied to Google Drive, and other devices play it from there. A deleted voice idea's file is removed from there a day later
-- Google, one sign-in for the calendar (both ways) and Drive: with the Client ID and Client secret saved under Settings and the consent screen published (Audience > Publish app), connecting once per device keeps it syncing on its own. The secret and the sign-in stay on that device
+- Google, one sign-in for the calendar (both ways) and Drive: with the Client ID saved under Settings and the consent screen published (Audience > Publish app, after filling in the links under Branding), connecting once per device keeps it syncing on its own. Google renews a sign-in only with the Client secret: the Life connector adds it (`/google` in `connector/`), or it is saved on the device. The sign-in itself stays on that device. While the consent screen says Testing, Google ends every sign-in after 7 days
 
 ## The AI on a Mac
 

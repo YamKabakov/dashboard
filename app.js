@@ -465,24 +465,28 @@ function localOccs(from, to) {
 }
 
 /* Google Calendar, both ways. Everything lives on this device only.
-   With the Client secret saved, connecting once gives a long-lived refresh token, and a new hour-long
-   access token is fetched quietly whenever one runs out, so the calendar keeps syncing with no tap.
-   Without the secret it falls back to the hour-long token and the "Tap to update" bar. */
+   Connecting once gives a long-lived refresh token, and a new hour-long access token is fetched quietly whenever one
+   runs out, so everything keeps syncing with no tap. Google wants the Client secret for that. It is added by the Life
+   connector (/google in connector/), whose address comes along with the synced data, or it is saved on this device.
+   With neither, it falls back to the hour-long token and a tap to connect again. */
 /* one sign-in for the calendar and for syncing through Drive */
 const GSCOPE = 'https://www.googleapis.com/auth/calendar ' + DSCOPE;
 const GTOKEN = 'https://oauth2.googleapis.com/token';
 const G = { tok: store.get('ws-gtok', null), rt: store.get('ws-grt', ''), cache: store.get('ws-gcal', { cals: [], events: [], from: '', to: '', at: 0 }), colors: store.get('ws-gcolors', null), loading: false, err: '' };
 const gOn = () => !!cfg.gClient && !!store.get('ws-gon', false);
 const gValid = () => !!(G.tok && G.tok.exp > now() + 60e3);
-const gAuto = () => !!(cfg.gSecret && G.rt);
+/* where the connector is, when it does the renewing. Without the secret, what is sent there is worth nothing to anyone else */
+const gVia = () => { if (cfg.gSecret) return ''; try { const u = new URL(boxAt()); return u.protocol === 'https:' ? u.origin : ''; } catch { return ''; } };
+const gAuto = () => !!(G.rt && (cfg.gSecret || gVia()));
 function gSetTok(r) { G.tok = { t: r.access_token, exp: now() + (Number(r.expires_in) || 3600) * 1000 }; store.set('ws-gtok', G.tok); if (r.scope) store.set('ws-gscope', r.scope); }
 async function gPost(body) {
-  const r = await fetch(GTOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.gClient, client_secret: cfg.gSecret || '' }, body)) });
+  const via = gVia(), r = via ? await fetch(via + '/google', { method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20e3), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body.code ? { code: body.code } : { refresh: body.refresh_token }) }) : await fetch(GTOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.gClient, client_secret: cfg.gSecret || '' }, body)) });
   let j = {}; try { j = await r.json(); } catch {}
-  if (!r.ok) throw Object.assign(new Error(j.error_description || j.error || 'Google error ' + r.status), { code: j.error || '', status: r.status });
+  if (!r.ok) throw Object.assign(new Error(j.error_description || j.error || 'Google error ' + r.status), { code: j.error || '', status: r.status, via });
   return j;
 }
 /* a fresh access token from the refresh token, one request at a time; false when it can't get one now */
+const VIA_ERR = 'Your Life connector didn\u2019t renew the sign-in. The app tries again by itself';
 let gEnsuring = null;
 function gEnsure() {
   if (gValid()) return Promise.resolve(true);
@@ -492,6 +496,7 @@ function gEnsure() {
     .catch(e => {
       if (e.code === 'invalid_grant') { G.rt = ''; store.set('ws-grt', ''); G.err = ''; render(); }
       else if (e.code === 'invalid_client' || e.code === 'unauthorized_client') { G.err = 'Check the Client secret in Settings'; render(); }
+      else if (e.via && e.status) { G.err = VIA_ERR; render(); }
       return false;
     })
     .finally(() => { gEnsuring = null; });
@@ -506,7 +511,7 @@ function loadGis() {
 function gAuth(first) {
   if (!cfg.gClient) { toast('Add your Google Client ID in Settings first'); return; }
   if (!window.google?.accounts?.oauth2) { loadGis().then(() => toast('Ready. Tap once more to connect Google')).catch(e => toast(e.message)); return; }
-  if (cfg.gSecret) return gAuthCode();
+  if (cfg.gSecret || gVia() && !G.short) return gAuthCode();
   const tc = google.accounts.oauth2.initTokenClient({
     client_id: cfg.gClient, scope: GSCOPE,
     callback: r => {
@@ -532,13 +537,17 @@ function gAuthCode() {
       let j;
       try { j = await gPost({ grant_type: 'authorization_code', code: r.code, redirect_uri: 'postmessage' }); }
       catch (e) {
+        if (gVia()) { /* the next press goes without the connector, so it can never lock you out */
+          if (e.code === 'not_owner') G.err = 'That isn\u2019t the Google account this app belongs to'; else { G.short = true; G.err = 'Your Life connector didn\u2019t answer. Press Connect again to connect for an hour'; }
+          render(); return toast(G.err);
+        }
         if (e.code !== 'redirect_uri_mismatch') { G.err = e.code === 'invalid_client' ? 'Check the Client secret in Settings' : e.message; render(); return toast('Google: ' + G.err); }
         try { j = await gPost({ grant_type: 'authorization_code', code: r.code, redirect_uri: location.origin }); }
         catch (e2) { G.err = e2.message; render(); return toast('Google: ' + G.err); }
       }
       gSetTok(j);
       if (j.refresh_token) { G.rt = j.refresh_token; store.set('ws-grt', G.rt); }
-      gConnected(G.rt ? 'Google connected. It syncs on its own now' : 'Google connected');
+      G.short = false; gConnected(G.rt ? 'Google connected. It syncs on its own now' : 'Google connected');
     },
     error_callback: e => toast(e && e.type === 'popup_closed' ? 'Google sign-in was closed' : 'Google sign-in did not finish')
   });
@@ -1114,7 +1123,7 @@ const lookApi = {
   MUSCLES, GY_MN, exOf, allEx, unit, dist, num, fmtN, musOf, routinesList, doneWorkouts, liveWorkout, lastOf, doneSets, wDay, lastDone, gyPlan, savePlan, plannedOn, startWorkout, finishWorkout, addExTo,
   recStart, recStop, recCancel, recording: () => !!rec, levels: () => rec && rec.lv || [], togglePlay, playing: id => playing === id && !(player && player.paused),
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
-  widgetKey, gAuth, gAuto, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
+  widgetKey, gAuth, gAuto, gVia, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
   aiOn, aiSet, aiAsk, aiLearn, aiHear, aiReady, aiWarm, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI,
   linkKey, findCheck, findWork, boxKey, boxAt, findNow: id => ({ on: fnd.busy === id, err: fnd.err[id] || null })
 };
