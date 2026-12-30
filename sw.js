@@ -4,8 +4,9 @@
 // A new set is downloaded in the background (fresh from the network, all files or none),
 // and the page switches to it the next time it is safe to reload.
 // The two big icons are left out: only installing the app needs them, and they would be downloaded again with every version.
-// Bump VERSION with every change to any file in CORE.
-const VERSION = 'v97';
+// Bump VERSION with every change to any file in CORE: 1.0, 1.1 and so on, 1.10 after 1.9. Never use a number twice.
+// The opening shows it. The versions before 1.0 were v1 to v97.
+const VERSION = '1.0';
 const CACHE = 'dashboard-' + VERSION;
 const CORE = ['./', 'index.html', 'glass.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png', 'favicon.png'];
 

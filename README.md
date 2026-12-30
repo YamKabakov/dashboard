@@ -74,7 +74,7 @@ Before v67 devices could also sync through a small program on the Mac. It is gon
 
 No build step. The files here are served as they are (GitHub Pages).
 
-Releasing a change: bump `VERSION` in `sw.js` in the same commit. Phones and computers keep one saved set of the app's files and only switch to a new set when `sw.js` changes, so a change without a bump does not reach them.
+Releasing a change: bump `VERSION` in `sw.js` in the same commit (1.0, 1.1, and 1.10 after 1.9; the opening shows it at the bottom). Phones and computers keep one saved set of the app's files and only switch to a new set when `sw.js` changes, so a change without a bump does not reach them.
 
 ## The app inside Claude
 `connector/` is a small server that lets Claude read and change the app from any Claude chat, on the phone too. It has its own README and is not part of the app's files.

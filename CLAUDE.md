@@ -3,7 +3,7 @@
 A web app in plain JavaScript with no build step: what is in the repo is what is served. `README.md` says what the app does, this file says where things are.
 
 ## Rules
-- Any change to a file listed in `sw.js` needs a higher `VERSION` in `sw.js` in the same commit, or devices never get it.
+- Any change to a file listed in `sw.js` needs a higher `VERSION` in `sw.js` in the same commit, or devices never get it. It counts 1.0, 1.1, then 1.10 after 1.9, and the opening shows it.
 - The repo is public. No real data, names, keys or addresses in code, tests or docs.
 - Lines run up to 1,500 characters. Cut search output (`grep -n "word" glass.js | cut -c1-200`), then read only the lines you need.
 - Most names here are short and rarely match everyday words, so look below first and then search for the name.

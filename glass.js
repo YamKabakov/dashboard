@@ -969,7 +969,7 @@ function opening() {
   const cv = el('canvas', 'orb logo'), BIG = 1.4, END = 3.5, D = G0.w * BIG; cv.width = cv.height = Math.round(Math.min(1000, D * Z * Math.min(2, devicePixelRatio || 1))); const draw0 = Glass(cv); if (!draw0) return null; cv.style.width = cv.style.height = D + 'px'; orb.after(cv); root.classList.add('boot');
   const cl = v => clamp(v, 0, 1), out = v => 1 - Math.pow(1 - cl(v), 4), spring = (x, a, w) => x <= 0 ? 0 : 1 - Math.exp(-a * x) * (Math.cos(w * x) + a / w * Math.sin(w * x)), at = (T, a, b) => (T - a) / (b - a), home = S.v === 'home', ui = PH ? home ? [['.hd1', -14], ['.tpa>.cog', -14], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.ask', 22], ['.tabs', 30], ['.plus', 30]] : [['.pg', 18], ['.tabs', 30], ['.plus', 30]] : home ? [['.caps', -18], ['.when', -18], ['.grt', -14], ['.nxt', 14], ['.wgo', 14], ['.app .ask', 26], ['.app .who', 26]] : [['.top', -18], ['.stage', 18]];
   /* index.html already shows the logo as a picture of its first moment (T .62), growing in: wait for that to end, then go on from it */
-  const pic = document.getElementById('logo'), T0 = pic ? .62 : 0; let T = T0, sl = 0, skipped = 0, first = 1, wait = !!pic;
+  const pic = document.getElementById('logo'), ver = document.getElementById('ver'), T0 = pic ? .62 : 0; let T = T0, sl = 0, skipped = 0, first = 1, wait = !!pic;
   const B = { skip() { if (T < END - .32) { T = END - .3; skipped = 1; } }, step(d) {
     if (wait) { if (first) cv.style.opacity = 0; else if (performance.now() - window.SKY.at < 640) return; else { wait = false; d = 0; pic.remove(); } } T += Math.min(.04, d); sl = sl * .8 + (d > .027 ? .2 : 0); if (sl > .6 && T > .1 && T < 3 && cv.width > 380) { cv.width = cv.height = Math.round(cv.width * .7); sl = 0; }
     const x = Math.max(0, T - .8), f = home ? 0 : ez5(at(x, 1.35, 2.35)), c = corner(), w = lp(G0.w, c.w, f), cx = lp(G0.x + G0.w / 2, c.x + c.w / 2, f), cy = lp(G0.y + G0.w / 2, c.y + c.w / 2, f), over = cl(at(T, END - .3, END)), z = lp(.9, 1, out(at(T, 0, .62))) * w / G0.w;
@@ -978,7 +978,8 @@ function opening() {
     if (over < 1) draw0({ s: .361 / BIG, night: ORBN, t, l: lt * 2.4, by, g: TULIP.g + br + (1 - TULIP.g) * spring(x - 1.15, 4.6, 5.4), m: lp(TULIP.m, 1, m), mt: lp(TULIP.mt, 1, m), P: lp(.0125, .0564, m), ...twirl(x, by), jn: Math.max(.0001, .40 * ez5((x - .9) / .5)), rm: x > 1.95 ? 0 : 1 });
     R0 = { x: cx - w / 2, y: cy - w / 2, w }; size(home || f < .5); orb.style.opacity = over; place(); if (over > 0 || first) blob(t, lt, ST.s, FL.step(d || .001, 0, 0, 0, 0, 0), 0);
     ui.forEach(([q, l], i) => { const e = Q(q), u = skipped ? over : out(at(x, 1.65 + i * .06, 2.35 + i * .06)); if (e) { e.style.transition = 'none'; e.style.opacity = u; e.style.translate = `0 ${(1 - u) * l}px`; } });
-    first = 0; if (T >= END) { if (pic) pic.remove(); keepOpen(); ui.forEach(([q]) => { const e = Q(q); if (e) e.style.transition = e.style.opacity = e.style.translate = ''; }); cv.remove(); draw0.end(); orb.style.opacity = ''; root.classList.remove('boot'); BOOT = null; gx = null; if (later) soon(); }
+    if (ver && T > 1.9) ver.style.opacity = 0; /* the version leaves before the bar comes in */
+    first = 0; if (T >= END) { if (pic) pic.remove(); if (ver) ver.remove(); keepOpen(); ui.forEach(([q]) => { const e = Q(q); if (e) e.style.transition = e.style.opacity = e.style.translate = ''; }); cv.remove(); draw0.end(); orb.style.opacity = ''; root.classList.remove('boot'); BOOT = null; gx = null; if (later) soon(); }
   } }; return B;
 }
 
@@ -1883,7 +1884,7 @@ addEventListener('resize', refit); addEventListener('pageshow', refit); addEvent
 if (PH && window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(host); ro.observe(shade.querySelector('.safe'), { box: 'border-box' }); } if (PH) for (const q of [60, 250, 700, 1500, 3000]) setTimeout(refit, q);
 /* a window that turns into a phone's size, or back, gets the other layout */
 WIDE.addEventListener('change', () => { if (A.recording()) return; settleAll(); location.reload(); });
-sz = size0(); measure(); clock(); drawn = NOW; let BOOT = opening(); render(); if (BOOT) BOOT.step(0); else { const e = document.getElementById('logo'); if (e) e.remove(); } requestAnimationFrame(loop); requestAnimationFrame(() => setTimeout(() => { const e = document.getElementById('sky'); if (e) e.remove(); }, 60)); if (!PH) A.aiLook();
+sz = size0(); measure(); clock(); drawn = NOW; let BOOT = opening(); render(); if (BOOT) BOOT.step(0); else for (const k of ['logo', 'ver']) { const e = document.getElementById(k); if (e) e.remove(); } requestAnimationFrame(loop); requestAnimationFrame(() => setTimeout(() => { const e = document.getElementById('sky'); if (e) e.remove(); }, 60)); if (!PH) A.aiLook();
 
 return { changed() { if (!own) soon(); }, toast(m, f) { if (f) UN = () => f(); say(m, !!f); }, busy: () => busy() || !!S.ask || !!TH || A.recording() || !!S.hear || S.sh === 'add', state: S };
 };
