@@ -136,11 +136,11 @@ Answer: `{ "v": 1, "title": "", "who": "@name", "cap": "the caption", "len": 38 
 It reads the post, turns the sound into text on this Mac where it can, and asks Claude on the owner's plan, who gets the web search and web reading tools and nothing else. The video is deleted afterwards.
 Answer:
 ```json
-{ "v": 1, "title": "TalktoFit: 680 gym exercises in 3D", "who": "@name", "cap": "", "len": 38, "sum": "What it is, one or two sentences", "kind": "gym",
-  "check": { "v": "good", "t": "Why it is or isn't useful for the owner", "real": "Is it real?", "miss": "What the video leaves out", "project": "p1", "todo": "Try the 3D exercises",
+{ "v": 1, "title": "TalktoFit, 680 gym exercises in 3D", "who": "@name", "cap": "", "len": 38, "sum": "The full summary, up to 1800 characters, with empty lines between paragraphs", "kind": "gym",
+  "check": { "v": "good", "t": "The takeaway for the owner", "project": "p1", "todo": "Try the 3D exercises",
              "links": [ { "t": "The project", "u": "https://...", "w": "" } ] } }
 ```
 - `kind`: `ai`, `code`, `gym`, `life`, `other`. `check.v`: `good` worth trying, `mixed` take one idea, `bad` skip it, `unsure` not yet.
-- `title`: a short name for the thing itself, not for the video. `project` is an id from `about`, or empty. `todo` is a short to-do for trying it.
+- `title`: half a sentence on what the thing is, without the site or the creator. The app shows it in place of the post's own title. `sum` also says whether it is real and what the video leaves out (before v94 those were `check.real` and `check.miss`; the app still shows old ones). `project` is an id from `about`, or empty. `todo` is a short to-do for trying it.
 - When one video holds several things, `links` has one row for each with `w`, one sentence on what it is. Otherwise `w` is empty.
 - Errors: `claude_login`, `claude_missing`, `claude_limit` (with `back`), `claude_slow`, `claude_failed`, `busy`, `bad_request`.
