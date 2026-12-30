@@ -1039,7 +1039,7 @@ async function boxKey(address) {
 }
 const S2 = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', links2 = L => (Array.isArray(L) ? L : []).map(l => ({ t: S2(l && l.t, 80), u: safeUrl(l && l.u), w: S2(l && l.w, 240) })).filter(l => l.u || l.t && l.w).slice(0, 8);
 const hubFind = async (path, body, ms) => { try { const r = await fetch(hubURL(path), { method: 'POST', signal: AbortSignal.timeout(ms), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, ...body }) }), j = await r.json().catch(() => null); if (j && j.v === 1) hubSet('ok'); return !j || j.v !== 1 ? { error: r.status === 404 ? 'old' : 'failed' } : j; } catch (e) { return { error: e.name === 'TimeoutError' ? 'slow' : 'off' }; } };
-const readOf = (f, j) => ({ text: f.text || S2(j.title, 120), who: S2(j.who, 60) || f.who || '', cap: S2(j.cap, 1500) || f.cap || '', len: +j.len > 0 ? Math.round(+j.len) : f.len || 0 });
+const readOf = (f, j) => ({ text: j.check && S2(j.title, 120) || f.text || S2(j.title, 120), who: S2(j.who, 60) || f.who || '', cap: S2(j.cap, 1500) || f.cap || '', len: +j.len > 0 ? Math.round(+j.len) : f.len || 0 });
 /* one at a time, what was pressed first. Reading posts by itself goes slowly, and rests for an hour when Instagram has had enough of it */
 async function findWork() {
   if (fnd.busy || !aiOn() || SAFARI || document.visibilityState !== 'visible' && !finds().some(f => f.want)) return;
@@ -1054,10 +1054,10 @@ async function findWork() {
     if (j.error) { if (want) { fnd.err[id] = [j.error, S2(j.back, 40)]; patch('finds', id, { want: 0 }); } else if (j.error === 'unread') patch('finds', id, { state: 'fail' }); else fnd.rest = now() + (j.error === 'later' ? 60 : 10) * 6e4; return; }
     if (!want) return patch('finds', id, { ...readOf(x, j), state: 'read' });
     const c = j.check || {}, v = ['good', 'mixed', 'bad', 'unsure'].includes(c.v) ? c.v : 'unsure', p = get('projects', S2(c.project, 60));
-    patch('finds', id, { ...readOf(x, j), state: 'read', want: 0, sum: S2(j.sum, 600), kind: S2(j.kind, 12), about: x.about || (p ? p.id : ''), check: { v, t: S2(c.t, 600), real: S2(c.real, 600), miss: S2(c.miss, 600), todo: S2(c.todo, 160), links: links2(c.links), at: now() } });
-  } finally { fnd.busy = ''; if (want) render(); clearTimeout(fnd.t); fnd.t = setTimeout(findWork, fnd.busy2 ? 20e3 : want ? 300 : 5000); fnd.busy2 = 0; }
+    patch('finds', id, { ...readOf(x, j), state: 'read', want: 0, sum: S2(j.sum, 1800), kind: S2(j.kind, 12), about: x.about || (p ? p.id : ''), check: { v, t: S2(c.t, 600), real: S2(c.real, 600), miss: S2(c.miss, 600), todo: S2(c.todo, 160), links: links2(c.links), at: now() } });
+  } finally { fnd.busy = ''; if (want) render(); clearTimeout(fnd.t); fnd.t = setTimeout(findWork, fnd.busy2 || want && /instagram\.com/.test(f.url) ? 20e3 : want ? 300 : 5000); fnd.busy2 = 0; }
 }
-/* a press on Check it. Where the AI isn't, the press is kept in the find and the computer does it when the app is open there */
+/* a press on Check it starts at once; the rest of a Check all waits 20 seconds after each Instagram one, because many in a row get the Mac refused. Where the AI isn't, the press is kept in the find and the computer does it when the app is open there */
 function findCheck(id) { delete fnd.err[id]; fnd.here[id] = 1; patch('finds', id, { want: now() }); findWork(); }
 /* a recording, turned into text by the hub. It goes over as the plain sound file the hub takes: 16 kHz, one channel, 16 bit */
 /* the last 0.3 seconds are the pause that was noticed. When they aren't quiet, the recording is behind and the last word is still missing */
