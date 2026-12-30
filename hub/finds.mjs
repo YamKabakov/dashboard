@@ -113,7 +113,7 @@ The owner has a personal life app (to-dos, calendar, projects, ideas, gym) that 
 
 Write plain, short English for someone who isn't an expert, also when the post is in another language. No markdown. Say honestly when something couldn't be confirmed, and never guess.
 - title: half a sentence, 4 to 10 words, that says what the thing is or does, with its name if it has one, like "Marp, a free tool that turns notes into slides". Never the site, the creator or the post's own headline
-- sum: the full summary, 5 to 10 sentences in two or three short paragraphs with an empty line between them. What the post shows and says, what the thing is and how it works, whether it is real and what you confirmed where, and what the post leaves out or gets wrong, such as cost, limits, or that what it wants you to comment for is public. Don't repeat "t"
+- sum: the full summary, 5 to 8 sentences in two or three short paragraphs with an empty line between them, at most 1100 characters. What the post shows and says, what the thing is and how it works, whether it is real and what you confirmed where, and what the post leaves out or gets wrong, such as cost, limits, or that what it wants you to comment for is public. Leave out how you checked beyond what you confirmed and where, and mention steering only when the post does it. Nothing about the owner or their app here, that belongs in "t"
 - kind: ai, code, gym, life or other
 - v: good (worth trying), mixed (take one idea from it), bad (skip it), unsure (couldn't be confirmed)
 - t: the takeaway: what the owner should remember or do with this, and why it is or isn't useful for them, one or two sentences
