@@ -20,7 +20,7 @@ const env = () => ({ ...Object.fromEntries(['HOME', 'USER', 'LOGNAME', 'PATH', '
 let room = ''; const cwd = () => room && existsSync(room) ? room : room = mkdtempSync(join(tmpdir(), 'hub-claude-'));
 
 /* runs it once. Gives back { code, out }, code null when it was stopped or never started */
-function run(args, { input = '', ms = MAX_MS, signal } = {}) {
+export function run(args, { input = '', ms = MAX_MS, signal } = {}) {
   return new Promise(done => {
     const b = bin(); if (!b || signal?.aborted) return done({ code: null, out: '' });
     const c = spawn(b, args, { cwd: cwd(), env: env(), stdio: ['pipe', 'pipe', 'ignore'] }), P = []; let over = false;
@@ -31,7 +31,7 @@ function run(args, { input = '', ms = MAX_MS, signal } = {}) {
 }
 
 let state = 'checking', at = 0, busy = null;
-const check = () => busy ||= (async () => {
+export const check = () => busy ||= (async () => {
   if (!bin()) return 'missing';
   const { out } = await run(['auth', 'status'], { ms: 15e3 });
   try { const s = JSON.parse(out); return s.loggedIn && ['claude.ai', 'oauth_token'].includes(s.authMethod) && s.apiProvider === 'firstParty' ? 'ready' : 'login'; } catch { return 'login'; }
@@ -81,7 +81,7 @@ delete: id of a to-do, idea, event, project, routine or workout. For a repeating
 "project" is a project's id, or the name of one you add in the same answer. Use exercise names from app_data where one fits. For a new exercise also give muscle (Chest, Back, Shoulders, Legs, Arms, Core, Cardio) and kind (w weight, b body weight, t time).`;
 
 /* a closing tag inside the data can't end its part early */
-const safe = x => (typeof x === 'string' ? x : JSON.stringify(x)).replace(/</g, '\\u003c');
+export const safe = x => (typeof x === 'string' ? x : JSON.stringify(x)).replace(/</g, '\\u003c');
 const slim = x => Array.isArray(x) ? x.map(slim) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== '' && v !== null && v !== false && !(Array.isArray(v) && !v.length)).map(([k, v]) => [k, slim(v)])) : x;
 /* the next four weeks, written out: counting days is where a quick answer goes wrong */
 const ahead = now => Object.fromEntries(Array.from({ length: 29 }, (_, i) => { const d = new Date(Date.parse(now.slice(0, 10) + 'T00:00:00Z') + i * 864e5); return [i ? `in ${i} day${i > 1 ? 's' : ''}` : 'today', DAYS[d.getUTCDay()] + ' ' + d.toISOString().slice(0, 10)]; }));
