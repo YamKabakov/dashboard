@@ -94,7 +94,7 @@ It may use these as well as the changes above. The local AI may also use `add_pr
 | op | fields |
 |---|---|
 | `add_project` | `name`, optional `status` (`doing`, `next`, `someday`, `done`), `area`, `date`, `summary`, `notes` |
-| `add_log` | `project`, `text` |
+| `add_log` | `project`, `text` (the app adds it to the project's notes, with the date) |
 | `edit` | also a project (`name`, `status`, `area`, `priority`, `date`, `summary`, `notes`), a routine or a workout (`name`, `items`) |
 | `move` | also `end`, for an event |
 | `undone` | `id` of a to-do |
