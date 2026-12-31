@@ -133,7 +133,7 @@ Answer: `{ "v": 1, "title": "", "who": "@name", "cap": "the caption", "len": 38 
 ```json
 { "v": 1, "url": "https://...", "post": { "title": "", "who": "", "cap": "" }, "goal": "setup", "about": { "projects": [ { "id": "p1", "name": "Garden", "about": "Beds" } ] } }
 ```
-It reads the post, and where the site gives the video (Instagram, not YouTube) it turns the sound into text and takes up to 16 pictures from it on this Mac: the first moment, each cut, and one now and then in between. Then it asks Claude on the owner's plan, who gets the web search and web reading tools and nothing else. The pictures go to Claude with the text. The video and the pictures are deleted before Claude starts.
+It reads the post, and where the site gives the video (Instagram, not YouTube) it turns the sound into text and takes up to 16 pictures from it on this Mac: half a second after the start and after each cut, and one now and then in between. Then it asks Claude on the owner's plan, who gets the web search and web reading tools and nothing else. The pictures go to Claude with the text. The video and the pictures are deleted before Claude starts. When neither worked, `sum` ends by saying so.
 Answer:
 ```json
 { "v": 1, "title": "TalktoFit, 680 gym exercises in 3D", "who": "@name", "cap": "", "len": 38, "sum": "The full summary, up to 1800 characters, with empty lines between paragraphs", "kind": "gym",
