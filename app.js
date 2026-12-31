@@ -1059,16 +1059,16 @@ async function findWork() {
   if (fnd.busy || !aiOn() || SAFARI || document.visibilityState !== 'visible' && !finds().some(f => f.want)) return;
   const f = finds().filter(f => f.want && (fnd.here[f.id] || fnd.hold < now())).sort((a, b) => a.want - b.want)[0] || fnd.rest < now() && finds().find(f => !f.state && !f.pick && !f.check); if (!f) return;
   if (!f.want && hub.state !== 'ok' && await hubAllowed() === 'prompt') return; if (fnd.busy) return;
-  const id = f.id, want = !!f.want; fnd.busy = id; if (want) render();
+  const id = f.id, want = !!f.want, goal = f.goal || ''; fnd.busy = id; if (want) render();
   try {
     const about = { projects: live('projects').filter(p => p.status !== 'done').slice(0, 40).map(p => ({ id: p.id, name: p.name, about: S2(p.summary, 160) })) };
-    const j = want ? await hubFind('check', { url: f.url, post: { title: f.text, who: f.who || '', cap: f.cap || '' }, about }, 400e3) : await hubFind('look', { url: f.url }, 40e3), x = get('finds', id); if (!x) return;
+    const j = want ? await hubFind('check', { url: f.url, post: { title: f.text, who: f.who || '', cap: f.cap || '' }, about, ...(goal ? { goal } : {}) }, 400e3) : await hubFind('look', { url: f.url }, 40e3), x = get('finds', id); if (!x) return;
     if (j.error === 'busy') { fnd.busy2 = 1; return; } /* another tab is at it: this one waits its turn */
     if (j.error && want && !fnd.here[id]) { fnd.hold = now() + 10 * 6e4; return; } /* pressed on the phone, and it doesn't work here now: the press isn't lost */
     if (j.error) { if (want) { fnd.err[id] = [j.error, S2(j.back, 40)]; patch('finds', id, { want: 0 }); } else if (j.error === 'unread') patch('finds', id, { state: 'fail' }); else fnd.rest = now() + (j.error === 'later' ? 60 : 10) * 6e4; return; }
     if (!want) return patch('finds', id, { ...readOf(x, j), state: 'read' });
     const c = j.check || {}, v = ['good', 'mixed', 'bad', 'unsure'].includes(c.v) ? c.v : 'unsure', p = get('projects', S2(c.project, 60));
-    patch('finds', id, { ...readOf(x, j), state: 'read', want: 0, sum: S2(j.sum, 1800), kind: S2(j.kind, 12), about: x.about || (p ? p.id : ''), check: { v, t: S2(c.t, 600), real: S2(c.real, 600), miss: S2(c.miss, 600), todo: S2(c.todo, 160), links: links2(c.links), at: now() } });
+    patch('finds', id, { ...readOf(x, j), state: 'read', want: (x.goal || '') === goal ? 0 : now(), sum: S2(j.sum, 1800), kind: S2(j.kind, 12), about: x.about || (p ? p.id : ''), check: { v, t: S2(c.t, 600), real: S2(c.real, 600), miss: S2(c.miss, 600), todo: S2(c.todo, 160), links: links2(c.links), at: now() } });
   } finally { fnd.busy = ''; if (want) render(); clearTimeout(fnd.t); fnd.t = setTimeout(findWork, fnd.busy2 || want && /instagram\.com/.test(f.url) ? 20e3 : want ? 300 : 5000); fnd.busy2 = 0; }
 }
 /* a press on Check it starts at once; the rest of a Check all waits 20 seconds after each Instagram one, because many in a row get the Mac refused. Where the AI isn't, the press is kept in the find and the computer does it when the app is open there */

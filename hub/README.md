@@ -131,7 +131,7 @@ Answer: `{ "v": 1, "title": "", "who": "@name", "cap": "the caption", "len": 38 
 
 `/check`: only after a press on Check it. Takes up to 6 minutes, one at a time, and stops when the app hangs up.
 ```json
-{ "v": 1, "url": "https://...", "post": { "title": "", "who": "", "cap": "" }, "about": { "projects": [ { "id": "p1", "name": "Garden", "about": "Beds" } ] } }
+{ "v": 1, "url": "https://...", "post": { "title": "", "who": "", "cap": "" }, "goal": "setup", "about": { "projects": [ { "id": "p1", "name": "Garden", "about": "Beds" } ] } }
 ```
 It reads the post, and where the site gives the video (Instagram, not YouTube) it turns the sound into text and takes up to 16 pictures from it on this Mac: the first moment, each cut, and one now and then in between. Then it asks Claude on the owner's plan, who gets the web search and web reading tools and nothing else. The pictures go to Claude with the text. The video and the pictures are deleted before Claude starts.
 Answer:
@@ -140,7 +140,7 @@ Answer:
   "check": { "v": "good", "t": "The takeaway for the owner", "project": "p1", "todo": "Try the 3D exercises",
              "links": [ { "t": "The project", "u": "https://...", "w": "" } ] } }
 ```
-- `kind`: `ai`, `code`, `gym`, `life`, `other`. `check.v`: `good` worth trying, `mixed` take one idea, `bad` skip it, `unsure` not yet.
+- `goal`: what the owner saved it for, when they picked it, and the summary and takeaway are written for that: `setup` their Claude setup, `app` ideas for this app, `content` their own videos, `gym`, `other`. Without it Claude works it out. `kind` in the answer is the goal that was used (before 1.10 it was a subject: `ai`, `code`, `gym`, `life`, `other`). `check.v`: `good` worth trying, `mixed` take one idea, `bad` skip it, `unsure` not yet.
 - `title`: half a sentence on what the thing is, without the site or the creator. The app shows it in place of the post's own title. `sum` also says whether it is real and what the video leaves out (before v94 those were `check.real` and `check.miss`; the app still shows old ones). `project` is an id from `about`, or empty. `todo` is a short to-do for trying it.
 - When one video holds several things, `links` has one row for each with `w`, one sentence on what it is. Otherwise `w` is empty.
 - Errors: `claude_login`, `claude_missing`, `claude_limit` (with `back`), `claude_slow`, `claude_failed`, `busy`, `bad_request`.
