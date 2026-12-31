@@ -1,7 +1,7 @@
 /* iYam: offline-first personal projects app. Data is saved on the device and syncs through a hidden folder in your Google Drive. */
 'use strict';
 (() => {
-const COLLS = ['projects', 'steps', 'ideas', 'log', 'events', 'exercises', 'routines', 'workouts', 'finds'];
+const COLLS = ['projects', 'steps', 'ideas', 'log', 'events', 'exercises', 'routines', 'workouts', 'finds', 'videos'];
 const INBOX = 'inbox';
 /* life to-dos: steps in a built-in list that is not a project */
 const LIFE = 'life';
@@ -29,7 +29,7 @@ const fmtDay = s => { if (!s) return ''; const d = parseDay(s); const y = d.getF
 const ago = ms => { if (!ms) return ''; const s = (now() - ms) / 1000; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`; return fmtDay(ymd(new Date(ms))); };
 
 /* ---------- data ---------- */
-const emptyData = () => ({ version: 2, projects: {}, steps: {}, ideas: {}, log: {}, events: {}, exercises: {}, routines: {}, workouts: {}, finds: {}, extra: {} });
+const emptyData = () => ({ version: 2, projects: {}, steps: {}, ideas: {}, log: {}, events: {}, exercises: {}, routines: {}, workouts: {}, finds: {}, videos: {}, extra: {} });
 function fromFile(o) {
   const d = emptyData();
   if (!o || typeof o !== 'object') return d;
@@ -319,14 +319,15 @@ const aDrop = id => aStore('readwrite', s => s.delete(id)).catch(() => {});
 /* recording */
 let rec = null;
 /* `to` gets the recording instead of the ideas, along with a way to save it as one after all. Talking like that ends by itself when it goes quiet.
-   `auto` = the app opened the microphone itself, so it closes again when nothing is said */
+   `auto` = the app opened the microphone itself, so it closes again when nothing is said. 'long' = Talk on a video's page: it is opened again after every pause, so it waits a minute for a word and says nothing about it */
 async function recStart(to, auto) {
   if (rec) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This browser can\'t record audio');
-  rec = { starting: true };
+  const me = rec = { starting: true, auto };
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { rec = null; render(); return toast(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings' : 'Could not start the microphone'); }
+  catch (e) { if (rec !== me) return; rec = null; render(); return toast(e && e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings' : 'Could not start the microphone'); }
+  if (rec !== me) { stream.getTracks().forEach(t => t.stop()); return; } /* stopped before the microphone was open */
   const type = REC_TYPES.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
   let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch { mr = new MediaRecorder(stream); }
   rec = { mr, stream, to, auto, low: .004, said: 0, quiet: 0, chunks: [], t0: now(), lv: [] };
@@ -345,7 +346,7 @@ function turn(r, v, ms) {
   const on = v > Math.max(.01, r.low * 3.2); r.t = (r.t || 0) + ms; if (!on) r.low += (Math.max(.0015, v) - r.low) * .1;
   if (on) { r.said += ms; r.quiet = 0; } else r.quiet += ms;
   if (v > Math.max(.006, r.low * 2)) { r.hush = 0; r.early = null; } else r.hush = (r.hush || 0) + ms;
-  return r.said >= 300 && r.quiet >= (r.early && whole(r.early.text) ? 800 : 1300) ? 'end' : r.auto && r.said < 300 && r.t > 7000 ? 'none' : '';
+  return r.said >= 300 && r.quiet >= (r.early && whole(r.early.text) ? 800 : 1300) ? 'end' : r.auto && r.said < 300 && r.t > (r.auto === 'long' ? 6e4 : 7000) ? 'none' : '';
 }
 /* a sentence that is finished, so the pause after it can be shorter: "Yes." but not "add milk and" */
 const whole = t => /[.?!]["']?$/.test(t || '') && !/(?:\.\.|\b(?:and|or|but|so|to|the|an?|with|for|at|on|in|of|my|if|because|like|um+|uh+)[.?!])["']?$/i.test(t);
@@ -359,13 +360,14 @@ function recTick() {
   if (!rec || !rec.mr) return;
   if (rec.an) { rec.an.getByteTimeDomainData(rec.buf); let m = 0; for (const x of rec.buf) m = Math.max(m, Math.abs(x - 128)); rec.lv.push(Math.min(1, m / 90)); }
   const s = (now() - rec.t0) / 1000;
-  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) { rec.said = Math.max(rec.said, 1200); rec.early = null; } /* the page stood still: something may have been said, the recording has it and what was written down early doesn't */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); if (rec.said >= 300 && rec.hush >= 400 && !rec.early && hub.busy !== 'ask') hearEarly(rec); /* not while a question is on its way: that would stop it */ }
-  if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to; recStop(true); toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); }
+  if (rec.to && rec.an) { const f = rec.fl ||= new Float32Array(rec.an.fftSize); rec.an.getFloatTimeDomainData(f); const m = now(), gap = m - (rec.at || rec.t0), ms = Math.min(400, gap); rec.at = m; if (gap > 1000) { rec.said = Math.max(rec.said, 1200); rec.early = null; } /* the page stood still: something may have been said, the recording has it and what was written down early doesn't */ const e = turn(rec, Math.sqrt(f.reduce((a, x) => a + x * x, 0) / f.length), ms); if (e) return e === 'none' ? recCancel() : recStop(true); if (rec.said >= 300 && rec.hush >= 400 && !rec.early && rec.auto !== 'long' && hub.busy !== 'ask') hearEarly(rec); /* not while a question is on its way: that would stop it */ }
+  if (s >= (rec.to ? 120 : AUDIO_MAX)) { const ai = rec.to, long = rec.auto === 'long'; recStop(true); if (!long) toast(ai ? 'Sent. Two minutes is the most the AI takes at once' : 'Saved. Voice ideas stop at 5 minutes'); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && rec && rec.mr) recStop(); });
 function recEnd() { clearInterval(rec.tick); try { rec.stream.getTracks().forEach(t => t.stop()); } catch {} try { rec.ac && rec.ac.close(); } catch {} }
 function recCancel() { if (!rec || !rec.mr) return; const r = rec; r.mr.onstop = null; try { r.mr.stop(); } catch {} recEnd(); rec = null; render(); }
 function recStop(silent) {
+  if (rec && rec.auto === 'long' && (rec.starting || rec.an && rec.said < 300)) { if (rec.mr) return recCancel(); rec = null; return render(); }
   if (!rec || !rec.mr) return;
   const r = rec, early = r.early && now() - r.at < 1000 && r.early.p;
   r.mr.onstop = async () => {
@@ -971,7 +973,7 @@ async function importFile(file) {
   try {
     const o = JSON.parse(await file.text()), inc = fromFile(o);
     const n = Object.keys(inc.projects).length;
-    if (!n && !Object.keys(inc.ideas).length) return toast('No projects found in that file');
+    if (!n && !Object.keys(inc.ideas).length && !Object.keys(inc.videos).length) return toast('No projects found in that file');
     D = merge(D, inc); saveData(); scheduleSync(500); render(); toast(`Imported ${n} projects`);
   } catch { toast('That file is not valid JSON'); }
 }
