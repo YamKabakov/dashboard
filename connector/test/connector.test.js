@@ -156,3 +156,30 @@ test('keeping the app signed in', async () => {
   const kv = await mf.getKVNamespace('OAUTH_KV'); assert.equal((await kv.list()).keys.length, 0, 'nothing is kept');
   for (const p of ['/privacy', '/terms']) assert.equal((await ask(mf, p)).status, 200);
 });
+
+test('numbers from Buffer: only read, and nothing is kept', async () => {
+  const g = google(), mf = up(g), O = 'https://yamkabakov.github.io', K = 'b'.repeat(40), post = (k = K, o = O, method = 'POST') => ask(mf, '/buffer', { method, headers: { Origin: o, Authorization: 'Bearer ' + k } });
+  let r = await post(), j = await r.json(); assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), O); assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(j.accounts, [{ on: 'instagram', name: 'me.ig', ok: true }, { on: 'tiktok', name: 'me.tt', ok: false }, { on: 'youtube', name: 'Me', ok: true }], 'only the three, and which need a new sign-in');
+  assert.equal(j.posts.length, 2, 'both pages'); assert.deepEqual(j.posts[0], { on: 'instagram', at: Date.parse('2026-12-30T17:00:00Z'), link: 'https://www.instagram.com/reel/abc/', seen: Date.parse('2026-12-31T05:00:00Z'), n: { v: 900, l: 40 } }); assert.deepEqual([j.posts[1].link, j.posts[1].seen, j.posts[1].n], ['', 0, {}]);
+  assert.ok(g.asked.every(q => /^query/.test(q)), 'it never changes anything'); assert.equal((await (await mf.getKVNamespace('OAUTH_KV')).list()).keys.length, 0);
+  const n = g.asked.length; assert.equal((await post(K, 'https://evil.example')).status, 403); assert.equal((await post('short')).status, 401); assert.equal((await post(K, O, 'GET')).status, 405); assert.equal(g.asked.length, n, 'nothing reached Buffer');
+  assert.deepEqual(await (await post('x'.repeat(40))).json(), { error: 'key' });
+  for (const [b, s, why] of [[{ errors: [{ extensions: { code: 'FORBIDDEN' } }], data: null }, 200, 'allow'], [{ errors: [{ extensions: { code: 'RATE_LIMIT_EXCEEDED' } }] }, 200, 'later'], [{}, 429, 'later'], [{}, 500, 'site'], [{ data: {} }, 200, 'site']]) { g.buf = [b, s]; assert.deepEqual(await (await post()).json(), { error: why }); }
+});
+
+test('numbers from Instagram: only read, renewed on request, and nothing is kept', async () => {
+  const g = google(), mf = up(g), O = 'https://yamkabakov.github.io', K = 'i'.repeat(60), post = (b = {}, k = K, o = O) => ask(mf, '/instagram', { method: 'POST', headers: { Origin: o, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  let r = await post(), j = await r.json(); assert.equal(r.status, 200, JSON.stringify(j)); assert.deepEqual(j.accounts, [{ on: 'instagram', name: 'made.up', ok: true }]); assert.equal(j.posts.length, 2, 'photos are left out'); assert.equal(j.fresh, undefined);
+  const P = l => j.posts.find(p => p.link.includes(l)); assert.deepEqual(P('R1').n, { v: 900, l: 5, c: 2, s: 3, b: 1, avg: 8.5, stay: 62.5 }); assert.deepEqual(P('R2').n, { v: 900, l: 5, c: 2, s: 3, b: 1 }); assert.equal(P('R1').at, Date.parse('2026-12-30T17:00:00Z'));
+  assert.ok(g.ig.every(q => q.startsWith('GET ')), 'it never changes anything'); assert.equal((await (await mf.getKVNamespace('OAUTH_KV')).list()).keys.length, 0);
+  j = await (await post({ renew: true })).json(); assert.equal(j.fresh.key, 'n'.repeat(60)); assert.ok(j.fresh.until > Date.now() + 5e9); g.young = true; j = await (await post({ renew: true })).json(); assert.equal(j.fresh, undefined, 'too young to renew is no problem'); assert.equal(j.posts.length, 2);
+  const n = g.ig.length; assert.equal((await post({}, K, 'https://evil.example')).status, 403); assert.equal(g.ig.length, n); r = await post({}, 'x'.repeat(60)); assert.equal(r.status, 401); assert.deepEqual(await r.json(), { error: 'key' });
+  g.noIns = true; assert.deepEqual(await (await post()).json(), { error: 'allow' }); for (const [c, w] of [[4, 'later'], [2, 'site'], [200, 'allow']]) { g.igFail = c; assert.deepEqual(await (await post()).json(), { error: w }); }
+});
+
+test('the YouTube sign-in takes the owner’s own along', async () => {
+  const g = google(), mf = up(g), post = h => ask(mf, '/google', { method: 'POST', headers: { Origin: 'https://yamkabakov.github.io', 'Content-Type': 'application/json', ...h }, body: JSON.stringify({ code: 'pcode', youtube: true }) });
+  assert.equal((await post({})).status, 403); assert.equal((await post({ Authorization: 'Bearer other' })).status, 403); const r = await post({ Authorization: 'Bearer g-token' }); assert.equal(r.status, 200); assert.equal((await r.json()).refresh_token, 'g-refresh');
+  g.email = 'else@example.com'; assert.equal((await post({ Authorization: 'Bearer g-token' })).status, 403);
+});

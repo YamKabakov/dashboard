@@ -39,4 +39,10 @@ Only the fingerprints of both keys are kept, and at most 300 links wait at once.
 Google's sign-in in a browser lasts an hour, and only a server with the client secret can renew it. The app sends the code from Google's
 window, and later its own long sign-in, to `POST /google`, which adds the secret and passes Google's answer back. Nothing is kept here.
 Only `OWNER_EMAIL` can start one, and only pages at the app's address can read the answer.
+
+## Numbers of posted videos
+The app fills in the numbers of its videos through here: `POST /instagram` with a token from the person's own Meta app, `POST /buffer` with a Buffer key
+(only `accountRead`, `postsRead` and `insightsRead` ticked). The questions are fixed and only read, and neither the key nor the answer is kept.
+`/instagram` can also renew its token, which Instagram ends after 60 days. YouTube is asked by the app itself; only its sign-in passes `/google`, with `youtube: true`.
+
 `/privacy` and `/terms` are the pages Google asks for before it publishes an app (Branding, then Audience > Publish app).

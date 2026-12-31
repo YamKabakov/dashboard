@@ -104,7 +104,7 @@ const render = () => LOOK.changed(), toast = (msg, undo) => LOOK.toast(msg, undo
 class Away extends Error {}
 let syncTimer;
 const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length.toString(36); };
-const syncAll = () => { driveSync().then(remSync).then(boxPull).then(findWork); };
+const syncAll = () => { driveSync().then(remSync).then(boxPull).then(findWork).then(socAll); };
 function scheduleSync(ms = 2500) { clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, ms); remSoon(); }
 /* the first copy an empty device gets wins over what is on it. After that the usual rule applies */
 function takeFirst(remote) {
@@ -481,8 +481,8 @@ const gValid = () => !!(G.tok && G.tok.exp > now() + 60e3);
 const gVia = () => { if (cfg.gSecret) return ''; try { const u = new URL(boxAt()); return u.protocol === 'https:' ? u.origin : ''; } catch { return ''; } };
 const gAuto = () => !!(G.rt && (cfg.gSecret || gVia()));
 function gSetTok(r) { G.tok = { t: r.access_token, exp: now() + (Number(r.expires_in) || 3600) * 1000 }; store.set('ws-gtok', G.tok); if (r.scope) store.set('ws-gscope', r.scope); }
-async function gPost(body) {
-  const via = gVia(), r = via ? await fetch(via + '/google', { method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20e3), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body.code ? { code: body.code } : { refresh: body.refresh_token }) }) : await fetch(GTOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.gClient, client_secret: cfg.gSecret || '' }, body)) });
+async function gPost({ youtube, ...body }) {
+  const via = gVia(), r = via ? await fetch(via + '/google', { method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20e3), headers: { 'Content-Type': 'application/json', ...(youtube && gValid() ? { Authorization: 'Bearer ' + G.tok.t } : {}) }, body: JSON.stringify(body.code ? { code: body.code, ...(youtube ? { youtube } : {}) } : { refresh: body.refresh_token }) }) : await fetch(GTOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.gClient, client_secret: cfg.gSecret || '' }, body)) });
   let j = {}; try { j = await r.json(); } catch {}
   if (!r.ok) throw Object.assign(new Error(j.error_description || j.error || 'Google error ' + r.status), { code: j.error || '', status: r.status, via });
   return j;
@@ -1092,6 +1092,74 @@ const spk = { ac: null, job: null };
 const spkRest = () => { clearTimeout(spk.t); spk.t = setTimeout(() => { if (!spk.job && spk.ac.state === 'running') spk.ac.suspend(); }, 2000); };
 const aiReady = (voice, brain, more) => { spk.ac ||= new AudioContext(); if (spk.ac.state === 'suspended') spk.ac.resume(); spkRest(); hubPost('ready', { v: 1, voice, brain, ...more }).catch(() => {}); };
 /* about to type: the AI loads and reads its instructions meanwhile. Never makes Chrome ask */
+/* ---------- numbers of posted videos: straight from Instagram (ig) and YouTube (yt), and from Buffer (buf) for the rest. Instagram and Buffer go through the connector (/instagram, /buffer),
+   YouTube is asked from here. Everything only reads. The sign-ins stay on this device, and the numbers are saved in the videos like typed ones ---------- */
+const SOCP = { tiktok: 'tt', instagram: 'ig', youtube: 'yt' }, socBusy = {}, soc = q => store.get('ws-soc-' + q, null) || {}, socPut = (q, o) => store.set('ws-soc-' + q, o);
+/* the part of a link that names the video, whatever else is around it */
+const vidOf = (p, u) => (({ yt: /(?:shorts\/|[?&]v=|youtu\.be\/|embed\/)([\w-]{11})/, ig: /\/(?:reels?|p|tv)\/([\w-]+)/, tt: /\/video\/(\d+)/ })[p].exec(u || '') || [])[1] || '';
+/* which video a post belongs to: the one with its link, or else the only video that went up that day when it was also that account's only post */
+function socFill(posts, from) {
+  const V = live('videos').filter(v => +v.step === 4), L = posts.map(x => { const p = SOCP[x.on]; return { x, p, id: p && vidOf(p, x.link), n: x.n || {}, d: x.at ? ymd(new Date(x.at)) : '' }; }).filter(o => o.p && !(from === 'buf' && soc(o.p).on && !soc(o.p).err)), files = [];
+  for (const o of L) if (o.id) o.v = V.find(v => vidOf(o.p, (v.links || {})[o.p]) === o.id);
+  const open = L.filter(o => !o.v && o.d), bare = p => V.filter(v => !vidOf(p, (v.links || {})[p]));
+  for (const o of open) { const a = bare(o.p).filter(v => v.post === o.d); if (a.length === 1 && open.filter(q => q.p === o.p && q.d === o.d).length === 1) o.v = a[0]; }
+  for (const { x, p, v, n } of L) {
+    if (!v) continue; const l = { ...(v.links || {}) }, N = { ...(v.nums || {}) }, m = { ...(N[p] || {}) }; let is = false;
+    if (!l[p] && safeUrl(x.link)) { l[p] = safeUrl(x.link); is = true; }
+    /* Buffer stops looking after a month, so what was typed later stays. A 0 can also mean it wasn't told: that never replaces a number */
+    if (n.v > 0 && x.seen > (m.at || 0)) { const was = JSON.stringify(m); for (const k of ['v', 'l', 'c', 's', 'b', 'f', 'avg', 'stay', 'pct', 'end', 'len']) if (Number.isFinite(n[k]) && n[k] >= 0 && (n[k] || !m[k])) m[k] = Math.round(n[k] * 10) / 10; if (from === 'buf' || JSON.stringify(m) !== was) { m.at = x.seen; N[p] = m; is = true; } }
+    if (is) patch('videos', v.id, { links: l, nums: N }); if (socHow(v.id) && x.file) files.push([v.id, x.file]);
+  }
+  files.reduce((P, [id, u]) => P.then(async () => { const s = await lenOf(u), v = get('videos', id); if (s && v) { patch('videos', id, { nums: { ...v.nums, ig: { ...v.nums.ig, len: s } } }); socHow(id); } }), Promise.resolve());
+}
+/* how it was watched has one place for all three, so it comes from one: Instagram, else YouTube, else TikTok. What you typed yourself stays: `auto` says which were filled in here (1 length, 2 stayed, 4 watched, 8 to the end). True when only the length is missing */
+function socHow(id) {
+  const v = get('videos', id), N = { ...v.nums }, was = JSON.stringify(N), { ig = {}, yt = {}, tt = {} } = N, mine = (k, b, x) => { if (N[k] !== undefined && !(N.auto & b)) return; if (x === undefined) { if (N.auto & b) { delete N[k]; N.auto -= b; } } else { N[k] = Math.min(k === 'len' ? 36e3 : k === 'watch' ? 999 : 100, Math.round(x)); N.auto |= b; } };
+  mine('len', 1, ig.len || yt.len || undefined); const share = m => m.avg && N.len ? m.avg / N.len * 100 : undefined, a = ig.stay !== undefined || ig.avg ? { stay: ig.stay, watch: share(ig) } : yt.pct ? { stay: yt.stay, watch: yt.pct, end: yt.end } : { watch: share(tt) };
+  mine('stay', 2, a.stay); mine('watch', 4, a.watch); mine('end', 8, a.end); if (!N.auto) delete N.auto;
+  if (JSON.stringify(N) !== was) patch('videos', id, { nums: N }); return !N.len && !!ig.avg;
+}
+/* Instagram doesn't say how long a reel is, but its file does */
+const lenOf = u => new Promise(res => { const e = document.createElement('video'), end = s => { clearTimeout(t); e.removeAttribute('src'); e.load(); res(s); }, t = setTimeout(() => end(0), 15e3); e.preload = 'metadata'; e.muted = true; e.onloadedmetadata = () => end(Number.isFinite(e.duration) ? Math.round(e.duration) : 0); e.onerror = () => end(0); e.src = u; });
+const socFail = w => Object.assign(new Error(w), { why: w });
+async function socVia(path, key, body) {
+  const r = await fetch(new URL(path, boxAt()), { method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(60e3), headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), j = await r.json().catch(() => null);
+  if (r.ok && j && Array.isArray(j.posts) && Array.isArray(j.accounts)) return j; throw socFail(r.status === 404 ? 'old' : j && j.error || 'site');
+}
+/* YouTube: the channel's newest 20, what people did with them, and how many were still watching after 3 seconds and at the end */
+const YTS = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
+async function ytAll(S) {
+  if (!(S.exp > now() + 6e4)) { let j; try { j = await gPost({ grant_type: 'refresh_token', refresh_token: S.key }); } catch (e) { throw socFail(e.code === 'invalid_grant' ? 'key' : 'site'); } S = { ...S, tok: j.access_token, exp: now() + (+j.expires_in || 3600) * 1000, key: j.refresh_token || S.key }; socPut('yt', S); }
+  const ask = async (u, q) => { const r = await fetch(u + '?' + new URLSearchParams(q), { headers: { Authorization: 'Bearer ' + S.tok }, cache: 'no-store', signal: AbortSignal.timeout(20e3) }), j = await r.json().catch(() => ({})); if (r.ok) return j; const e = JSON.stringify(j.error || ''); throw socFail(r.status === 401 ? 'key' : /accessNotConfigured|SERVICE_DISABLED/.test(e) ? 'api' : /SCOPE_INSUFFICIENT|insufficientPermissions/.test(e) ? 'allow' : r.status === 429 || /quota/i.test(e) ? 'later' : 'site'); };
+  const Y = 'https://www.googleapis.com/youtube/v3/', an = q => ask('https://youtubeanalytics.googleapis.com/v2/reports', { ids: 'channel==MINE', startDate: '2020-01-01', endDate: today(), ...q });
+  const c = ((await ask(Y + 'channels', { part: 'snippet,contentDetails', mine: 'true' })).items || [])[0]; if (!c) throw socFail('none'); const accounts = [{ on: 'youtube', name: String(c.snippet.title || ''), ok: true }];
+  const ids = ((await ask(Y + 'playlistItems', { part: 'contentDetails', playlistId: c.contentDetails.relatedPlaylists.uploads, maxResults: '20' }).catch(e => { if (e.why === 'site') return {}; throw e; })).items || []).map(i => i.contentDetails.videoId).filter(i => /^[\w-]{11}$/.test(i)); if (!ids.length) return { accounts, posts: [] };
+  const [vs, rep] = await Promise.all([ask(Y + 'videos', { part: 'snippet,contentDetails,statistics', id: ids.join() }), an({ dimensions: 'video', metrics: 'views,shares,subscribersGained,averageViewPercentage', filters: 'video==' + ids.join(), sort: '-views', maxResults: '50' })]), R = Object.fromEntries((rep.rows || []).map(r => [r[0], r])), posts = [];
+  for (const v of vs.items || []) {
+    const t = v.statistics || {}, r = R[v.id], d = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(v.contentDetails.duration || ''), len = d ? (+d[1] || 0) * 86400 + (+d[2] || 0) * 3600 + (+d[3] || 0) * 60 + (+d[4] || 0) : 0, num = x => x === undefined ? undefined : +x, n = { v: num(t.viewCount), l: num(t.likeCount), c: num(t.commentCount), len: len || undefined };
+    if (r) { Object.assign(n, { s: r[2], f: r[3], pct: r[4] || undefined });
+      if (len > 3) { const w = (await an({ dimensions: 'elapsedVideoTimeRatio', metrics: 'audienceWatchRatio', filters: 'video==' + v.id }).catch(e => { if (e.why === 'site') return {}; throw e; })).rows || [], near = s => w.reduce((a, q) => Math.abs(q[0] - s) < Math.abs(a[0] - s) ? q : a, w[0])[1] * 100; /* people who watch twice count twice, so 100 or more says nothing */ if (w.length) for (const [k, s] of [['stay', 3 / len], ['end', 1]]) { const q = near(s); if (q < 100) n[k] = q; } } }
+    posts.push({ on: 'youtube', at: Date.parse(v.snippet.publishedAt) || 0, link: 'https://www.youtube.com/shorts/' + v.id, seen: now(), n });
+  }
+  return { accounts, posts };
+}
+const socAsk = { ig: S => socVia('/instagram', S.key, { renew: now() - (S.made || 0) > 7 * DAY }), buf: S => socVia('/buffer', S.key), yt: ytAll }, socCan = q => q === 'yt' ? gOn() && !!(cfg.gSecret || gVia()) : !!boxAt();
+async function socPull(q, force) {
+  const S = soc(q); if (socBusy[q] || !S.key || !socCan(q) || !force && (S.next > now() || document.visibilityState !== 'visible' || !navigator.onLine || LOOK.busy())) return; socBusy[q] = true; if (force) render(); let j, bad = '';
+  try { j = await socAsk[q](S); } catch (e) { bad = e.why || 'off'; } socBusy[q] = false; const T = soc(q); if (T.id !== S.id) return; /* disconnected or changed meanwhile */
+  /* a sign-in that stopped working is not tried again by itself */
+  socPut(q, bad ? { ...T, err: bad, next: now() + (/^(key|allow|api|none)$/.test(bad) ? 1e12 : 36e5) } : { ...T, ...(j.fresh ? { key: j.fresh.key, made: now() } : {}), on: 1, err: '', acc: j.accounts, at: now(), next: now() + 6 * 36e5 }); if (!bad) socFill(j.posts, q); render();
+}
+const socAll = async () => { for (const q of ['ig', 'yt', 'buf']) await socPull(q); };
+function socSet(q, key, more) { socPut(q, key ? { key, id: uid(), made: now(), ...more } : null); if (key) socPull(q, true); render(); }
+/* the channel can be another Google account than the calendar's, so it has a sign-in of its own */
+function ytAuth() {
+  if (!window.google?.accounts?.oauth2) { loadGis().then(() => toast('Ready. Tap once more to connect YouTube')).catch(e => toast(e.message)); return; }
+  google.accounts.oauth2.initCodeClient({ client_id: cfg.gClient, scope: YTS, ux_mode: 'popup', include_granted_scopes: false, error_callback: () => toast('YouTube sign-in did not finish'),
+    callback: async r => { try { if (r.error) throw 0; if (!gValid()) await gEnsure(); const j = await gPost({ grant_type: 'authorization_code', code: r.code, redirect_uri: 'postmessage', youtube: true }); if (!j.refresh_token) throw 0; socSet('yt', j.refresh_token, { tok: j.access_token, exp: now() + (+j.expires_in || 3600) * 1000 }); } catch { toast('YouTube didn\u2019t connect. Try once more'); } } }).requestCode();
+}
+const stSoc = q => { const S = soc(q); return { can: socCan(q), key: !!S.key, on: !!S.on, busy: !!socBusy[q], err: S.err || '', at: S.at || 0, acc: S.acc || [] }; };
+
 let warmAt = ''; const aiWarm = async (brain, more) => { const k = brain + Math.floor(Date.now() / 6e4); if (!aiOn() || SAFARI || warmAt === k) return; warmAt = k; if (await hubAllowed() !== 'prompt') hubPost('ready', { v: 1, voice: false, typed: true, brain, ...more() }).catch(() => {}); };
 const hubPost = (path, body, signal) => fetch(hubURL(path), { method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 /* what the AI was told to remember. It is kept by the hub on this Mac: { add } or { forget }. Gives back the new one's id, or null when that didn't work */
@@ -1127,7 +1195,7 @@ const lookApi = {
   stG, stDrive, goBack, driveSet, driveNow() { drv.own = null; driveSync(); }, ago,
   widgetKey, gAuth, gAuto, gVia, gErr: () => G.err || rem.err, gKeys, gForget, gDisconnect, saveUi, installed, importFile, exportFile,
   aiOn, aiSet, aiAsk, aiLearn, aiHear, aiReady, aiWarm, aiSay, aiQuiet, aiTalking: () => !!spk.job, aiStop, aiLook, aiPing, stAI,
-  linkKey, findCheck, findWork, boxKey, boxAt, findNow: id => ({ on: fnd.busy === id, err: fnd.err[id] || null })
+  socSet, socPull, stSoc, ytAuth, linkKey, findCheck, findWork, boxKey, boxAt, findNow: id => ({ on: fnd.busy === id, err: fnd.err[id] || null })
 };
 
 /* expose a tiny API for debugging from the console */

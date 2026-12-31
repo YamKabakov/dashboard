@@ -101,7 +101,8 @@ function fromApp(req) {
 }
 /* ---------- keeping the app itself signed in ----------
    POST /google   { code } from Google's sign-in window, or { refresh } to renew. Google only does either with the client secret,
-                  which is added here so that no device needs it. Nothing is kept here: the device holds its own sign-in */
+                  which is added here so that no device needs it. Nothing is kept here: the device holds its own sign-in.
+                  With { youtube: true } the code is for the channel, which can be another account, so the owner's own sign-in comes along as the bearer */
 async function keep(req, env) {
   const { J, no } = fromApp(req); if (no) return no; if (req.method !== 'POST') return J({ error: 'bad' }, 405);
   const j = await small(req), ok = v => typeof v === 'string' && v.length > 0 && v.length <= 2048; if (!j || ok(j.code) === ok(j.refresh)) return J({ error: 'bad' }, 400);
@@ -109,12 +110,65 @@ async function keep(req, env) {
     let t;
     if (j.refresh) t = await googleToken(env, { grant_type: 'refresh_token', refresh_token: j.refresh });
     else {
+      if (j.youtube && !await isOwner(bearer(req), env)) return J({ error: 'not_owner' }, 403);
       const swap = redirect_uri => googleToken(env, { grant_type: 'authorization_code', code: j.code, redirect_uri });
       t = await swap('postmessage').catch(e => { if (e.code === 'redirect_uri_mismatch') return swap(APP); throw e; });
-      if (!await isOwner(t.access_token, env)) return J({ error: 'not_owner' }, 403);
+      if (!j.youtube && !await isOwner(t.access_token, env)) return J({ error: 'not_owner' }, 403);
     }
     return J({ access_token: t.access_token, expires_in: t.expires_in, scope: t.scope, refresh_token: t.refresh_token });
   } catch (e) { return e.code === 'invalid_grant' ? J({ error: 'invalid_grant' }, 400) : J({ error: 'google' }, 502); }
+}
+/* ---------- numbers of posted videos ----------
+   POST /instagram   the app sends its own Instagram sign-in as the bearer, and gets the numbers of the newest reels. { renew: true } also
+                     makes that sign-in last another 60 days, which Instagram only does for the sign-in itself
+   POST /buffer      the same with a Buffer key: the accounts there, and what was posted in the last 100 days
+   Every question is written here and only reads. Neither a sign-in nor an answer is kept.
+   v views, l likes, c comments, s shares, b saves, avg seconds watched, stay the percentage still there after 3 seconds */
+const short = (o, K) => Object.fromEntries(Object.entries(K).map(([k, n]) => [k, o[n]]).filter(([, x]) => typeof x === 'number' && isFinite(x) && x >= 0));
+const FAIL = { key: 401, allow: 403, later: 429 }, why = w => Object.assign(new Error(w), { why: w });
+async function numbers(req, ask) {
+  const { J, no } = fromApp(req); if (no) return no; if (req.method !== 'POST') return J({ error: 'bad' }, 405);
+  const key = bearer(req); if (key.length < 16) return J({ error: 'key' }, 401);
+  try { return J(await ask(key, await small(req) || {})); } catch (e) { return J({ error: e.why || 'site' }, FAIL[e.why] || 502); }
+}
+async function askInstagram(key, path, q = {}) {
+  const r = await fetch('https://graph.instagram.com' + path + '?' + new URLSearchParams(q), { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(12e3) }), j = await r.json().catch(() => null), c = j?.error?.code;
+  if (r.ok && j && !j.error) return j; throw Object.assign(why(c === 190 ? 'key' : [4, 17, 32, 613].includes(c) || r.status === 429 ? 'later' : c === 10 || c >= 200 && c < 300 ? 'allow' : 'site'), { code: c });
+}
+async function instagram(key, { renew }) {
+  let fresh = null; if (renew === true) try { const j = await askInstagram(key, '/refresh_access_token', { grant_type: 'ig_refresh_token', access_token: key }); if (j.access_token) fresh = { key: j.access_token, until: Date.now() + (+j.expires_in || 0) * 1000 }; } catch {}
+  const me = await askInstagram(key, '/v26.0/me', { fields: 'user_id,username' }), L = ((await askInstagram(key, `/v26.0/${encodeURIComponent(me.user_id)}/media`, { fields: 'id,media_type,permalink,timestamp,media_url,like_count,comments_count', limit: '50' })).data || []).filter(m => m.media_type === 'VIDEO').slice(0, 20), posts = []; let no = 0;
+  /* a few at a time. Older reels don't have every number, so those are asked again for the plain ones */
+  const one = async m => {
+    const get = async metric => Object.fromEntries((await askInstagram(key, `/v26.0/${encodeURIComponent(m.id)}/insights`, { metric })).data.map(d => [d.name, d.values?.[0]?.value])); let n = {};
+    try { n = await get('views,shares,saved,ig_reels_avg_watch_time,reels_skip_rate').catch(e => { if (e.code === 100) return get('views,shares,saved'); throw e; }); } catch (e) { if (e.why === 'key' || e.why === 'later') throw e; if (e.why === 'allow') no++; }
+    const o = short({ ...n, like_count: m.like_count, comments_count: m.comments_count }, { v: 'views', l: 'like_count', c: 'comments_count', s: 'shares', b: 'saved' }), w = n.ig_reels_avg_watch_time, k = n.reels_skip_rate;
+    if (w > 0) o.avg = w / 1000; if (typeof k === 'number' && k >= 0 && k <= 100) o.stay = 100 - k;
+    posts.push({ on: 'instagram', at: Date.parse(m.timestamp) || 0, link: linkOf(m.permalink), file: linkOf(m.media_url), seen: Date.now(), n: o });
+  };
+  for (let i = 0; i < L.length; i += 5) await Promise.all(L.slice(i, i + 5).map(one));
+  if (L.length && no === L.length) throw why('allow');
+  return { accounts: [{ on: 'instagram', name: String(me.username || '').slice(0, 80), ok: true }], posts, ...(fresh ? { fresh } : {}) };
+}
+const SOC = ['instagram', 'tiktok', 'youtube'];
+async function askBuffer(key, query, variables) {
+  const r = await fetch('https://api.buffer.com', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(12e3) });
+  const j = await r.json().catch(() => null), c = String(j?.errors?.[0]?.extensions?.code || '');
+  if (r.ok && j?.data && !j.errors) return j.data;
+  throw Object.assign(new Error('Buffer ' + r.status), { why: r.status === 429 || c === 'RATE_LIMIT_EXCEEDED' ? 'later' : r.status === 401 || /^UNAUTH/.test(c) ? 'key' : r.status === 403 || c === 'FORBIDDEN' ? 'allow' : 'site' });
+}
+async function buffer(key) {
+  const accounts = [], posts = [], from = new Date(Date.now() - 100 * 864e5).toISOString();
+  for (const { id } of (await askBuffer(key, 'query { account { organizations { id } } }')).account.organizations.slice(0, 3)) {
+    const C = (await askBuffer(key, 'query($o: OrganizationId!) { channels(input: { organizationId: $o }) { id service name isDisconnected } }', { o: id })).channels.filter(c => SOC.includes(c.service)); if (!C.length) continue;
+    accounts.push(...C.map(c => ({ on: c.service, name: String(c.name || '').slice(0, 80), ok: !c.isDisconnected })));
+    for (let after = null, n = 0; n < 4; n++) {
+      const { edges, pageInfo: p } = (await askBuffer(key, 'query($o: OrganizationId!, $c: [ChannelId!], $from: DateTime, $after: String) { posts(first: 50, after: $after, input: { organizationId: $o, filter: { status: [sent], channelIds: $c, startDate: $from } }) { edges { node { channelService sentAt externalLink metricsUpdatedAt metrics { type value } } } pageInfo { hasNextPage endCursor } } }', { o: id, c: C.map(c => c.id), from, after })).posts;
+      for (const { node: x } of edges) posts.push({ on: x.channelService, at: Date.parse(x.sentAt) || 0, link: linkOf(x.externalLink), seen: Date.parse(x.metricsUpdatedAt) || 0, n: short(Object.fromEntries((x.metrics || []).map(m => [m.type, m.value])), { v: 'views', l: 'reactions', c: 'comments', s: 'shares', b: 'saves', avg: 'averageTimeWatched' }) });
+      if (!p.hasNextPage) break; after = p.endCursor;
+    }
+  }
+  return { accounts, posts };
 }
 async function box(req, env, url) {
   const B = env.LIFE.get(env.LIFE.idFromName('box'));
@@ -144,6 +198,8 @@ const door = {
       if (['OWNER_EMAIL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].some(k => !env[k])) return sorry('The connector isn’t set up yet: OWNER_EMAIL, GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing in Cloudflare.', 503);
       if (url.pathname === '/save' || url.pathname === '/box') return await box(req, env, url);
       if (url.pathname === '/google') return await keep(req, env);
+      if (url.pathname === '/buffer') return await numbers(req, buffer);
+      if (url.pathname === '/instagram') return await numbers(req, instagram);
       if (url.pathname === '/authorize' && req.method === 'GET') {
         const r = await auth.parseAuthRequest(req); if (!BACK.includes(r.redirectUri)) return sorry('Only Claude can use this connector.', 403);
         const c = await auth.beginConsent(r);

@@ -17,6 +17,20 @@ export function google({ files = {}, events = [], email = 'owner@example.com', t
       if (b.get('grant_type') === 'refresh_token') { g.refreshes++; return J({ access_token: 'g-token', expires_in: 3599 }); }
       return J({ access_token: 'g-token', refresh_token: 'g-refresh', expires_in: 3599, scope: g.scope, id_token: 'x.' + Buffer.from(JSON.stringify({ aud: 'gid', sub: '1234', email: g.email, email_verified: true })).toString('base64url') + '.x' });
     }
+    if (u.host === 'graph.instagram.com') { /* a made-up Instagram: a new reel, an old one without every number, and a photo */
+      const no = (code, s = 400) => J({ error: { code } }, s); g.ig = [...(g.ig || []), m + ' ' + p]; if (g.igFail) return no(g.igFail); if (req.headers.get('authorization') !== 'Bearer ' + 'i'.repeat(60)) return no(190);
+      if (p === '/refresh_access_token') return g.young ? no(100) : J({ access_token: 'n'.repeat(60), expires_in: 5184000 });
+      if (p === '/v26.0/me') return J({ user_id: '77', username: 'made.up' });
+      if (p === '/v26.0/77/media') return J({ data: [['1', 'VIDEO'], ['2', 'VIDEO'], ['3', 'IMAGE']].map(([id, media_type]) => ({ id, media_type, permalink: 'https://www.instagram.com/reel/R' + id + '/', timestamp: '2026-12-30T17:00:00+0000', media_url: 'https://cdn.example/' + id + '.mp4', like_count: 5, comments_count: 2 })) });
+      const M = u.searchParams.get('metric').split(','); if (g.noIns) return no(10, 403); if (p === '/v26.0/2/insights' && M.includes('reels_skip_rate')) return no(100);
+      return J({ data: M.map(name => ({ name, values: [{ value: { views: 900, shares: 3, saved: 1, ig_reels_avg_watch_time: 8500, reels_skip_rate: 37.5 }[name] }] })) });
+    }
+    if (u.host === 'api.buffer.com') { /* a made-up Buffer: one organization, four accounts, two pages of posts */
+      const { query, variables: v } = JSON.parse(body); g.asked = [...(g.asked || []), query]; if (g.buf) return J(...g.buf); if (req.headers.get('authorization') !== 'Bearer ' + 'b'.repeat(40)) return J({ errors: [{ message: 'Not authorized', extensions: { code: 'UNAUTHORIZED' } }] }, 401);
+      if (/account/.test(query)) return J({ data: { account: { organizations: [{ id: 'o1' }] } } });
+      if (/channels\(/.test(query)) return J({ data: { channels: [['c1', 'instagram', 'me.ig', false], ['c2', 'tiktok', 'me.tt', true], ['c3', 'twitter', 'me.x', false], ['c4', 'youtube', 'Me', false]].map(([id, service, name, isDisconnected]) => ({ id, service, name, isDisconnected })) } });
+      return J({ data: { posts: { edges: [{ node: { channelService: v.after ? 'youtube' : 'instagram', sentAt: '2026-12-30T17:00:00Z', externalLink: v.after ? null : 'https://www.instagram.com/reel/abc/', metricsUpdatedAt: v.after ? null : '2026-12-31T05:00:00Z', metrics: v.after ? null : [{ type: 'views', value: 900 }, { type: 'reactions', value: 40 }] } }], pageInfo: { hasNextPage: !v.after, endCursor: 'p2' } } } });
+    }
     if (u.host !== 'www.googleapis.com') return new Response('no such host in this test: ' + u.host, { status: 502 });
     if (req.headers.get('authorization') !== 'Bearer g-token') return J({ error: { status: 'UNAUTHENTICATED' } }, 401);
     if (g.fail && g.fail(m, p)) return J({ error: { status: 'BOOM' } }, 400);
