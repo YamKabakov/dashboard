@@ -151,14 +151,16 @@ const flags = (tools, form, rules, effort) => ['-p', '--safe-mode', '--tools', t
 const letter = (text, pics) => JSON.stringify({ type: 'user', message: { role: 'user', content: [...pics.flatMap(p => [{ type: 'text', text: `Picture at ${p.at} s:` }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.data } }]), { type: 'text', text }] } }) + '\n';
 const lines = out => out.split('\n').flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
 const same = x => { const u = link(x); return u && u.hostname.replace(/^www\./, '') + u.pathname.replace(/(?:\.git)?\/*$/, '') + u.search; };
+/* a project counts as opened when any of its pages was, also its README on GitHub's address for plain files */
+const thing = x => (same(x) || '').replace(/^raw\.githubusercontent\.com\//, 'github.com/').split(/[?/]/).slice(0, 3).join('/');
 /* the addresses in search results and on pages that opened, and the pages themselves. One that failed to open doesn't count, and a video's own page confirms nothing */
 function seen(L, post) {
-  let opened = 0; const asked = new Map(), ok = new Set(), add = t => { for (const m of t.matchAll(/https:\/\/[^\s"'<>()\[\]\\`*]+/g)) ok.add(same(m[0].replace(/[.,;:!?]+$/, ''))); };
+  let opened = 0; const read = new Set(); const asked = new Map(), ok = new Set(), add = t => { for (const m of t.matchAll(/https:\/\/[^\s"'<>()\[\]\\`*]+/g)) ok.add(same(m[0].replace(/[.,;:!?]+$/, ''))); };
   for (const m of L) for (const c of Array.isArray(m.message?.content) ? m.message.content : []) {
     if (c.type === 'tool_use' && c.name === 'WebFetch') asked.set(c.id, String(c.input?.url).replace(/^http:/, 'https:'));
-    if (c.type === 'tool_result' && !c.is_error) { const t = typeof c.content === 'string' ? c.content : JSON.stringify(c.content ?? ''); if (asked.has(c.tool_use_id)) { if (/^\W*(?:The server returned )?(?:HTTP )?[45]\d\d\b/i.test(t)) continue; const at = same(asked.get(c.tool_use_id)); ok.add(at); if (at !== post) opened++; } add(t); }
+    if (c.type === 'tool_result' && !c.is_error) { const t = typeof c.content === 'string' ? c.content : JSON.stringify(c.content ?? ''); if (asked.has(c.tool_use_id)) { if (/^\W*(?:The server returned )?(?:HTTP )?[45]\d\d\b/i.test(t)) continue; const at = same(asked.get(c.tool_use_id)); ok.add(at); if (at !== post) { opened++; read.add(thing(asked.get(c.tool_use_id))); } } add(t); }
   }
-  ok.delete(null); return { ok, opened };
+  ok.delete(null); return { ok, opened, read };
 }
 /* -> { a, L } or { bad: [status, answer] } */
 async function ask(args, input, ms, signal) {
@@ -184,7 +186,7 @@ export async function checkFind(b, signal) {
     const { sound, pics } = await watch(p, signal); if (signal?.aborted) return no(499, 'stopped');
     const { a, L, bad } = await ask([...flags('WebSearch,WebFetch', FORM, RULES, 'medium'), '--input-format', 'stream-json'], letter(`<post>\n${safe({ url: u.href, ...told(post), ...(sound ? { sound } : {}) })}\n</post>\n${goal ? `<goal>${goal}</goal>\n` : ''}Check this post. ${goal === 'content' ? '' : 'Open the own page of what it is about before you answer.'}`, pics), end - Date.now(), signal); if (bad) return bad;
     if (!cut(a.sum, 1700)) return no(500, 'claude_failed');
-    const kind = goal || (KINDS.includes(a.kind) ? a.kind : 'other'), { ok, opened } = seen(L, VIDEO.test(u.hostname) ? same(u.href) : ''), links = (Array.isArray(a.links) ? a.links : []).filter(l => ok.has(same(l?.u))).slice(0, 8).map(l => ({ t: cut(l.t, 80), u: l.u, w: a.several === true ? cut(l.w, 240) : '' }));
+    const kind = goal || (KINDS.includes(a.kind) ? a.kind : 'other'), { ok, opened, read } = seen(L, VIDEO.test(u.hostname) ? same(u.href) : ''), links = (Array.isArray(a.links) ? a.links : []).filter(l => ok.has(same(l?.u))).slice(0, 8).map(l => ({ t: cut(l.t, 80), u: l.u, w: a.several !== true ? '' : opened && !read.has(thing(l.u)) ? cut(l.w, 200) + ' Only seen in search results.' : cut(l.w, 240) }));
     const mine = (Array.isArray(b.about?.projects) ? b.about.projects : []).slice(0, 60).map(x => ({ id: cut(x?.id, 60), name: cut(x?.name, 120), about: cut(x?.about, 300) })).filter(x => x.id && x.name); let project = '';
     if (mine.length && end - Date.now() > 5e3) { // without an answer here the find just has no project
       const f = await ask(flags('', obj({ project: S }), FIT, 'low'), `<find>\n${safe({ title: a.title, sum: cut(a.sum, 1700), why: a.t })}\n</find>\n<projects>\n${safe(mine)}\n</projects>`, Math.min(40e3, end - Date.now()), signal);
