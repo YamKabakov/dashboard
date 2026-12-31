@@ -1721,7 +1721,7 @@ function home(D) {
 }
 const draw = D => {
   CK = [S.v, S.path.length ? 'l' : ''].join('') + ':'; CN = 0; const [t, l, r, b] = S.v === 'home' ? ['', '', '', home(D)] : Page[S.v](S, D);
-  app.innerHTML = `<nav class="top"><div class="caps">${TABS.map(([q, n, i]) => btn('go', q, ic(q === S.v && deep() ? 'back' : i) + n + (q === 'set' && warn() ? '<i></i>' : ''), q === S.v ? 'on' : '', '', q === S.v ? 'aria-current="page"' : '')).join('')}</div><span class="when">${when()}</span><span class="ver">${VER}</span></nav><div class="stage${t ? '' : ' hg'}">${t ? `<div class="ti"><h1>${esc(t)}</h1>${l}<span class="gr"></span>${r}</div>` : ''}<main>${b}</main>${S.v !== 'home' || S.op[0] === 'e' ? panel(S, D) : ''}</div>`;
+  app.innerHTML = `<nav class="top"><div class="caps">${TABS.map(([q, n, i]) => btn('go', q, ic(q === S.v && deep() ? 'back' : i) + n + (q === 'set' && warn() ? '<i></i>' : ''), q === S.v ? 'on' : '', '', q === S.v ? 'aria-current="page"' : '')).join('')}</div><span class="when">${when()}</span><span class="ver">${esc(VER)}</span></nav><div class="stage${t ? '' : ' hg'}">${t ? `<div class="ti"><h1>${esc(t)}</h1>${l}<span class="gr"></span>${r}</div>` : ''}<main>${b}</main>${S.v !== 'home' || S.op[0] === 'e' ? panel(S, D) : ''}</div>`;
 };
 const warn = () => { const g = A.stG(); return g.on && g.tone !== 'ok' || ['err', 'warn'].includes(A.stDrive().tone); };
 /* the box you are in, by what it is for, so it can be found again after a redraw */
